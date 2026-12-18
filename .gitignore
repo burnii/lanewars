@@ -1,0 +1,20 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Godot
+game/.godot/
+game/override.cfg
+*.translation
+*.tmp
+
+# Blender
+*.blend1
+__pycache__/
+
+# Local output
+/out/
+/build/
+screenshots/
