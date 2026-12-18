@@ -1,0 +1,199 @@
+using Godot;
+using LaneWars.Cameras;
+using LaneWars.Modes;
+using LaneWars.Render;
+using LaneWars.World;
+
+namespace LaneWars.App;
+
+/// <summary>
+/// Boot node (the only node in Main.tscn). Builds everything else in code:
+///
+///   Main
+///   ├─ World (Node3D)
+///   │   ├─ Look            sun, environment, post-processing
+///   │   ├─ Battlefield     ground, dressing, castles
+///   │   ├─ StrategyCamera  the camera rig
+///   │   └─ (mode content)  units, viewer subject, ...
+///   ├─ Services            effect spawner, audio pool (added by the mode setup)
+///   ├─ Ui (CanvasLayer)    theme + HUD
+///   └─ Mode                Sandbox | Shots | Viewer | Stress
+///
+/// The command line (after "--") picks the mode; see <see cref="CommandLine.Known"/>.
+/// </summary>
+public sealed partial class Main : Node
+{
+    public static Main Instance { get; private set; } = null!;
+
+    public CommandLine Args { get; private set; } = null!;
+    public Quality Quality { get; } = new();
+    public Node3D World { get; private set; } = null!;
+    public Look Look { get; private set; } = null!;
+    public Battlefield Battlefield { get; private set; } = null!;
+    public StrategyCamera Rig { get; private set; } = null!;
+    public Fx.EffectSpawner Effects { get; private set; } = null!;
+    public Fx.AudioPool Audio { get; private set; } = null!;
+    public Fx.EventTable EventTable { get; private set; } = null!;
+    public Fx.EventPresenter Presenter { get; private set; } = null!;
+    public Ui.UiRoot Ui { get; private set; } = null!;
+    /// <summary>Demo armies and buildings (sandbox and screenshot tour); null with --empty or in other modes.</summary>
+    public DemoContent? Demo { get; private set; }
+
+    /// <summary>True when a script drives the run (screenshots, viewer, stress test): no player input, no edge scroll.</summary>
+    public bool Automated { get; private set; }
+
+    private bool _quitting;
+
+    public override void _Ready()
+    {
+        Instance = this;
+        Name = "Main";
+        Args = CommandLine.FromEngine();
+        if (Args.Has("help"))
+        {
+            CommandLine.PrintHelp();
+            GetTree().Quit();
+            return;
+        }
+
+        GetTree().AutoAcceptQuit = false;
+        InputSetup.Apply();
+        SetupWindow();
+
+        Automated = Args.Has("shots") || Args.Has("viewer") || Args.Has("stress");
+
+        World = new Node3D { Name = "World" };
+        AddChild(World);
+
+        Look = new Look();
+        World.AddChild(Look);
+        if (Args.Has("tonemap")) Look.SetTonemapper(Args.GetString("tonemap"));
+
+        var layout = BattlefieldLayout.FromData();
+        Battlefield = new Battlefield();
+        World.AddChild(Battlefield);
+        Battlefield.Build(layout);
+
+        Rig = new StrategyCamera { InputEnabled = !Automated, EdgeScroll = !Automated };
+        World.AddChild(Rig);
+        Rig.Setup(layout, Look);
+
+        var services = new Node { Name = "Services" };
+        AddChild(services);
+        EventTable = Fx.EventTable.Load("res://fx/event_table.json");
+        Effects = new Fx.EffectSpawner();
+        World.AddChild(Effects);
+        Audio = new Fx.AudioPool();
+        services.AddChild(Audio);
+
+        Presenter = new Fx.EventPresenter(EventTable, Effects, Audio);
+
+        Ui = new Ui.UiRoot();
+        AddChild(Ui);
+
+        if (Automated || Args.Has("mute")) AudioServer.SetBusMute(0, true);
+        if (!Args.Has("viewer") && !Args.Has("stress") && !Args.Has("empty"))
+        {
+            Demo = new DemoContent();
+            World.AddChild(Demo);
+            Demo.Build(layout, Args.GetString("renderer", "instanced"));
+            if (Demo.Units is InstancedUnitRenderer instanced) instanced.RimStrength = Args.GetFloat("rim", 0f);
+        }
+
+        Quality.Changed += OnQualityChanged;
+        Quality.Apply(Quality.ByName(Args.GetString("quality", "high")), GetViewport());
+
+        if (Args.GetBool("grid", false)) Battlefield.SetGridVisible(0, true, instant: true);
+        SetPlaceholderLabels(Args.GetBool("labels", true));
+
+        Node mode;
+        if (Args.Has("viewer")) mode = new ViewerMode();
+        else if (Args.Has("stress")) mode = new StressMode();
+        else if (Args.Has("shots")) mode = new ShotsMode();
+        else mode = new SandboxMode();
+        mode.Name = "Mode";
+        AddChild(mode);
+    }
+
+    private void SetupWindow()
+    {
+        var window = GetWindow();
+        window.MinSize = new Vector2I(1024, 576);
+        if (Args.TryGetSize("size", out var size))
+        {
+            // Borderless so the client area is exactly the requested size (measuring, captures).
+            window.Borderless = true;
+            window.Size = size;
+        }
+        if (Args.GetBool("fullscreen", false)) window.Mode = Window.ModeEnum.Fullscreen;
+        if (Args.Has("vsync"))
+        {
+            DisplayServer.WindowSetVsyncMode(Args.GetBool("vsync", true) ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+        }
+    }
+
+    private void OnQualityChanged(QualityPreset preset)
+    {
+        Look.ApplyQuality(preset);
+        Battlefield.Dressing.SetDensity(preset.DressingDensity);
+        // --outline=1 switches it on; a larger number is the line thickness in pixels.
+        var thickness = Args.GetFloat("outline", preset.Outline ? 1f : 0f);
+        Look.SetOutline(thickness > 0f, Mathf.Max(thickness, 1.25f));
+    }
+
+    public void SetPlaceholderLabels(bool visible)
+    {
+        _labelsVisible = visible;
+        foreach (var node in GetTree().GetNodesInGroup(Placeholders.LabelGroup))
+        {
+            if (node is Node3D n) n.Visible = visible;
+        }
+    }
+    private bool _labelsVisible = true;
+    public bool PlaceholderLabelsVisible => _labelsVisible;
+
+    public override void _UnhandledKeyInput(InputEvent e)
+    {
+        if (Automated) return;
+        if (e.IsActionPressed(InputSetup.ToggleFullscreen))
+        {
+            var window = GetWindow();
+            window.Mode = window.Mode == Window.ModeEnum.Fullscreen ? Window.ModeEnum.Windowed : Window.ModeEnum.Fullscreen;
+        }
+        else if (e.IsActionPressed(InputSetup.ToggleQuality)) Quality.Toggle(GetViewport());
+        else if (e.IsActionPressed(InputSetup.ToggleEdgeScroll))
+        {
+            Rig.EdgeScroll = !Rig.EdgeScroll;
+            GD.Print($"[camera] edge scroll {(Rig.EdgeScroll ? "on" : "off")}");
+        }
+        else if (e.IsActionPressed(InputSetup.ToggleGrid)) Battlefield.SetGridVisible(Rig.LocalPlayer, !Battlefield.IsGridVisible(Rig.LocalPlayer));
+        else if (e.IsActionPressed(InputSetup.ToggleLabels)) SetPlaceholderLabels(!_labelsVisible);
+        else if (e.IsActionPressed(InputSetup.ToggleHud)) Ui.HudVisible = !Ui.HudVisible;
+        else if (e.IsActionPressed(InputSetup.TakeScreenshot))
+        {
+            var stamp = Time.GetDatetimeStringFromSystem().Replace(':', '-');
+            _ = Screenshot.Save(this, $"user://screenshots/lanewars_{stamp}.png");
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest) Quit();
+    }
+
+    /// <summary>Clean shutdown: stop sounds, drop cached resources, then leave the main loop.</summary>
+    public void Quit(int exitCode = 0)
+    {
+        if (_quitting) return;
+        _quitting = true;
+        Quality.Changed -= OnQualityChanged;
+        if (IsInstanceValid(Audio)) Audio.StopAll();
+        if (IsInstanceValid(Effects)) Effects.Clear();
+        UnitArchetypes.Clear();
+        TeamColors.Clear();
+        ModelLibrary.Clear();
+        Placeholders.Clear();
+        LaneWars.Ui.UiTheme.Clear();
+        GetTree().Quit(exitCode);
+    }
+}

@@ -1,0 +1,66 @@
+{
+  "version": 1,
+
+  "_about": [
+    "Maps simulation events to an effect (vfx) and a sound (sfx). Read by fx/EventTable.cs.",
+    "vfx: id of game/vfx/<id>.tscn or of an effect registered in code (fx/BuiltinEffects.cs). Empty = none.",
+    "sfx: sound id from assets/audio/manifest.json. Empty = none.",
+    "sfx '@unit:<role>' (role = attack, death or spawn): the sound the manifest's 'units' section lists for the unit id in qualifier 1; 'sfx_fallback' plays if it lists none.",
+    "Optional per entry: vfx_scale (1), sfx_volume_db (0), height (metres above the event position).",
+    "Keys: 'event', 'event:qualifier1' or 'event:qualifier1:qualifier2'. The most specific key wins.",
+    "Entries marked provisional use the two example effects until the VFX pass replaces them."
+  ],
+
+  "_qualifiers": {
+    "unit_spawned": "unit id",
+    "unit_died": "unit id",
+    "attack_started": "unit id",
+    "damage_dealt": "attack type (normal|pierce|magic|siege|chaos), armor type (light|medium|heavy|fortified)",
+    "projectile_fired": "unit id",
+    "projectile_hit": "attack type, armor type",
+    "heal": "unit id of the healer",
+    "ability_triggered": "ability id",
+    "building_placed": "building id",
+    "building_completed": "building id",
+    "building_destroyed": "building id",
+    "gold_tick": "none",
+    "bounty": "none",
+    "resource_produced": "resource id",
+    "round_ended": "won|lost",
+    "match_ended": "won|lost"
+  },
+
+  "events": {
+    "unit_spawned":            { "vfx": "dust_puff", "sfx": "@unit:spawn" },
+    "unit_died":               { "vfx": "dust_puff", "sfx": "@unit:death", "vfx_scale": 1.3 },
+
+    "attack_started":          { "vfx": "", "sfx": "@unit:attack", "sfx_fallback": "swing_whoosh" },
+
+    "damage_dealt":            { "vfx": "hit_spark", "sfx": "hit_melee_flesh", "height": 1.1 },
+    "damage_dealt:normal:medium":    { "vfx": "hit_spark", "sfx": "hit_melee_shield", "height": 1.1 },
+    "damage_dealt:normal:heavy":     { "vfx": "hit_spark", "sfx": "hit_melee_metal", "height": 1.1 },
+    "damage_dealt:normal:fortified": { "vfx": "hit_spark", "sfx": "hit_melee_stone", "height": 1.5 },
+    "damage_dealt:magic":      { "vfx": "hit_spark", "sfx": "magic_impact", "height": 1.1 },
+
+    "projectile_fired":        { "vfx": "", "sfx": "" },
+    "projectile_hit":          { "vfx": "hit_spark", "sfx": "arrow_impact_flesh", "height": 1.1 },
+    "projectile_hit:pierce:heavy":     { "vfx": "hit_spark", "sfx": "arrow_impact_metal", "height": 1.1 },
+    "projectile_hit:pierce:medium":    { "vfx": "hit_spark", "sfx": "arrow_impact_wood", "height": 1.1 },
+    "projectile_hit:pierce:fortified": { "vfx": "hit_spark", "sfx": "arrow_impact_stone", "height": 1.5 },
+    "projectile_hit:siege":    { "vfx": "dust_puff", "sfx": "boulder_impact", "vfx_scale": 2.5 },
+
+    "heal":                    { "vfx": "", "sfx": "heal" },
+    "ability_triggered":       { "vfx": "", "sfx": "" },
+    "ability_triggered:knight_charge": { "vfx": "dust_puff", "sfx": "knight_charge_impact", "vfx_scale": 1.6 },
+
+    "building_placed":         { "vfx": "dust_puff", "sfx": "", "vfx_scale": 2.5 },
+    "building_completed":      { "vfx": "", "sfx": "" },
+    "building_destroyed":      { "vfx": "dust_puff", "sfx": "", "vfx_scale": 4.0 },
+
+    "gold_tick":               { "vfx": "", "sfx": "" },
+    "bounty":                  { "vfx": "", "sfx": "" },
+    "resource_produced":       { "vfx": "", "sfx": "" },
+    "round_ended":             { "vfx": "", "sfx": "" },
+    "match_ended":             { "vfx": "", "sfx": "" }
+  }
+}
