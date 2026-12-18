@@ -1,0 +1,43 @@
+{
+  "id": "moonpetal_shrine",
+  "kind": "building",
+  "race": "verdant",
+  "triangles": 964,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 3.766,
+  "bounds": {
+    "min": [
+      -1.801,
+      0.0,
+      -1.652
+    ],
+    "max": [
+      1.746,
+      3.766,
+      1.778
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      4.6,
+      -0.0
+    ]
+  },
+  "stage": "mature",
+  "sapling_id": "moonpetal_shrine_sapling"
+}

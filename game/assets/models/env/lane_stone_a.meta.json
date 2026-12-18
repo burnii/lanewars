@@ -1,0 +1,23 @@
+{
+  "id": "lane_stone_a",
+  "kind": "env",
+  "race": null,
+  "triangles": 20,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.171,
+  "bounds": {
+    "min": [
+      -0.483,
+      0.0,
+      -0.318
+    ],
+    "max": [
+      0.48,
+      0.171,
+      0.31
+    ]
+  }
+}

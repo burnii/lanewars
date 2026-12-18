@@ -1,0 +1,23 @@
+{
+  "id": "highmark_wheat_patch",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 252,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.802,
+  "bounds": {
+    "min": [
+      -1.6,
+      0.0,
+      -1.15
+    ],
+    "max": [
+      1.6,
+      0.802,
+      1.15
+    ]
+  }
+}

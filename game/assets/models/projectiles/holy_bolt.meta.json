@@ -1,0 +1,24 @@
+{
+  "id": "holy_bolt",
+  "kind": "projectile",
+  "race": "highmark",
+  "triangles": 100,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "Glow"
+  ],
+  "height": 0.212,
+  "bounds": {
+    "min": [
+      -0.212,
+      -0.212,
+      -0.5
+    ],
+    "max": [
+      0.212,
+      0.212,
+      0.34
+    ]
+  }
+}

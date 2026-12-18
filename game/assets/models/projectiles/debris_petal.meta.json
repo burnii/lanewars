@@ -1,0 +1,23 @@
+{
+  "id": "debris_petal",
+  "kind": "projectile",
+  "race": null,
+  "triangles": 12,
+  "bones": 0,
+  "materials": [
+    "TeamColor"
+  ],
+  "height": 0.07,
+  "bounds": {
+    "min": [
+      -0.14,
+      -0.07,
+      -0.21
+    ],
+    "max": [
+      0.14,
+      0.07,
+      0.21
+    ]
+  }
+}

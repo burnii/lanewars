@@ -1,0 +1,23 @@
+{
+  "id": "grass_tuft_c",
+  "kind": "env",
+  "race": null,
+  "triangles": 12,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.343,
+  "bounds": {
+    "min": [
+      -0.188,
+      0.0,
+      -0.222
+    ],
+    "max": [
+      0.161,
+      0.343,
+      0.174
+    ]
+  }
+}

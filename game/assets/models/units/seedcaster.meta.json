@@ -1,0 +1,63 @@
+{
+  "id": "seedcaster",
+  "kind": "unit",
+  "race": "verdant",
+  "triangles": 738,
+  "bones": 16,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 2.065,
+  "bounds": {
+    "min": [
+      -0.466,
+      0.0,
+      -0.141
+    ],
+    "max": [
+      0.466,
+      2.065,
+      0.895
+    ]
+  },
+  "points": {
+    "overhead": [
+      0.0,
+      2.3,
+      -0.0
+    ],
+    "projectile_origin": [
+      0.0,
+      1.72,
+      0.62
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "idle": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": true
+    },
+    "walk": {
+      "frames": 24,
+      "seconds": 0.8,
+      "loop": true,
+      "stride_m": 0.9
+    },
+    "attack": {
+      "frames": 30,
+      "seconds": 1.0,
+      "loop": false,
+      "hit_seconds": 0.4,
+      "hit_fraction": 0.4
+    },
+    "death": {
+      "frames": 36,
+      "seconds": 1.2,
+      "loop": false
+    }
+  }
+}

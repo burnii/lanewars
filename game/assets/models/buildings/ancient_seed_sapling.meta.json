@@ -1,0 +1,43 @@
+{
+  "id": "ancient_seed_sapling",
+  "kind": "building",
+  "race": "verdant",
+  "triangles": 715,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 3.526,
+  "bounds": {
+    "min": [
+      -1.71,
+      0.0,
+      -1.402
+    ],
+    "max": [
+      1.71,
+      3.526,
+      1.433
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      3.6,
+      -0.0
+    ]
+  },
+  "stage": "sapling",
+  "mature_id": "ancient_seed"
+}

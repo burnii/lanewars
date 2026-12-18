@@ -1,0 +1,46 @@
+{
+  "id": "verdant_castle",
+  "kind": "building",
+  "race": "verdant",
+  "triangles": 3348,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 12.7,
+  "bounds": {
+    "min": [
+      -3.866,
+      0.0,
+      -3.615
+    ],
+    "max": [
+      3.683,
+      12.7,
+      3.495
+    ]
+  },
+  "footprint": [
+    8.0,
+    8.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      4.3
+    ],
+    "gate": [
+      0.0,
+      0.0,
+      2.5
+    ],
+    "overhead": [
+      0.0,
+      13.2,
+      -0.0
+    ]
+  }
+}

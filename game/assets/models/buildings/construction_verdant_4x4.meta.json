@@ -1,0 +1,55 @@
+{
+  "id": "construction_verdant_4x4",
+  "kind": "building",
+  "race": "verdant",
+  "triangles": 1216,
+  "bones": 20,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 2.371,
+  "bounds": {
+    "min": [
+      -3.358,
+      -0.006,
+      -3.232
+    ],
+    "max": [
+      3.907,
+      2.371,
+      3.185
+    ]
+  },
+  "footprint": [
+    8.0,
+    8.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      3.7
+    ],
+    "overhead": [
+      0.0,
+      3.4219,
+      -0.0
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "build": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": false
+    }
+  },
+  "notes": {
+    "state": "construction",
+    "cells": 4,
+    "build_clip": "build: do not play; set position = progress (0..1) x seconds, paused. Rest pose = finished site.",
+    "race": "verdant"
+  }
+}

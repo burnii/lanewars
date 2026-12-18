@@ -1,0 +1,23 @@
+{
+  "id": "debris_stone",
+  "kind": "projectile",
+  "race": null,
+  "triangles": 12,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.141,
+  "bounds": {
+    "min": [
+      -0.219,
+      -0.141,
+      -0.163
+    ],
+    "max": [
+      0.219,
+      0.141,
+      0.163
+    ]
+  }
+}

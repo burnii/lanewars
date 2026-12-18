@@ -129,13 +129,14 @@ def build(a):
     ready(c, 5, 'out', hips_pos=(0, 0.07, 0.02), chest=(-20, 0, 6), head=(-22, 0, 0),
           hand_R_pos=(-0.52, -0.12, 1.08), hand_L_pos=(0.48, -0.20, 1.05))
     ready(c, 14, 'smooth', hips_pos=(0, 0.16, -0.20), hips=(-22, 0, 0), chest=(-14, 0, 4),
-          head=(14, 0, -6), hand_R_pos=(-0.56, 0.02, 1.02), hand_R=(-8, 14, 0),
-          hand_L_pos=(0.52, -0.06, 0.98))
+          head=(14, 0, -6), hand_R_pos=(-0.56, -0.04, 1.02), hand_R=(-8, 14, 0),
+          hand_L_pos=(0.50, -0.16, 0.98), foot_L_pos=(0.02, 0.04, 0.0), foot_R_pos=(-0.02, 0.0, 0.0))
     ready(c, 25, 'in', hips_pos=(0, 0.42, -0.41), hips=(-84, 0, 0), chest=(-4, 0, 3),
-          head=(36, 0, -10), hand_R_pos=(-0.58, 0.06, 1.02), hand_R=(2, 20, 0),
-          hand_L_pos=(0.56, 0.10, 1.00),
-          foot_L_pos=(0.05, -0.06, 0.03), foot_L=(-62, 0, 10),
-          foot_R_pos=(-0.04, -0.16, 0.03), foot_R=(-70, 0, -8))
+          head=(36, 0, -10), hand_R_pos=(-0.58, -0.10, 1.02), hand_R=(2, 20, 0),
+          hand_L_pos=(0.44, -0.26, 0.98),
+          # the heels are dragged along as he goes down, so the knees stay bent, not stretched
+          foot_L_pos=(0.05, 0.12, 0.03), foot_L=(-40, 0, 10),
+          foot_R_pos=(-0.04, 0.02, 0.03), foot_R=(-52, 0, -8))
     c.copy_pose(25, 29, 'out')
     c.key(29, hips_pos=(0, 0.44, -0.36), hips=(-80, 0, 0), head=(26, 0, -10))
     c.copy_pose(25, DEATH_LEN, 'in')

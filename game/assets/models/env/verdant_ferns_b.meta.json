@@ -1,0 +1,23 @@
+{
+  "id": "verdant_ferns_b",
+  "kind": "env",
+  "race": "verdant",
+  "triangles": 104,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.747,
+  "bounds": {
+    "min": [
+      -1.053,
+      0.0,
+      -1.078
+    ],
+    "max": [
+      0.927,
+      0.747,
+      0.925
+    ]
+  }
+}

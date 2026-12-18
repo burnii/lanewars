@@ -51,7 +51,7 @@ class BudgetError(Exception):
 
 class Asset:
     def __init__(self, id, kind, race=None, footprint=None, ao_dist=None, ao_strength=0.6,
-                 gradient=None, glow=None, ground=True):
+                 gradient=None, glow=None, ground=True, budget=None, extra=None):
         assert kind in KIND_DIR, kind
         self.id = id
         self.kind = kind
@@ -66,6 +66,8 @@ class Asset:
         self.rig = None
         self.points = {}                    # named attach points (Blender coords)
         self.notes = {}
+        self.budget = budget                # (triangles, bones) override agreed with the art lead
+        self.extra = dict(extra or {})      # extra top-level meta.json fields (stage, mature_id ...)
         self.obj = None
         self.arm = None
         self.stats = {}
@@ -76,7 +78,9 @@ class Asset:
         bone unless the part already carries weights."""
         if part is None:
             return None
-        if self.rig is not None and part.weights is None:
+        # a named bone is recorded even when the rig is only attached later in the script
+        # (otherwise the part silently ends up on `root` and its clip moves nothing)
+        if part.weights is None and (self.rig is not None or bone is not None):
             part.weight(bone or 'root')
         self.parts.append(part)
         return part
@@ -221,7 +225,7 @@ class Asset:
     # ------------------------------------------------------------ checks ---
     def check(self):
         s = self.stats
-        max_t, max_b = BUDGET[self.kind]
+        max_t, max_b = self.budget or BUDGET[self.kind]
         problems = []
         if s['triangles'] > max_t:
             problems.append('triangles %d > %d' % (s['triangles'], max_t))
@@ -257,7 +261,7 @@ class Asset:
             lim = -0.10 if name == 'death' else -0.035
             if z < lim:
                 warn.append('clip %s: geometry %.2f m under the ground at frame %d' % (name, -z, f))
-        if s['triangles'] > TARGET[self.kind]:
+        if not self.budget and s['triangles'] > TARGET[self.kind]:
             warn.append('triangles %d above the %d target' % (s['triangles'], TARGET[self.kind]))
         return problems, warn
 
@@ -325,6 +329,9 @@ class Asset:
             m['animations'] = an
         if self.notes:
             m['notes'] = self.notes
+        if self.budget:
+            m['budget'] = list(self.budget)
+        m.update(self.extra)
         return m
 
     def write_meta(self):
@@ -354,8 +361,10 @@ def parse_args():
     }
 
 
-def run(build, id, kind, race=None, **opts):
-    """Entry point of every asset script."""
+def run(build, id, kind, race=None, quick=False, **opts):
+    """Entry point of every asset script.  May be called several times in one
+    script (variants such as <id>_sapling).  quick=True renders only the beauty
+    and game-size previews for this asset."""
     args = parse_args()
     t0 = time.time()
     reset_scene()
@@ -377,6 +386,6 @@ def run(build, id, kind, race=None, **opts):
         print('ASSET_EXPORTED %s' % a.glb_path())
     if not args['no_preview']:
         from . import preview
-        preview.render_all(a, quick=args['quick'], only=args['only'])
+        preview.render_all(a, quick=args['quick'] or quick, only=args['only'])
     print('ASSET_DONE %s %.1fs' % (id, time.time() - t0))
     return a

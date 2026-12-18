@@ -1,0 +1,24 @@
+{
+  "id": "verdant_glowflowers",
+  "kind": "env",
+  "race": "verdant",
+  "triangles": 166,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "Glow"
+  ],
+  "height": 1.254,
+  "bounds": {
+    "min": [
+      -0.362,
+      0.0,
+      -0.432
+    ],
+    "max": [
+      0.487,
+      1.254,
+      0.366
+    ]
+  }
+}

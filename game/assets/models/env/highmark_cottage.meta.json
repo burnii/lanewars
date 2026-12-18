@@ -1,0 +1,23 @@
+{
+  "id": "highmark_cottage",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 560,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 3.89,
+  "bounds": {
+    "min": [
+      -2.14,
+      0.0,
+      -1.826
+    ],
+    "max": [
+      2.33,
+      3.89,
+      1.826
+    ]
+  }
+}

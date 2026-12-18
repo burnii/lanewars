@@ -37,7 +37,7 @@ def build(a):
     # ---- body: a lumpy knot of bark, moss on top, dark below ---------------------
     BC = V(0, 0.01, 0.56)
     body = blob(0.365, 2, 0.085, seed=4, squash=(1.06, 0.98, 0.90), col=VD.bark)
-    body.paint(lambda c, n, old: VD.moss if n.z > 0.88 else
+    body.paint(lambda c, n, old: VD.bark_light if n.z > 0.88 else
                (VD.bark_light if n.z > 0.35 or (n.z > 0.05 and n.y < -0.3) else
                 (VD.bark_dark if n.z < -0.45 else None)))
     body.vary(0.07, 2)
@@ -56,7 +56,7 @@ def build(a):
              (0.0, 0.98, -0.12, 0.18)]
     for (dx, dy, dz, ln) in spots:
         d = V(dx, dy, dz).normalized()
-        t = thorn(ln, 0.052, 4, bend=0.18)
+        t = thorn(ln * 1.3, 0.058, 4, bend=0.18)
         orient(t, d)
         pos = BC + V(d.x * 0.365 * 1.02, d.y * 0.36 * 0.95, d.z * 0.33 * 0.9)
         a.add(t.move(*pos), 'chest')
@@ -105,9 +105,13 @@ def build(a):
 
     # ---- crown: the team-colour blossom, leaves and a curled sprout -------------------------
     crown_c = V(0.03, 0.05, 0.875)
-    fl = flower(r=0.39, petals=6, cup=22.0, core_r=0.10, seed=5, droop=0.10)
+    fl = flower(r=0.44, petals=6, cup=26.0, core_r=0.11, seed=5, droop=0.10)
     fl.rot(-8, 5, 0)
     a.add(fl.move(*crown_c), 'head')
+    # a second, wider ring of team petals lying over the shoulders like a mane: from the game
+    # camera the whole top of the creature is team colour, with the pale thorns sticking through
+    mane = flower(r=0.52, petals=7, cup=-4.0, core_r=0.0, seed=9, droop=0.22, glow_core=False)
+    a.add(mane.rot(-6, 3, 26).move(crown_c.x, crown_c.y, crown_c.z - 0.05), 'head')
     for ang, ln, tilt in ((35, 0.30, 34), (150, 0.26, 28), (250, 0.24, 40)):
         lf = leaf(ln, 0.15, fold=0.3, droop=0.25, col=VD.leaf_bright, col2=VD.moss)
         lf.rot(tilt, 0, 0).rot(0, 0, ang)
@@ -161,20 +165,23 @@ def build(a):
         c.key(f, ease, **k)
 
     atk(0)
-    atk(8, 'out', hips_pos=(0, 0.06, 0.03), hips=(-10, 0, -8), chest=(-18, 0, -16), head=(-16, 0, 10),
-        hand_R_pos=(-0.52, 0.22, 1.08), hand_R=(-150, 0, 0), elbow_R=(-1.0, 0.3, 0.4),
-        upper_arm_L=(30, 0, 0), forearm_L=(-30, 0, 0), foot_L_pos=(0, -0.05, 0.05))
-    atk(ATTACK_HIT, 'in3', hips_pos=(0, -0.15, -0.12), hips=(8, 0, 8), chest=(20, 0, 16),
-        head=(16, 0, -8), hand_R_pos=(-0.20, -0.78, 0.20), hand_R=(-62, 0, 0),
-        elbow_R=(-1.0, 0.2, 0.6), upper_arm_L=(46, 0, 0), forearm_L=(-10, 0, 0),
-        foot_L_pos=(0, -0.15, 0), foot_R_pos=(0, 0.0, 0.02), foot_R=(18, 0, 0))
+    # wind-up: rears right back on its heels, the claw high behind its head
+    atk(8, 'out', hips_pos=(0, 0.10, 0.05), hips=(-14, 0, -10), chest=(-26, 0, -20), head=(-20, 0, 12),
+        hand_R_pos=(-0.50, 0.30, 1.20), hand_R=(-160, 0, 0), elbow_R=(-1.0, 0.3, 0.4),
+        upper_arm_L=(-40, -20, 0), forearm_L=(-50, 0, 0), foot_L_pos=(0, -0.06, 0.07), foot_L=(-14, 0, 0))
+    # slam: the whole body is thrown forward behind the claw, front foot stamps in
+    atk(ATTACK_HIT, 'in3', hips_pos=(0, -0.24, -0.14), hips=(12, 0, 10), chest=(32, 0, 20),
+        head=(20, 0, -10), hand_R_pos=(-0.14, -0.90, 0.16), hand_R=(-58, 0, 0),
+        elbow_R=(-1.0, 0.2, 0.6), upper_arm_L=(58, -10, 0), forearm_L=(-10, 0, 0),
+        foot_L_pos=(0, -0.24, 0), foot_R_pos=(0, 0.0, 0.03), foot_R=(22, 0, 0))
     c.copy_pose(ATTACK_HIT, 15, 'linear')
-    c.key(15, chest=(18, 0, 15), hips_pos=(0, -0.14, -0.105))
-    atk(23, 'smooth', hips_pos=(0, -0.05, -0.02), hips=(4, 0, 0), chest=(12, 0, 2),
-        hand_R_pos=(-0.50, -0.30, 0.34), hand_R=(-30, 0, 0), foot_L_pos=(0, -0.08, 0.04))
+    c.key(15, chest=(27, 0, 18), hips_pos=(0, -0.23, -0.11), head=(8, 0, -8))
+    c.copy_pose(ATTACK_HIT, 17, 'smooth')
+    atk(24, 'smooth', hips_pos=(0, -0.08, -0.03), hips=(4, 0, 0), chest=(12, 0, 2),
+        hand_R_pos=(-0.50, -0.34, 0.36), hand_R=(-30, 0, 0), foot_L_pos=(0, -0.10, 0.05))
     atk(ATTACK_LEN)
 
-    # ---- death: sits down hard, tips over, the blossom wilts -------------------------------------
+    # ---- death: a real fall - bowled over onto its back -------------------------------------
     c = rig.clip('death', DEATH_LEN)
 
     def die(f, ease='smooth', **over):
@@ -187,22 +194,24 @@ def build(a):
         c.key(f, ease, **k)
 
     die(0)
-    die(5, 'out', hips_pos=(0, 0.05, 0.05), chest=(-20, 0, 0), head=(-18, 0, 0),
-        upper_arm_L=(-50, 0, 0), upper_arm_R=(-50, 0, 0), thigh_L=(10, 0, 0), thigh_R=(10, 0, 0))
-    die(15, 'in', hips_pos=(0, 0.08, -0.215), hips=(-6, 0, 0), chest=(14, 0, 0), head=(30, 0, 6),
-        upper_arm_L=(10, -18, 0), upper_arm_R=(10, 18, 0), forearm_L=(-30, 0, 0),
-        forearm_R=(-30, 0, 0), thigh_L=(-82, 0, 14), thigh_R=(-80, 0, -16), shin_L=(22, 0, 0),
-        shin_R=(26, 0, 0), foot_L=(-20, 0, 0), foot_R=(-16, 0, 0))
-    c.copy_pose(15, 19, 'out')
-    c.key(19, hips_pos=(0, 0.08, -0.19), chest=(8, 0, 0))
-    # slumps forward over its own roots, arms spilling out in front, blossom wilting
-    final = dict(hips_pos=(0, 0.04, -0.215), hips=(0, 0, 0), chest=(46, 7, 0), head=(38, 0, 12),
-                 upper_arm_L=(-99, 0, 0), upper_arm_R=(-94, 0, 0), forearm_L=(-8, 0, 0),
-                 forearm_R=(-10, 0, 0), thigh_L=(-84, 0, 22), thigh_R=(-82, 0, -24),
-                 shin_L=(18, 0, 0), shin_R=(22, 0, 0), foot_L=(-20, 0, 0), foot_R=(-16, 0, 0))
-    die(29, 'in', **final)
-    die(32, 'out', **dict(final, chest=(40, 7, 0), head=(30, 0, 12)))
-    die(DEATH_LEN, 'in', **final)
+    # knocked off its feet: arms fly up, it tips over backwards and lands on its thorny back
+    # with a bounce, root legs kicking in the air, the blossom crushed under it
+    die(4, 'out', hips_pos=(0, 0.06, 0.06), hips=(-14, 0, 0), chest=(-16, 0, 0), head=(-20, 0, 0),
+        upper_arm_L=(-110, -20, 0), upper_arm_R=(-110, 20, 0), thigh_L=(14, 0, 0), thigh_R=(-22, 0, 0),
+        shin_R=(30, 0, 0))
+    die(11, 'in', hips_pos=(0, 0.22, 0.10), hips=(-56, 0, 4), chest=(-6, 0, 0), head=(-10, 0, 0),
+        upper_arm_L=(-140, -30, 0), upper_arm_R=(-130, 30, 0), thigh_L=(-40, 0, 8), thigh_R=(-64, 0, -8),
+        shin_L=(50, 0, 0), shin_R=(60, 0, 0))
+    final = dict(hips_pos=(0, 0.40, 0.09), hips=(-98, 0, 7), chest=(0, 0, 0), head=(24, 0, 12),
+                 upper_arm_L=(-66, -62, 0), upper_arm_R=(-40, 58, 0), forearm_L=(-34, 0, 0),
+                 forearm_R=(-20, 0, 0), thigh_L=(-58, 0, 18), thigh_R=(-24, 0, -22),
+                 shin_L=(64, 0, 0), shin_R=(30, 0, 0), foot_L=(-30, 0, 0), foot_R=(-10, 0, 0))
+    die(17, 'in3', **final)
+    die(21, 'out', **dict(final, hips_pos=(0, 0.44, 0.16), hips=(-90, 0, 7), thigh_L=(-84, 0, 18),
+                          thigh_R=(-60, 0, -22), upper_arm_L=(-90, -50, 0), upper_arm_R=(-70, 46, 0)))
+    die(26, 'in', **final)
+    die(30, 'smooth', **dict(final, thigh_L=(-44, 0, 18), shin_L=(44, 0, 0), thigh_R=(-34, 0, -22)))
+    die(DEATH_LEN, 'smooth', **final)
 
 
 if __name__ == '__main__':

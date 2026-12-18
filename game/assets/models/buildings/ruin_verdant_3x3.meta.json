@@ -1,0 +1,40 @@
+{
+  "id": "ruin_verdant_3x3",
+  "kind": "building",
+  "race": "verdant",
+  "triangles": 931,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 2.744,
+  "bounds": {
+    "min": [
+      -2.505,
+      0.0,
+      -2.485
+    ],
+    "max": [
+      2.674,
+      2.744,
+      2.57
+    ]
+  },
+  "footprint": [
+    6.0,
+    6.0
+  ],
+  "points": {
+    "overhead": [
+      0.0,
+      2.9006,
+      -0.0
+    ]
+  },
+  "notes": {
+    "state": "ruin",
+    "race": "verdant",
+    "cells": 3
+  }
+}

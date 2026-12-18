@@ -1,0 +1,30 @@
+{
+  "id": "ruined_watchtower",
+  "kind": "env",
+  "race": null,
+  "triangles": 542,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 6.5,
+  "bounds": {
+    "min": [
+      -2.298,
+      0.0,
+      -1.792
+    ],
+    "max": [
+      2.351,
+      6.5,
+      2.661
+    ]
+  },
+  "points": {
+    "overhead": [
+      0.0,
+      7.1,
+      -0.0
+    ]
+  }
+}

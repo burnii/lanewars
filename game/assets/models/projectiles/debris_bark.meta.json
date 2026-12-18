@@ -1,0 +1,23 @@
+{
+  "id": "debris_bark",
+  "kind": "projectile",
+  "race": null,
+  "triangles": 29,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.16,
+  "bounds": {
+    "min": [
+      -0.3,
+      -0.045,
+      -0.14
+    ],
+    "max": [
+      0.32,
+      0.16,
+      0.16
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "rock_large",
+  "kind": "env",
+  "race": null,
+  "triangles": 70,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 1.154,
+  "bounds": {
+    "min": [
+      -1.525,
+      0.0,
+      -1.206
+    ],
+    "max": [
+      2.11,
+      1.154,
+      1.105
+    ]
+  }
+}

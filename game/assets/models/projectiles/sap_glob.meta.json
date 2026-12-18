@@ -1,0 +1,23 @@
+{
+  "id": "sap_glob",
+  "kind": "projectile",
+  "race": "verdant",
+  "triangles": 80,
+  "bones": 0,
+  "materials": [
+    "Glow"
+  ],
+  "height": 0.147,
+  "bounds": {
+    "min": [
+      -0.17,
+      -0.147,
+      -0.69
+    ],
+    "max": [
+      0.17,
+      0.147,
+      0.22
+    ]
+  }
+}

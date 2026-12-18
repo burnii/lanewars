@@ -1,0 +1,23 @@
+{
+  "id": "highmark_crates",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 128,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 1.35,
+  "bounds": {
+    "min": [
+      -0.808,
+      0.0,
+      -0.484
+    ],
+    "max": [
+      0.764,
+      1.35,
+      0.699
+    ]
+  }
+}

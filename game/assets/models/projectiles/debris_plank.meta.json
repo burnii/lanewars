@@ -1,0 +1,23 @@
+{
+  "id": "debris_plank",
+  "kind": "projectile",
+  "race": null,
+  "triangles": 32,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.09,
+  "bounds": {
+    "min": [
+      -0.45,
+      -0.09,
+      -0.095
+    ],
+    "max": [
+      0.45,
+      0.09,
+      0.095
+    ]
+  }
+}

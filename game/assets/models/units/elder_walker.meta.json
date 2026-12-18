@@ -1,0 +1,67 @@
+{
+  "id": "elder_walker",
+  "kind": "unit",
+  "race": "verdant",
+  "triangles": 2140,
+  "bones": 23,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 8.057,
+  "bounds": {
+    "min": [
+      -2.698,
+      0.001,
+      -1.188
+    ],
+    "max": [
+      2.875,
+      8.057,
+      2.547
+    ]
+  },
+  "points": {
+    "overhead": [
+      0.0,
+      8.4,
+      -0.0
+    ],
+    "hit": [
+      0.0,
+      0.4,
+      2.9
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "idle": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": true
+    },
+    "walk": {
+      "frames": 40,
+      "seconds": 1.3333,
+      "loop": true,
+      "stride_m": 2.4
+    },
+    "attack": {
+      "frames": 42,
+      "seconds": 1.4,
+      "loop": false,
+      "hit_seconds": 0.6,
+      "hit_fraction": 0.4286
+    },
+    "death": {
+      "frames": 54,
+      "seconds": 1.8,
+      "loop": false
+    }
+  },
+  "budget": [
+    3000,
+    32
+  ]
+}

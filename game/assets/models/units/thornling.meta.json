@@ -2,7 +2,7 @@
   "id": "thornling",
   "kind": "unit",
   "race": "verdant",
-  "triangles": 1099,
+  "triangles": 1207,
   "bones": 16,
   "materials": [
     "Palette",
@@ -14,12 +14,12 @@
     "min": [
       -0.741,
       0.0,
-      -0.524
+      -0.579
     ],
     "max": [
       0.687,
       1.133,
-      0.413
+      0.499
     ]
   },
   "points": {

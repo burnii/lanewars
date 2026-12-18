@@ -1,0 +1,23 @@
+{
+  "id": "highmark_well",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 260,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 2.704,
+  "bounds": {
+    "min": [
+      -0.97,
+      0.0,
+      -0.804
+    ],
+    "max": [
+      0.97,
+      2.704,
+      0.804
+    ]
+  }
+}

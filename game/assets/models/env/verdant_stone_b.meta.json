@@ -1,0 +1,23 @@
+{
+  "id": "verdant_stone_b",
+  "kind": "env",
+  "race": "verdant",
+  "triangles": 56,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.29,
+  "bounds": {
+    "min": [
+      -0.57,
+      0.0,
+      -0.659
+    ],
+    "max": [
+      0.928,
+      0.29,
+      0.864
+    ]
+  }
+}

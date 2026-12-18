@@ -1,0 +1,23 @@
+{
+  "id": "rock_small",
+  "kind": "env",
+  "race": null,
+  "triangles": 14,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.246,
+  "bounds": {
+    "min": [
+      -0.336,
+      0.0,
+      -0.191
+    ],
+    "max": [
+      0.196,
+      0.246,
+      0.31
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "verdant_mushrooms_a",
+  "kind": "env",
+  "race": "verdant",
+  "triangles": 301,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "Glow"
+  ],
+  "height": 3.055,
+  "bounds": {
+    "min": [
+      -1.546,
+      0.0,
+      -1.26
+    ],
+    "max": [
+      2.018,
+      3.055,
+      1.024
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "highmark_signpost",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 62,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 2.14,
+  "bounds": {
+    "min": [
+      -0.724,
+      0.0,
+      -0.217
+    ],
+    "max": [
+      0.897,
+      2.14,
+      0.122
+    ]
+  }
+}

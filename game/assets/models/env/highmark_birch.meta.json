@@ -1,0 +1,23 @@
+{
+  "id": "highmark_birch",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 156,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 5.207,
+  "bounds": {
+    "min": [
+      -1.112,
+      0.0,
+      -0.721
+    ],
+    "max": [
+      1.018,
+      5.207,
+      0.74
+    ]
+  }
+}

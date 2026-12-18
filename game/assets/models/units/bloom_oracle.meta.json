@@ -1,0 +1,75 @@
+{
+  "id": "bloom_oracle",
+  "kind": "unit",
+  "race": "verdant",
+  "triangles": 928,
+  "bones": 13,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 2.496,
+  "bounds": {
+    "min": [
+      -0.439,
+      0.61,
+      -0.449
+    ],
+    "max": [
+      0.543,
+      2.496,
+      0.577
+    ]
+  },
+  "points": {
+    "overhead": [
+      0.0,
+      2.45,
+      -0.0
+    ],
+    "projectile_origin": [
+      0.0,
+      1.4,
+      0.6
+    ],
+    "cast": [
+      0.0,
+      2.35,
+      0.1
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "idle": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": true
+    },
+    "walk": {
+      "frames": 24,
+      "seconds": 0.8,
+      "loop": true,
+      "stride_m": 1.0
+    },
+    "attack": {
+      "frames": 30,
+      "seconds": 1.0,
+      "loop": false,
+      "hit_seconds": 0.4,
+      "hit_fraction": 0.4
+    },
+    "cast": {
+      "frames": 36,
+      "seconds": 1.2,
+      "loop": false,
+      "hit_seconds": 0.6,
+      "hit_fraction": 0.5
+    },
+    "death": {
+      "frames": 36,
+      "seconds": 1.2,
+      "loop": false
+    }
+  }
+}

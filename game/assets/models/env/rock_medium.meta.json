@@ -1,0 +1,23 @@
+{
+  "id": "rock_medium",
+  "kind": "env",
+  "race": null,
+  "triangles": 32,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.396,
+  "bounds": {
+    "min": [
+      -0.766,
+      0.0,
+      -0.681
+    ],
+    "max": [
+      0.926,
+      0.396,
+      0.671
+    ]
+  }
+}

@@ -14,3 +14,5 @@ from .shapes import orient
 from .rig import (Rig, Biped, Clip, FPS, IDLE_LEN, WALK_LEN, ATTACK_LEN, ATTACK_HIT, DEATH_LEN,
                   CAST_LEN, CAST_HIT)
 from .asset import Asset, run
+from .quadruped import Quadruped
+from .verdant import *        # noqa: F401,F403

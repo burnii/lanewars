@@ -1,0 +1,54 @@
+{
+  "id": "construction_highmark_2x2",
+  "kind": "building",
+  "race": "highmark",
+  "triangles": 752,
+  "bones": 16,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 3.206,
+  "bounds": {
+    "min": [
+      -1.806,
+      -0.008,
+      -1.594
+    ],
+    "max": [
+      1.907,
+      3.206,
+      1.8
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      1.7
+    ],
+    "overhead": [
+      0.0,
+      3.892,
+      -0.48
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "build": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": false
+    }
+  },
+  "notes": {
+    "state": "construction",
+    "cells": 2,
+    "build_clip": "build: do not play; set position = progress (0..1) x seconds, paused. Rest pose = finished site.",
+    "race": "highmark"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "highmark_bush_a",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 40,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.798,
+  "bounds": {
+    "min": [
+      -0.594,
+      0.0,
+      -0.804
+    ],
+    "max": [
+      0.736,
+      0.798,
+      0.566
+    ]
+  }
+}

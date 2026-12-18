@@ -1,0 +1,23 @@
+{
+  "id": "boulder",
+  "kind": "projectile",
+  "race": "highmark",
+  "triangles": 72,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.423,
+  "bounds": {
+    "min": [
+      -0.397,
+      -0.423,
+      -0.336
+    ],
+    "max": [
+      0.395,
+      0.423,
+      0.373
+    ]
+  }
+}

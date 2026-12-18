@@ -1,0 +1,23 @@
+{
+  "id": "seed_pod",
+  "kind": "projectile",
+  "race": "verdant",
+  "triangles": 108,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.121,
+  "bounds": {
+    "min": [
+      -0.14,
+      -0.121,
+      -0.384
+    ],
+    "max": [
+      0.14,
+      0.121,
+      0.35
+    ]
+  }
+}

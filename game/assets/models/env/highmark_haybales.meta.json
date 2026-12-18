@@ -1,0 +1,23 @@
+{
+  "id": "highmark_haybales",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 168,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 1.821,
+  "bounds": {
+    "min": [
+      -1.15,
+      0.0,
+      -0.637
+    ],
+    "max": [
+      1.193,
+      1.821,
+      0.522
+    ]
+  }
+}

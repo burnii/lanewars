@@ -1,0 +1,23 @@
+{
+  "id": "highmark_flowers_a",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 112,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.342,
+  "bounds": {
+    "min": [
+      -0.632,
+      0.0,
+      -0.531
+    ],
+    "max": [
+      0.853,
+      0.342,
+      0.424
+    ]
+  }
+}

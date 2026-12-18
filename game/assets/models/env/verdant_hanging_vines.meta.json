@@ -1,0 +1,24 @@
+{
+  "id": "verdant_hanging_vines",
+  "kind": "env",
+  "race": "verdant",
+  "triangles": 320,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "Glow"
+  ],
+  "height": 2.583,
+  "bounds": {
+    "min": [
+      -0.42,
+      0.0,
+      -0.364
+    ],
+    "max": [
+      3.281,
+      2.583,
+      0.364
+    ]
+  }
+}

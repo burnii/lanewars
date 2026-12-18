@@ -1,0 +1,40 @@
+{
+  "id": "ruin_verdant_4x4",
+  "kind": "building",
+  "race": "verdant",
+  "triangles": 1012,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 2.646,
+  "bounds": {
+    "min": [
+      -3.862,
+      0.0,
+      -3.055
+    ],
+    "max": [
+      3.646,
+      2.646,
+      3.83
+    ]
+  },
+  "footprint": [
+    8.0,
+    8.0
+  ],
+  "points": {
+    "overhead": [
+      0.0,
+      3.447,
+      -0.0
+    ]
+  },
+  "notes": {
+    "state": "ruin",
+    "race": "verdant",
+    "cells": 4
+  }
+}

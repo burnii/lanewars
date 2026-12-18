@@ -1,0 +1,23 @@
+{
+  "id": "highmark_wall",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 96,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.83,
+  "bounds": {
+    "min": [
+      -1.005,
+      0.0,
+      -0.243
+    ],
+    "max": [
+      1.005,
+      0.83,
+      0.35
+    ]
+  }
+}

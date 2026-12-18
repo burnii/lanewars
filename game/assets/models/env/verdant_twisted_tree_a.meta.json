@@ -1,0 +1,24 @@
+{
+  "id": "verdant_twisted_tree_a",
+  "kind": "env",
+  "race": "verdant",
+  "triangles": 536,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "Glow"
+  ],
+  "height": 4.611,
+  "bounds": {
+    "min": [
+      -1.864,
+      0.0,
+      -1.131
+    ],
+    "max": [
+      2.041,
+      4.611,
+      1.144
+    ]
+  }
+}

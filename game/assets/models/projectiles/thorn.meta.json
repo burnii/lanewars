@@ -1,0 +1,23 @@
+{
+  "id": "thorn",
+  "kind": "projectile",
+  "race": "verdant",
+  "triangles": 35,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.085,
+  "bounds": {
+    "min": [
+      -0.061,
+      -0.09,
+      -0.306
+    ],
+    "max": [
+      0.075,
+      0.085,
+      0.25
+    ]
+  }
+}

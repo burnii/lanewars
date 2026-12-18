@@ -1,0 +1,40 @@
+{
+  "id": "ruin_highmark_4x4",
+  "kind": "building",
+  "race": "highmark",
+  "triangles": 884,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 2.314,
+  "bounds": {
+    "min": [
+      -2.84,
+      0.0,
+      -2.84
+    ],
+    "max": [
+      3.075,
+      2.314,
+      2.293
+    ]
+  },
+  "footprint": [
+    8.0,
+    8.0
+  ],
+  "points": {
+    "overhead": [
+      0.0,
+      2.2,
+      -0.64
+    ]
+  },
+  "notes": {
+    "state": "ruin",
+    "race": "highmark",
+    "cells": 4
+  }
+}

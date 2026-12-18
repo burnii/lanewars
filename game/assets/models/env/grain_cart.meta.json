@@ -1,0 +1,49 @@
+{
+  "id": "grain_cart",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 546,
+  "bones": 8,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 1.87,
+  "bounds": {
+    "min": [
+      -0.685,
+      0.0,
+      -1.475
+    ],
+    "max": [
+      0.685,
+      1.87,
+      1.932
+    ]
+  },
+  "points": {
+    "overhead": [
+      0.0,
+      1.8,
+      -0.0
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "walk": {
+      "frames": 30,
+      "seconds": 1.0,
+      "loop": true,
+      "stride_m": 0.6283
+    },
+    "idle": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": true
+    }
+  },
+  "notes": {
+    "use": "cosmetic Bread-chain cart; loop walk along the path, speed_scale = speed / stride_m",
+    "team": "cover and pennant are TeamColor"
+  }
+}

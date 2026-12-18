@@ -2,7 +2,7 @@
   "id": "bramble_nest",
   "kind": "building",
   "race": "verdant",
-  "triangles": 2210,
+  "triangles": 2230,
   "bones": 0,
   "materials": [
     "Palette",
@@ -19,7 +19,7 @@
     "max": [
       1.794,
       4.584,
-      1.84
+      1.823
     ]
   },
   "footprint": [
@@ -37,5 +37,7 @@
       4.9,
       -0.0
     ]
-  }
+  },
+  "stage": "mature",
+  "sapling_id": "bramble_nest_sapling"
 }

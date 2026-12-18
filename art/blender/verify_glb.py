@@ -29,7 +29,7 @@ def check(path):
     bad = []
     g = gltf_stats(path)                      # straight from the file
     tris, bones, mats = g['triangles'], g['joints'], g['materials']
-    max_t, max_b = BUDGET[kind]
+    max_t, max_b = meta.get('budget') or BUDGET[kind]
     if tris != meta['triangles']:
         bad.append('triangles %d != meta %d' % (tris, meta['triangles']))
     if tris > max_t:

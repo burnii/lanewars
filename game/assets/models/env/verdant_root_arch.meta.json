@@ -1,0 +1,24 @@
+{
+  "id": "verdant_root_arch",
+  "kind": "env",
+  "race": "verdant",
+  "triangles": 570,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "Glow"
+  ],
+  "height": 2.503,
+  "bounds": {
+    "min": [
+      -2.789,
+      0.0,
+      -1.11
+    ],
+    "max": [
+      2.35,
+      2.503,
+      0.727
+    ]
+  }
+}

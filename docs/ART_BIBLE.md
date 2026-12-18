@@ -33,7 +33,7 @@ Check 1–3 on `<id>_game.png`, not on the beauty shot.
 | Materials | At most three, with exactly these names: `Palette` (albedo = vertex colour), `TeamColor` (albedo = team colour × vertex colour), `Glow` (emissive, one colour per model). No image textures, no UVs |
 | Vertex colour | Colour attribute `Col` → glTF `COLOR_0`, linear. Holds palette colour × baked AO × height gradient × sky bias. On `TeamColor` faces it is a **grey shading value** |
 | Shading | Hard-surface parts (stone, timber, roofs, weapons, thorns) are flat-shaded with chamfers. Organic parts (heads, limbs, torsos, helmets, vines) are smooth with a sharp-edge angle of 40–70° |
-| Budgets (hard limits, the build fails above them) | unit ≤ 1,500 tris and ≤ 24 bones; building ≤ 4,000 tris; env ≤ 700 tris; projectile ≤ 120 tris; ≤ 4 materials |
+| Budgets (hard limits, the build fails above them) | unit ≤ 1,500 tris and ≤ 24 bones; building ≤ 4,000 tris; env ≤ 700 tris; projectile ≤ 120 tris; ≤ 4 materials. **One agreed exception: `elder_walker`, the Verdant tier 3 showpiece, may use up to 3,000 tris and 32 bones** (it uses 2,140 / 23). An exception is declared in the script (`run(..., budget=(tris, bones))`), is written to the meta.json as `budget`, and `verify_glb.py` checks against it |
 | Targets (what we aim for) | unit ≤ 1,000–1,200 tris; normal building ≤ 2,500; castle ≤ 3,500; env ≤ 300 |
 | Skinning | One armature, ≤ 4 influences. Props (shield, weapon, hat) are rigid on one bone; limbs and torsos are skinned tubes |
 | Thin parts | Leaves, petals and flags get real back faces (`Part.double_sided()`); Godot culls back faces |
@@ -122,10 +122,13 @@ Creatures use the same rig with other numbers (Thornling: hip 0.30, shoulders 0.
 |---|---|---|
 | Militia | Brimmed kettle hat (a ringed disc from above), tall vertical spear, heater shield | Painted helmet dome, tabard, cap sleeves, shield face |
 | Longbowman | Pointed hood with a tail, bow taller than the man, slim, no shield | Hood and mantle |
-| Thornling | Low thorny ball, one oversized claw arm, glowing eyes | Six-petal blossom crown |
+| Thornling | Low thorny ball, one oversized claw arm, glowing eyes | Blossom crown plus a wider petal mane over the shoulders: from above it is a spiky team-colour flower on legs |
 | *Knight (to do)* | Horse: the only long, low Highmark shape; lance | Caparison and plume |
 | *Monk (to do)* | Cream robe cone, bald head, staff – the only unit with no steel | Sash and hood lining; keep the robe cream |
-| *Seedcaster, Treant, Oracle, Walker (to do)* | Tall-thin, wide-heavy, floating-petal, towering – vary height and footprint first | Always blossoms |
+| Seedcaster | The tall thin one (2.06 m): a stalk on root legs whose head is a pod cannon ringed by a trumpet flower; it leans back, swells and spits | The trumpet petals round the muzzle |
+| Mossback Treant | The only wide, low, four-legged Verdant shape (`Quadruped`): a walking log with a leaf-green shell, tusks, a sapling on its rump and a sap heart on its back | Two blossoms riding on the shell |
+| Bloom Oracle | The only light, floating one: no legs, trailing roots, a ring of pale moon petals turning round its head, a sap orb for `cast` | The petal skirt – one big rosette from above |
+| Elder Walker | A walking tree four militia tall (8 m): hunched trunk, knuckle-dragging root fists, a crown of foliage, lanterns, a sap heart in a chest hollow | One huge rosette on the crown, one on each shoulder bough |
 
 Team colour must be on the **head or shoulders** of every unit (top view) and on at least one side-facing surface. Steel and cream are kept at mid values so the team colour stays the strongest block.
 
@@ -133,6 +136,10 @@ Team colour must be on the **head or shoulders** of every unit (top view) and on
 ![longbowman](../art/previews/units/longbowman_sheet.png)
 ![thornling](../art/previews/units/thornling_sheet.png)
 ![militia at game size](../art/previews/units/militia_game.png)
+![seedcaster](../art/previews/units/seedcaster_sheet.png)
+![mossback treant](../art/previews/units/mossback_treant_sheet.png)
+![bloom oracle](../art/previews/units/bloom_oracle_sheet.png)
+![elder walker](../art/previews/units/elder_walker_sheet.png)
 
 ### Animation conventions (30 fps; constants in `lib/rig.py`)
 
@@ -142,7 +149,13 @@ Team colour must be on the **head or shoulders** of every unit (top view) and on
 | `walk` | 24 | 0.8 | Loops, two steps, left foot strikes on frame 0. Feet are IK-planted and travel exactly `stride_m` per cycle: humans **1.0 m**, Thornling **0.62 m**. Hips are lowest at foot strike, highest at mid-stance |
 | `attack` | 30 | 1.0 | Anticipation 0–7/8, strike 8–12, **hit on frame 12 = 0.40 s = 40 % of the clip**, hold to 15, recover to 30. Frame 30 equals frame 0 of `idle` |
 | `death` | 36 | 1.2 | Reaction by frame 5, on the ground by 25–29, one small settle, last frame held. Does not loop |
-| `cast` (healers) | 36 | 1.2 | Effect on frame 18 = 0.60 s = 50 % |
+| `cast` (healers) | 36 | 1.2 | Effect on frame 18 = 0.60 s = 50 %. Example: `bloom_oracle` – it rises, lifts a growing sap orb overhead, the orb vanishes on the hit frame (the game spawns the heal effect at the `cast` point) and the petal skirt flares |
+| `regen` (Mossback Treant) | 60 | 2.0 | Loops. Overlay for "regenerating out of combat": only the sap heart on its back swells and pulses (bone `heart` scale 1 → 1.7) with a slow breath. Play it instead of `idle` |
+| `work` (buildings, optional) | free | free | Loops. Example: `sap_well` (60 frames) – the pod swells, a drop falls, the pool pulses. A building that has it carries a small armature (`sap_well`: 4 bones); everything that does not move is on `root` |
+
+**Exception for giants.** The Elder Walker is deliberately slower than the table: `walk` 40 frames with a 2.4 m stride, `attack` 42 frames with the **hit on frame 18 (0.6 s)**, `death` 54 frames. Never hard-code the table in the client: `frames`, `seconds`, `hit_seconds` and `stride_m` of every clip are in the asset's meta.json.
+
+Strides (metres per walk cycle): humans 1.0, Thornling 0.62, Seedcaster 0.9, Mossback Treant 1.15, Bloom Oracle 1.0 (it glides, nothing can slide), Elder Walker 2.4.
 
 - Frame 0 of every clip is the same **ready pose**, so the client can cut between clips.
 - Ranged units hide their nocked projectile on the hit frame (bone scale 0.001); the game spawns the real one at the `projectile_origin` point.
@@ -153,6 +166,8 @@ Team colour must be on the **head or shoulders** of every unit (top view) and on
 ![militia walk](../art/previews/units/militia_anim_walk.png)
 ![longbowman attack](../art/previews/units/longbowman_anim_attack.png)
 ![thornling attack](../art/previews/units/thornling_anim_attack.png)
+![bloom oracle cast](../art/previews/units/bloom_oracle_anim_cast.png)
+![elder walker attack](../art/previews/units/elder_walker_anim_attack.png)
 
 ## 6. Buildings
 
@@ -167,21 +182,70 @@ Team colour must be on the **head or shoulders** of every unit (top view) and on
 ![castle](../art/previews/buildings/highmark_castle_beauty.png)
 ![bramble nest](../art/previews/buildings/bramble_nest_beauty.png)
 
+### The Verdant buildings – one outline each
+
+| Building | Spawns | Outline | Echo of its unit |
+|---|---|---|---|
+| `bramble_nest` | Thornling | Woven thorn dome with a glowing hollow and one curling spire | Thorns, sap eyes |
+| `pollen_spire` | Seedcaster | Tallest and thinnest (7.2 m): two twisted stalks carrying one huge trumpet flower aimed up and forward | The Seedcaster's head at tower size |
+| `root_hollow` | Mossback Treant | Widest and lowest: a hollow giant stump with a jagged rim, a root-arch den with two eyes in the dark | The leaf-green shell with a blossom on it |
+| `moonpetal_shrine` | Bloom Oracle | The only pale one: six tall cream petals open like a lotus round a glowing pool, a sap moon held over it | Moon petals, the orb |
+| `ancient_seed` | Elder Walker | One giant pale seed on end in a claw of roots, split by glowing cracks | Something huge is about to hatch |
+| `sap_well` | – (income, Sap) | A wide glowing amber pool under a root arch with a drip pod; has `work` | The biggest glow in the base = "resource" |
+| `verdant_castle` | – (main building) | One colossal tree, 12.7 m: crown with three giant rosettes, buttress roots, glowing gate hollow with fangs, two lantern stalks as "towers", a palisade of pale thorns as "crenellations", shelf fungi as "balconies" | The Highmark castle's opposite: grown, not built |
+
+### Rootgrowth: sapling and mature (decision: **two models**)
+
+Every Verdant production building ships twice: `<id>.glb` (mature) and `<id>_sapling.glb`. Both come from the same script (`build(a, sapling=False)`, two `run()` calls), share the footprint, origin and attachment points, and are swapped by the client when the building matures (a puff of petals hides the cut). Two models were chosen over one model with a `grow` clip because a sapling is not a scaled-down adult: it has fewer vines, no spire, no crown and closed buds, and a skeleton able to morph all of that would cost more bones than the building has triangles to spare.
+
+| | Sapling | Mature |
+|---|---|---|
+| Height | 50–60 % | 100 % |
+| Team colour | closed **buds** (`bud()`), same places | open **rosettes** (`bloom()`) |
+| Signature element (spire, shell, arch, moon, cracks) | missing or a short sprout with two lime leaves | full |
+| Glow | one small light | hollow, pods, lanterns |
+| Bark | younger, lighter | dark |
+
+The meta.json says which is which: `"stage": "sapling", "mature_id": "<id>"` on the sapling and `"stage": "mature", "sapling_id": "<id>_sapling"` on the adult. The castle has no sapling. `sap_well_sapling` keeps the `work` clip.
+
+![verdant base](../art/previews/lineup_verdant.png)
+![verdant castle](../art/previews/buildings/verdant_castle_beauty.png)
+![ancient seed](../art/previews/buildings/ancient_seed_sheet.png)
+![root hollow sapling](../art/previews/buildings/root_hollow_sapling_beauty.png)
+
 ## 7. Measured (this pass)
 
 | Asset | Kind | Triangles | Bones | Materials | Height m | glb kB |
 |---|---|---|---|---|---|---|
 | `militia` | unit | 1,036 | 16 | Palette, TeamColor | 2.01 (spear tip) | 149 |
 | `longbowman` | unit | 1,184 | 18 | Palette, TeamColor | 1.72 | 174 |
-| `thornling` | unit | 1,099 | 16 | Palette, TeamColor, Glow | 1.13 | 201 |
+| `thornling` | unit | 1,207 | 16 | Palette, TeamColor, Glow | 1.13 | 218 |
 | `barracks` | building 4×4 | 1,654 | 0 | Palette, TeamColor | 4.12 | 128 |
 | `highmark_castle` | building 8×8 | 3,116 | 0 | Palette, TeamColor | 10.70 | 242 |
-| `bramble_nest` | building 4×4 | 2,210 | 0 | Palette, TeamColor, Glow | 4.58 | 147 |
+| `bramble_nest` | building 4×4 | 2,230 | 0 | Palette, TeamColor, Glow | 4.58 | 148 |
 | `highmark_oak` | env | 228 | 0 | Palette | 4.26 | 24 |
 | `highmark_fence` | env | 156 | 0 | Palette | 0.96 | 13 |
-| `verdant_glowbulb` | env | 259 | 0 | Palette, Glow | 2.33 | 16 |
+| `verdant_glowbulb` | env | 242 | 0 | Palette, Glow | 2.33 | 16 |
 | `verdant_mossy_stone` | env | 114 | 0 | Palette, Glow | 0.85 | 12 |
 | `arrow` | projectile | 54 | 0 | Palette | 0.9 long | 5 |
+
+### Verdant Choir, complete (stage 2)
+
+| Asset | Kind | Triangles | Bones | Clips | Height m | glb kB |
+|---|---|---|---|---|---|---|
+| `seedcaster` | unit | 738 | 16 | idle, walk, attack, death | 2.06 | 162 |
+| `mossback_treant` | unit | 1,281 | 20 | idle, walk, attack, death, regen | 2.48 (sapling on its back) | 266 |
+| `bloom_oracle` | unit | 928 | 13 | idle, walk, attack, death, cast | 2.50 | 160 |
+| `elder_walker` | unit (budget 3,000 / 32) | 2,140 | 23 | idle, walk, attack, death | 8.06 | 375 |
+| `bramble_nest_sapling` | building 4×4 | 1,330 | 0 | – | 2.26 | 85 |
+| `pollen_spire` / `_sapling` | building 4×4 | 1,328 / 466 | 0 | – | 7.21 / 3.33 | 92 / 32 |
+| `root_hollow` / `_sapling` | building 4×4 | 1,271 / 820 | 0 | – | 4.18 / 2.07 | 93 / 59 |
+| `moonpetal_shrine` / `_sapling` | building 4×4 | 964 / 510 | 0 | – | 3.77 / 2.76 | 68 / 40 |
+| `ancient_seed` / `_sapling` | building 4×4 | 1,425 / 715 | 0 | – | 6.46 / 3.53 | 105 / 55 |
+| `sap_well` / `_sapling` | building 4×4 | 1,145 / 646 | 4 / 4 | work | 3.84 / 2.66 | 125 / 74 |
+| `verdant_castle` | building 8×8 | 3,348 | 0 | – | 12.70 | 221 |
+
+The Highmark assets made by the other artists are measured by `verify_glb.py` (table in its output, and `out/art/verify_report.json`).
 
 ## 8. The library (`art/blender/lib/`)
 
@@ -251,3 +315,46 @@ Units that are not bipeds (Knight's horse, Trebuchet, Elder Walker) use plain `R
 - [ ] Ranged units: projectile hidden from the hit frame; `projectile_origin` set.
 - [ ] Buildings: inside the footprint; front faces −Y; `spawn` point set.
 - [ ] The script has a docstring with the silhouette idea, and no magic sizes that should follow `FOOT` or the rig.
+
+## 12. For other artists – library additions (newest first)
+
+Existing library calls stay backward compatible; new things are added as new modules or optional arguments.
+
+### `Quadruped` rig – horses and anything on four legs (`lib/quadruped.py`, exported by `from lib import *`)
+
+Working example: `assets/units/mossback_treant.py` (preview `art/previews/units/mossback_treant_anim_walk.png`).
+
+```python
+rig = Quadruped(length=1.5, height=1.25, width=0.30, knee=0.52,
+                neck=(0, -0.45, 0.55), head_len=0.5, tail_len=0.5)   # roughly a horse
+a.rig = rig
+rig.J['top_FL'], rig.J['knee_FL'], rig.J['hoof_FL']    # joints for placing legs: FL FR HL HR
+rig.J['chest'], rig.J['hips'], rig.J['neck'], rig.J['tail']
+```
+
+- Bones (15): `root > body > chest > neck > head`, `body > hips > tail`, `chest > front_upper_L/R > front_lower_L/R`, `hips > hind_upper_L/R > hind_lower_L/R`. Use `limb(top, knee, hoof, r0, r1, r2, 'front_upper_L', 'front_lower_L')` for each leg. Weight the barrel to `chest` / `body` / `hips` along Y (see `spine_w` in the treant).
+- `feet=0.14` adds four `foot_FL…` bones that stay flat on the ground (paws, thick legs: 19 bones). Hooves do not need it.
+- **Rider:** add bones with `rig.bone('rider_hips', head, tail, parent='body')` and chain the rider's chest, head and arms from it with FK channels (`<bone>`, `<bone>_pos`). A knight needs about 7 rider bones (hips, chest, head, 2 × arm, lance hand) → 22 of 24.
+- Legs are always IK: channels `foot_FL_pos` … `foot_HR_pos` are hoof offsets from rest in model space; `knee_FL` … set the pole. Spine bones are FK: `body`, `body_pos`, `chest`, `hips`, `neck`, `head`, `tail`.
+- `rig.add_gait(clip, stride=2.4, gait='trot')` fills a looping gait with planted hooves; `gait` is `'walk'` (four-beat), `'trot'` (diagonal pairs) or `'gallop'`; pass `phases={...}` / `duty=` for your own. It lowers the body automatically until every hoof reaches. `stride` is metres per cycle and lands in the meta.json like any walk.
+- Rearing: lift both front feet with `foot_FL_pos` / `foot_FR_pos` when you pitch the body back, or the build warns that the feet cannot reach.
+
+### Budget overrides and variants (`run(...)` arguments)
+
+- `run(build, ..., budget=(3000, 32))` raises the triangle / bone limit for one asset. Only for assets the orchestrator has agreed: so far **`elder_walker` (3,000 tris, 32 bones)**. The override is written to the meta.json and honoured by `verify_glb.py`.
+- `run()` may be called several times in one script to export variants (`<id>_sapling`, construction or ruin states): pass `extra={'stage': 'sapling', 'mature_id': '<id>'}` to put fields into the variant's meta.json, and `quick=True` to render only its beauty and game-size previews.
+
+### Verdant kit (`lib/verdant.py`)
+
+`bud`, `bloom(r, petals, sapling=...)`, `mound`, `arc_vine`, `thorns_on`, `ground_roots`, `lantern`, `canopy`, `spiral`, `sap_eyes`, `grown(sapling, mature, young)`. Environment artists may use them for Verdant-side props.
+
+### Animated buildings (`work`)
+
+Give the asset a plain `Rig()` and add the moving parts to their own bones; see `assets/buildings/sap_well.py` (bones `pool`, `pod`, `drop`; channels `<bone>_scale=(s,)`, `<bone>_pos`, `<bone>` rotation). Create the rig (`a.rig = Rig()` and its bones) **before** the first `a.add(part, 'bone')` – a clip that moves nothing in its `_anim_work.png` strip means the parts are on `root`. Two more things to know: a rigged asset is **not** clamped to the ground by `finalize` (clamp vine ends yourself, as `grounded()` does in that script), and a part hidden with scale 0.001 needs an ease `'step'` key on the frame it disappears.
+
+### Smaller additions
+
+- `canopy(..., tone=0.55)`: how lime the top of a leaf clump is. Use 0.3 or less for big crowns (Elder Walker, Verdant castle) so the team rosettes stay the brightest thing.
+- `sap_pod(r, shell=False)`: a bare glowing bulb. The bark shell hides the glow from the game camera on anything that stands below eye level (that was the glowbulb's problem).
+- `render_lineup.py` now places every `.glb` that exists (missing ones are skipped) and also writes `lineup_verdant.png` and `lineup_highmark.png`.
+- Death clips: do not leave the feet IK-planted while the hips travel – either drag the heels along (`foot_*_pos`, see `militia.py`) or switch the legs to FK by keying `thigh_*`/`shin_*` (see `thornling.py`). Planted feet are what over-stretched the legs in the first pass.

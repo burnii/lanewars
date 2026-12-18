@@ -1,0 +1,43 @@
+{
+  "id": "root_hollow_sapling",
+  "kind": "building",
+  "race": "verdant",
+  "triangles": 820,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 2.068,
+  "bounds": {
+    "min": [
+      -1.78,
+      0.0,
+      -1.717
+    ],
+    "max": [
+      1.842,
+      2.068,
+      1.856
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      2.355,
+      -0.0
+    ]
+  },
+  "stage": "sapling",
+  "mature_id": "root_hollow"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "highmark_wall_broken",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 84,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.84,
+  "bounds": {
+    "min": [
+      -1.0,
+      0.0,
+      -0.311
+    ],
+    "max": [
+      1.0,
+      0.84,
+      0.28
+    ]
+  }
+}
