@@ -1,0 +1,1895 @@
+{
+ "version": 1,
+ "sample_rate": 44100,
+ "generator": "art/audio/generate.py",
+ "categories": {
+  "combat_hit": {
+   "bus": "Combat",
+   "positional": true,
+   "volume_db": -6.0,
+   "pitch_semitones": 1.5,
+   "max_voices": 10,
+   "cooldown_ms": 40,
+   "ref_distance_m": 14,
+   "max_distance_m": 70,
+   "target_lufs": -21.0
+  },
+  "combat_attack": {
+   "bus": "Combat",
+   "positional": true,
+   "volume_db": -8.0,
+   "pitch_semitones": 1.5,
+   "max_voices": 8,
+   "cooldown_ms": 50,
+   "ref_distance_m": 14,
+   "max_distance_m": 70,
+   "target_lufs": -23.0
+  },
+  "unit_death": {
+   "bus": "Units",
+   "positional": true,
+   "volume_db": -6.0,
+   "pitch_semitones": 1.0,
+   "max_voices": 6,
+   "cooldown_ms": 60,
+   "ref_distance_m": 14,
+   "max_distance_m": 70,
+   "target_lufs": -21.0
+  },
+  "unit_spawn": {
+   "bus": "Units",
+   "positional": true,
+   "volume_db": -9.0,
+   "pitch_semitones": 1.0,
+   "max_voices": 4,
+   "cooldown_ms": 120,
+   "ref_distance_m": 12,
+   "max_distance_m": 60,
+   "target_lufs": -24.0
+  },
+  "ability": {
+   "bus": "Abilities",
+   "positional": true,
+   "volume_db": -5.0,
+   "pitch_semitones": 0.7,
+   "max_voices": 6,
+   "cooldown_ms": 80,
+   "ref_distance_m": 16,
+   "max_distance_m": 80,
+   "target_lufs": -20.0
+  },
+  "heavy": {
+   "bus": "Heavy",
+   "positional": true,
+   "volume_db": -3.0,
+   "pitch_semitones": 1.0,
+   "max_voices": 4,
+   "cooldown_ms": 100,
+   "ref_distance_m": 22,
+   "max_distance_m": 110,
+   "target_lufs": -17.0
+  },
+  "building": {
+   "bus": "Buildings",
+   "positional": true,
+   "volume_db": -4.0,
+   "pitch_semitones": 0.5,
+   "max_voices": 4,
+   "cooldown_ms": 100,
+   "ref_distance_m": 20,
+   "max_distance_m": 100,
+   "target_lufs": -18.0
+  },
+  "building_loop": {
+   "bus": "Buildings",
+   "positional": true,
+   "volume_db": -10.0,
+   "pitch_semitones": 0.0,
+   "max_voices": 3,
+   "cooldown_ms": 0,
+   "ref_distance_m": 10,
+   "max_distance_m": 45,
+   "target_lufs": -25.0
+  },
+  "castle": {
+   "bus": "Buildings",
+   "positional": true,
+   "volume_db": -1.0,
+   "pitch_semitones": 0.0,
+   "max_voices": 2,
+   "cooldown_ms": 400,
+   "ref_distance_m": 40,
+   "max_distance_m": 200,
+   "target_lufs": -15.0
+  },
+  "economy": {
+   "bus": "Economy",
+   "positional": true,
+   "volume_db": -8.0,
+   "pitch_semitones": 1.0,
+   "max_voices": 4,
+   "cooldown_ms": 60,
+   "ref_distance_m": 12,
+   "max_distance_m": 60,
+   "target_lufs": -23.0
+  },
+  "ui": {
+   "bus": "UI",
+   "positional": false,
+   "volume_db": -4.0,
+   "pitch_semitones": 0.0,
+   "max_voices": 4,
+   "cooldown_ms": 30,
+   "ref_distance_m": 0,
+   "max_distance_m": 0,
+   "target_lufs": -21.0
+  },
+  "stinger": {
+   "bus": "UI",
+   "positional": false,
+   "volume_db": -2.0,
+   "pitch_semitones": 0.0,
+   "max_voices": 1,
+   "cooldown_ms": 0,
+   "ref_distance_m": 0,
+   "max_distance_m": 0,
+   "target_lufs": -16.0
+  },
+  "ambience": {
+   "bus": "Ambience",
+   "positional": false,
+   "volume_db": -6.0,
+   "pitch_semitones": 0.0,
+   "max_voices": 3,
+   "cooldown_ms": 0,
+   "ref_distance_m": 0,
+   "max_distance_m": 0,
+   "target_lufs": -27.0
+  },
+  "music": {
+   "bus": "Music",
+   "positional": false,
+   "volume_db": -8.0,
+   "pitch_semitones": 0.0,
+   "max_voices": 1,
+   "cooldown_ms": 0,
+   "ref_distance_m": 0,
+   "max_distance_m": 0,
+   "target_lufs": -20.0
+  }
+ },
+ "sounds": {
+  "amb_battlefield_wind": {
+   "category": "ambience",
+   "family": "ambience",
+   "files": [
+    "ambience/amb_battlefield_wind.wav"
+   ],
+   "loop": true,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 24000,
+   "trigger": "Always on, neutral bed over the lane"
+  },
+  "amb_highmark": {
+   "category": "ambience",
+   "family": "ambience",
+   "files": [
+    "ambience/amb_highmark.wav"
+   ],
+   "loop": true,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 24000,
+   "trigger": "Bed near a Highmark base (cross-fade by camera position)"
+  },
+  "amb_verdant": {
+   "category": "ambience",
+   "family": "ambience",
+   "files": [
+    "ambience/amb_verdant.wav"
+   ],
+   "loop": true,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 24000,
+   "trigger": "Bed near a Verdant base (cross-fade by camera position)"
+  },
+  "arrow_impact_flesh": {
+   "category": "combat_hit",
+   "family": "combat",
+   "files": [
+    "sfx/arrow_impact_flesh_01.wav",
+    "sfx/arrow_impact_flesh_02.wav",
+    "sfx/arrow_impact_flesh_03.wav",
+    "sfx/arrow_impact_flesh_04.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 147,
+   "trigger": "ProjectileHit, arrow, target material 'flesh'"
+  },
+  "arrow_impact_metal": {
+   "category": "combat_hit",
+   "family": "combat",
+   "files": [
+    "sfx/arrow_impact_metal_01.wav",
+    "sfx/arrow_impact_metal_02.wav",
+    "sfx/arrow_impact_metal_03.wav",
+    "sfx/arrow_impact_metal_04.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 153,
+   "trigger": "ProjectileHit, arrow, target material 'metal'"
+  },
+  "arrow_impact_stone": {
+   "category": "combat_hit",
+   "family": "combat",
+   "files": [
+    "sfx/arrow_impact_stone_01.wav",
+    "sfx/arrow_impact_stone_02.wav",
+    "sfx/arrow_impact_stone_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 171,
+   "trigger": "ProjectileHit, arrow, target material 'stone'"
+  },
+  "arrow_impact_wood": {
+   "category": "combat_hit",
+   "family": "combat",
+   "files": [
+    "sfx/arrow_impact_wood_01.wav",
+    "sfx/arrow_impact_wood_02.wav",
+    "sfx/arrow_impact_wood_03.wav",
+    "sfx/arrow_impact_wood_04.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 206,
+   "trigger": "ProjectileHit, arrow, target material 'wood' or 'shield'"
+  },
+  "bloom_oracle_attack": {
+   "category": "combat_attack",
+   "family": "units_verdant",
+   "files": [
+    "sfx/bloom_oracle_attack_01.wav",
+    "sfx/bloom_oracle_attack_02.wav",
+    "sfx/bloom_oracle_attack_03.wav",
+    "sfx/bloom_oracle_attack_04.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 569,
+   "trigger": "ProjectileFired / AttackStarted, unit bloom_oracle"
+  },
+  "bloom_oracle_death": {
+   "category": "unit_death",
+   "family": "units_verdant",
+   "files": [
+    "sfx/bloom_oracle_death_01.wav",
+    "sfx/bloom_oracle_death_02.wav",
+    "sfx/bloom_oracle_death_03.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 703,
+   "trigger": "UnitDied, unit bloom_oracle"
+  },
+  "bloom_oracle_heal": {
+   "category": "ability",
+   "family": "units_verdant",
+   "files": [
+    "sfx/bloom_oracle_heal_01.wav",
+    "sfx/bloom_oracle_heal_02.wav",
+    "sfx/bloom_oracle_heal_03.wav",
+    "sfx/bloom_oracle_heal_04.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 1272,
+   "trigger": "Heal, healer unit bloom_oracle (every 6 s)"
+  },
+  "bloom_oracle_impact": {
+   "category": "combat_hit",
+   "family": "units_verdant",
+   "files": [
+    "sfx/bloom_oracle_impact_01.wav",
+    "sfx/bloom_oracle_impact_02.wav",
+    "sfx/bloom_oracle_impact_03.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 316,
+   "trigger": "ProjectileHit / DamageDealt, attacker bloom_oracle"
+  },
+  "bloom_oracle_spawn": {
+   "category": "unit_spawn",
+   "family": "units_verdant",
+   "files": [
+    "sfx/bloom_oracle_spawn_01.wav",
+    "sfx/bloom_oracle_spawn_02.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 625,
+   "trigger": "UnitSpawned, unit bloom_oracle"
+  },
+  "boulder_impact": {
+   "category": "heavy",
+   "family": "combat",
+   "files": [
+    "sfx/boulder_impact_01.wav",
+    "sfx/boulder_impact_02.wav",
+    "sfx/boulder_impact_03.wav",
+    "sfx/boulder_impact_04.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 674,
+   "trigger": "ProjectileHit, Siege projectile"
+  },
+  "bow_release": {
+   "category": "combat_attack",
+   "family": "combat",
+   "files": [
+    "sfx/bow_release_01.wav",
+    "sfx/bow_release_02.wav",
+    "sfx/bow_release_03.wav",
+    "sfx/bow_release_04.wav",
+    "sfx/bow_release_05.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 201,
+   "trigger": "ProjectileFired, Pierce attack from a bow (generic)"
+  },
+  "bread_connected": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/bread_connected.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 1130,
+   "trigger": "Bread chain completed (Farm-Mill-Bakery connected); optional"
+  },
+  "building_complete_highmark": {
+   "category": "building",
+   "family": "buildings",
+   "files": [
+    "sfx/building_complete_highmark_01.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 1757,
+   "trigger": "BuildingCompleted, race highmark"
+  },
+  "building_complete_verdant": {
+   "category": "building",
+   "family": "buildings",
+   "files": [
+    "sfx/building_complete_verdant_01.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 1658,
+   "trigger": "BuildingCompleted, race verdant"
+  },
+  "building_destroyed_highmark": {
+   "category": "building",
+   "family": "buildings",
+   "files": [
+    "sfx/building_destroyed_highmark_01.wav",
+    "sfx/building_destroyed_highmark_02.wav",
+    "sfx/building_destroyed_highmark_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.5,
+   "length_ms": 1360,
+   "trigger": "BuildingDestroyed, race highmark"
+  },
+  "building_destroyed_verdant": {
+   "category": "building",
+   "family": "buildings",
+   "files": [
+    "sfx/building_destroyed_verdant_01.wav",
+    "sfx/building_destroyed_verdant_02.wav",
+    "sfx/building_destroyed_verdant_03.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 1498,
+   "trigger": "BuildingDestroyed, race verdant"
+  },
+  "building_mature_verdant": {
+   "category": "building",
+   "family": "buildings",
+   "files": [
+    "sfx/building_mature_verdant_01.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 1804,
+   "trigger": "Rootgrowth: a Verdant building matures (3 minutes after placement)"
+  },
+  "building_place_highmark": {
+   "category": "building",
+   "family": "buildings",
+   "files": [
+    "sfx/building_place_highmark_01.wav",
+    "sfx/building_place_highmark_02.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.5,
+   "length_ms": 319,
+   "trigger": "BuildingPlaced, race highmark"
+  },
+  "building_place_verdant": {
+   "category": "building",
+   "family": "buildings",
+   "files": [
+    "sfx/building_place_verdant_01.wav",
+    "sfx/building_place_verdant_02.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 754,
+   "trigger": "BuildingPlaced, race verdant"
+  },
+  "button_click": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/button_click.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 131,
+   "trigger": "UI: button pressed"
+  },
+  "button_hover": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/button_hover.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 102,
+   "trigger": "UI: pointer enters a button"
+  },
+  "castle_alarm_highmark": {
+   "category": "castle",
+   "family": "buildings",
+   "files": [
+    "sfx/castle_alarm_highmark_01.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 2513,
+   "trigger": "Own highmark_castle takes damage (first hit, then at most every ~12 s)"
+  },
+  "castle_alarm_verdant": {
+   "category": "castle",
+   "family": "buildings",
+   "files": [
+    "sfx/castle_alarm_verdant_01.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 2937,
+   "trigger": "Own verdant_castle takes damage (first hit, then at most every ~12 s)"
+  },
+  "castle_destroyed_highmark": {
+   "category": "castle",
+   "family": "buildings",
+   "files": [
+    "sfx/castle_destroyed_highmark_01.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 4445,
+   "trigger": "RoundEnded: highmark_castle destroyed (positional, at the castle)"
+  },
+  "castle_destroyed_verdant": {
+   "category": "castle",
+   "family": "buildings",
+   "files": [
+    "sfx/castle_destroyed_verdant_01.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 4152,
+   "trigger": "RoundEnded: verdant_castle destroyed (positional, at the castle)"
+  },
+  "castle_hit_highmark": {
+   "category": "heavy",
+   "family": "buildings",
+   "files": [
+    "sfx/castle_hit_highmark_01.wav",
+    "sfx/castle_hit_highmark_02.wav",
+    "sfx/castle_hit_highmark_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 747,
+   "trigger": "DamageDealt, target highmark_castle (rate-limit to ~2 per second)"
+  },
+  "castle_hit_verdant": {
+   "category": "heavy",
+   "family": "buildings",
+   "files": [
+    "sfx/castle_hit_verdant_01.wav",
+    "sfx/castle_hit_verdant_02.wav",
+    "sfx/castle_hit_verdant_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 824,
+   "trigger": "DamageDealt, target verdant_castle (rate-limit to ~2 per second)"
+  },
+  "coin_bounty": {
+   "category": "economy",
+   "family": "ui",
+   "files": [
+    "sfx/coin_bounty_01.wav",
+    "sfx/coin_bounty_02.wav",
+    "sfx/coin_bounty_03.wav",
+    "sfx/coin_bounty_04.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 195,
+   "trigger": "Bounty (kill reward), positional at the dead unit"
+  },
+  "construction_hammer": {
+   "category": "building",
+   "family": "buildings",
+   "files": [
+    "sfx/construction_hammer_01.wav",
+    "sfx/construction_hammer_02.wav",
+    "sfx/construction_hammer_03.wav",
+    "sfx/construction_hammer_04.wav",
+    "sfx/construction_hammer_05.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 173,
+   "trigger": "While a Highmark building is under construction: one hit at random intervals (0.3-0.9 s)"
+  },
+  "construction_loop_highmark": {
+   "category": "building_loop",
+   "family": "buildings",
+   "files": [
+    "sfx/construction_loop_highmark_01.wav"
+   ],
+   "loop": true,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 4000,
+   "trigger": "Alternative to the one-shots: loop on a Highmark building while it is under construction"
+  },
+  "construction_saw": {
+   "category": "building",
+   "family": "buildings",
+   "files": [
+    "sfx/construction_saw_01.wav",
+    "sfx/construction_saw_02.wav",
+    "sfx/construction_saw_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 739,
+   "trigger": "While a Highmark building is under construction: occasional saw stroke between hammer hits"
+  },
+  "countdown_tick": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/countdown_tick.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 145,
+   "trigger": "UI: pre-round countdown, once per second"
+  },
+  "elder_walker_attack": {
+   "category": "heavy",
+   "family": "units_verdant",
+   "files": [
+    "sfx/elder_walker_attack_01.wav",
+    "sfx/elder_walker_attack_02.wav",
+    "sfx/elder_walker_attack_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 769,
+   "trigger": "AttackStarted / DamageDealt, unit elder_walker (stomp)"
+  },
+  "elder_walker_death": {
+   "category": "heavy",
+   "family": "units_verdant",
+   "files": [
+    "sfx/elder_walker_death_01.wav",
+    "sfx/elder_walker_death_02.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 1983,
+   "trigger": "UnitDied, unit elder_walker"
+  },
+  "elder_walker_spawn": {
+   "category": "heavy",
+   "family": "units_verdant",
+   "files": [
+    "sfx/elder_walker_spawn_01.wav",
+    "sfx/elder_walker_spawn_02.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 2056,
+   "trigger": "UnitSpawned, unit elder_walker"
+  },
+  "elder_walker_step": {
+   "category": "unit_spawn",
+   "family": "units_verdant",
+   "files": [
+    "sfx/elder_walker_step_01.wav",
+    "sfx/elder_walker_step_02.wav",
+    "sfx/elder_walker_step_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 333,
+   "trigger": "Optional: Elder Walker walk animation footfall (client-side)"
+  },
+  "elder_walker_uproot": {
+   "category": "heavy",
+   "family": "units_verdant",
+   "files": [
+    "sfx/elder_walker_uproot_01.wav",
+    "sfx/elder_walker_uproot_02.wav",
+    "sfx/elder_walker_uproot_03.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 1603,
+   "trigger": "AbilityTriggered uproot (Elder Walker tears out an enemy building in its path)"
+  },
+  "gold_tick": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/gold_tick.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 355,
+   "trigger": "GoldTick (income arrives, every 10 s)"
+  },
+  "growth_creak": {
+   "category": "building",
+   "family": "buildings",
+   "files": [
+    "sfx/growth_creak_01.wav",
+    "sfx/growth_creak_02.wav",
+    "sfx/growth_creak_03.wav",
+    "sfx/growth_creak_04.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.5,
+   "length_ms": 513,
+   "trigger": "While a Verdant sapling building grows: occasional one-shot"
+  },
+  "growth_loop_verdant": {
+   "category": "building_loop",
+   "family": "buildings",
+   "files": [
+    "sfx/growth_loop_verdant_01.wav"
+   ],
+   "loop": true,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 4000,
+   "trigger": "Alternative to the one-shots: loop on a Verdant building while it is a sapling"
+  },
+  "heal": {
+   "category": "ability",
+   "family": "combat",
+   "files": [
+    "sfx/heal_01.wav",
+    "sfx/heal_02.wav",
+    "sfx/heal_03.wav",
+    "sfx/heal_04.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 844,
+   "trigger": "Heal (generic fallback when the healer has no own sound)"
+  },
+  "hit_melee_flesh": {
+   "category": "combat_hit",
+   "family": "combat",
+   "files": [
+    "sfx/hit_melee_flesh_01.wav",
+    "sfx/hit_melee_flesh_02.wav",
+    "sfx/hit_melee_flesh_03.wav",
+    "sfx/hit_melee_flesh_04.wav",
+    "sfx/hit_melee_flesh_05.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 133,
+   "trigger": "DamageDealt, melee attacker, target material 'flesh' (cloth, leather, soft plants)"
+  },
+  "hit_melee_metal": {
+   "category": "combat_hit",
+   "family": "combat",
+   "files": [
+    "sfx/hit_melee_metal_01.wav",
+    "sfx/hit_melee_metal_02.wav",
+    "sfx/hit_melee_metal_03.wav",
+    "sfx/hit_melee_metal_04.wav",
+    "sfx/hit_melee_metal_05.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 174,
+   "trigger": "DamageDealt, melee attacker, target material 'metal' (plate armour)"
+  },
+  "hit_melee_shield": {
+   "category": "combat_hit",
+   "family": "combat",
+   "files": [
+    "sfx/hit_melee_shield_01.wav",
+    "sfx/hit_melee_shield_02.wav",
+    "sfx/hit_melee_shield_03.wav",
+    "sfx/hit_melee_shield_04.wav",
+    "sfx/hit_melee_shield_05.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 141,
+   "trigger": "DamageDealt, melee attacker, target material 'shield'"
+  },
+  "hit_melee_stone": {
+   "category": "combat_hit",
+   "family": "combat",
+   "files": [
+    "sfx/hit_melee_stone_01.wav",
+    "sfx/hit_melee_stone_02.wav",
+    "sfx/hit_melee_stone_03.wav",
+    "sfx/hit_melee_stone_04.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 164,
+   "trigger": "DamageDealt, melee attacker, target material 'stone' (Highmark buildings, castle)"
+  },
+  "hit_melee_wood": {
+   "category": "combat_hit",
+   "family": "combat",
+   "files": [
+    "sfx/hit_melee_wood_01.wav",
+    "sfx/hit_melee_wood_02.wav",
+    "sfx/hit_melee_wood_03.wav",
+    "sfx/hit_melee_wood_04.wav",
+    "sfx/hit_melee_wood_05.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 159,
+   "trigger": "DamageDealt, melee attacker, target material 'wood' (bark, treants, siege frames)"
+  },
+  "knight_attack": {
+   "category": "combat_attack",
+   "family": "units_highmark",
+   "files": [
+    "sfx/knight_attack_01.wav",
+    "sfx/knight_attack_02.wav",
+    "sfx/knight_attack_03.wav",
+    "sfx/knight_attack_04.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 332,
+   "trigger": "AttackStarted, unit knight"
+  },
+  "knight_charge": {
+   "category": "ability",
+   "family": "units_highmark",
+   "files": [
+    "sfx/knight_charge_01.wav",
+    "sfx/knight_charge_02.wav",
+    "sfx/knight_charge_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.7,
+   "length_ms": 567,
+   "trigger": "AbilityTriggered charge (Knight starts its first attack run)"
+  },
+  "knight_charge_impact": {
+   "category": "heavy",
+   "family": "combat",
+   "files": [
+    "sfx/knight_charge_impact_01.wav",
+    "sfx/knight_charge_impact_02.wav",
+    "sfx/knight_charge_impact_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 459,
+   "trigger": "DamageDealt with the Knight's charge (first hit, double damage)"
+  },
+  "knight_death": {
+   "category": "unit_death",
+   "family": "units_highmark",
+   "files": [
+    "sfx/knight_death_01.wav",
+    "sfx/knight_death_02.wav",
+    "sfx/knight_death_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 495,
+   "trigger": "UnitDied, unit knight"
+  },
+  "knight_spawn": {
+   "category": "unit_spawn",
+   "family": "units_highmark",
+   "files": [
+    "sfx/knight_spawn_01.wav",
+    "sfx/knight_spawn_02.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 599,
+   "trigger": "UnitSpawned, unit knight"
+  },
+  "longbowman_attack": {
+   "category": "combat_attack",
+   "family": "units_highmark",
+   "files": [
+    "sfx/longbowman_attack_01.wav",
+    "sfx/longbowman_attack_02.wav",
+    "sfx/longbowman_attack_03.wav",
+    "sfx/longbowman_attack_04.wav",
+    "sfx/longbowman_attack_05.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 237,
+   "trigger": "ProjectileFired / AttackStarted, unit longbowman"
+  },
+  "longbowman_death": {
+   "category": "unit_death",
+   "family": "units_highmark",
+   "files": [
+    "sfx/longbowman_death_01.wav",
+    "sfx/longbowman_death_02.wav",
+    "sfx/longbowman_death_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 400,
+   "trigger": "UnitDied, unit longbowman"
+  },
+  "longbowman_spawn": {
+   "category": "unit_spawn",
+   "family": "units_highmark",
+   "files": [
+    "sfx/longbowman_spawn_01.wav",
+    "sfx/longbowman_spawn_02.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 324,
+   "trigger": "UnitSpawned, unit longbowman"
+  },
+  "magic_cast": {
+   "category": "combat_attack",
+   "family": "combat",
+   "files": [
+    "sfx/magic_cast_01.wav",
+    "sfx/magic_cast_02.wav",
+    "sfx/magic_cast_03.wav",
+    "sfx/magic_cast_04.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 543,
+   "trigger": "ProjectileFired / AttackStarted, Magic attack (generic)"
+  },
+  "magic_impact": {
+   "category": "combat_hit",
+   "family": "combat",
+   "files": [
+    "sfx/magic_impact_01.wav",
+    "sfx/magic_impact_02.wav",
+    "sfx/magic_impact_03.wav",
+    "sfx/magic_impact_04.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 343,
+   "trigger": "ProjectileHit / DamageDealt, Magic attack (generic)"
+  },
+  "match_lost": {
+   "category": "stinger",
+   "family": "ui",
+   "files": [
+    "ui/match_lost.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 5718,
+   "trigger": "MatchEnded, local player lost the series"
+  },
+  "match_won": {
+   "category": "stinger",
+   "family": "ui",
+   "files": [
+    "ui/match_won.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 4516,
+   "trigger": "MatchEnded, local player won the series"
+  },
+  "militia_attack": {
+   "category": "combat_attack",
+   "family": "units_highmark",
+   "files": [
+    "sfx/militia_attack_01.wav",
+    "sfx/militia_attack_02.wav",
+    "sfx/militia_attack_03.wav",
+    "sfx/militia_attack_04.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 211,
+   "trigger": "AttackStarted, unit militia"
+  },
+  "militia_death": {
+   "category": "unit_death",
+   "family": "units_highmark",
+   "files": [
+    "sfx/militia_death_01.wav",
+    "sfx/militia_death_02.wav",
+    "sfx/militia_death_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 441,
+   "trigger": "UnitDied, unit militia"
+  },
+  "militia_spawn": {
+   "category": "unit_spawn",
+   "family": "units_highmark",
+   "files": [
+    "sfx/militia_spawn_01.wav",
+    "sfx/militia_spawn_02.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 323,
+   "trigger": "UnitSpawned, unit militia"
+  },
+  "monk_attack": {
+   "category": "combat_attack",
+   "family": "units_highmark",
+   "files": [
+    "sfx/monk_attack_01.wav",
+    "sfx/monk_attack_02.wav",
+    "sfx/monk_attack_03.wav",
+    "sfx/monk_attack_04.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 394,
+   "trigger": "ProjectileFired / AttackStarted, unit monk"
+  },
+  "monk_death": {
+   "category": "unit_death",
+   "family": "units_highmark",
+   "files": [
+    "sfx/monk_death_01.wav",
+    "sfx/monk_death_02.wav",
+    "sfx/monk_death_03.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 485,
+   "trigger": "UnitDied, unit monk"
+  },
+  "monk_heal": {
+   "category": "ability",
+   "family": "units_highmark",
+   "files": [
+    "sfx/monk_heal_01.wav",
+    "sfx/monk_heal_02.wav",
+    "sfx/monk_heal_03.wav",
+    "sfx/monk_heal_04.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 1489,
+   "trigger": "Heal, healer unit monk"
+  },
+  "monk_spawn": {
+   "category": "unit_spawn",
+   "family": "units_highmark",
+   "files": [
+    "sfx/monk_spawn_01.wav",
+    "sfx/monk_spawn_02.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 587,
+   "trigger": "UnitSpawned, unit monk"
+  },
+  "mossback_treant_attack": {
+   "category": "combat_attack",
+   "family": "units_verdant",
+   "files": [
+    "sfx/mossback_treant_attack_01.wav",
+    "sfx/mossback_treant_attack_02.wav",
+    "sfx/mossback_treant_attack_03.wav",
+    "sfx/mossback_treant_attack_04.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 395,
+   "trigger": "AttackStarted, unit mossback_treant"
+  },
+  "mossback_treant_death": {
+   "category": "unit_death",
+   "family": "units_verdant",
+   "files": [
+    "sfx/mossback_treant_death_01.wav",
+    "sfx/mossback_treant_death_02.wav",
+    "sfx/mossback_treant_death_03.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 1044,
+   "trigger": "UnitDied, unit mossback_treant"
+  },
+  "mossback_treant_regen": {
+   "category": "ability",
+   "family": "units_verdant",
+   "files": [
+    "sfx/mossback_treant_regen_01.wav",
+    "sfx/mossback_treant_regen_02.wav",
+    "sfx/mossback_treant_regen_03.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 1086,
+   "trigger": "AbilityTriggered regeneration (Treant starts healing out of combat)"
+  },
+  "mossback_treant_spawn": {
+   "category": "unit_spawn",
+   "family": "units_verdant",
+   "files": [
+    "sfx/mossback_treant_spawn_01.wav",
+    "sfx/mossback_treant_spawn_02.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 807,
+   "trigger": "UnitSpawned, unit mossback_treant"
+  },
+  "music_highmark": {
+   "category": "music",
+   "family": "music",
+   "files": [
+    "music/music_highmark.wav"
+   ],
+   "loop": true,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 22857,
+   "trigger": "Optional music bed while playing Highmark (or in menus)"
+  },
+  "music_verdant": {
+   "category": "music",
+   "family": "music",
+   "files": [
+    "music/music_verdant.wav"
+   ],
+   "loop": true,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 26667,
+   "trigger": "Optional music bed while playing Verdant Choir (or in menus)"
+  },
+  "not_enough_gold": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/not_enough_gold.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 285,
+   "trigger": "UI: purchase refused, not enough gold or special resource"
+  },
+  "panel_close": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/panel_close.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 223,
+   "trigger": "UI: a panel or menu closes"
+  },
+  "panel_open": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/panel_open.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 231,
+   "trigger": "UI: a panel or menu opens"
+  },
+  "placement_invalid": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/placement_invalid.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 294,
+   "trigger": "UI: PlaceBuilding rejected (blocked cell, out of range)"
+  },
+  "placement_snap": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/placement_snap.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 97,
+   "trigger": "UI: the building ghost snaps to another grid cell"
+  },
+  "placement_valid": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/placement_valid.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 369,
+   "trigger": "UI: PlaceBuilding command accepted"
+  },
+  "purchase": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/purchase.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 614,
+   "trigger": "Gold spent: building bought or upgrade started"
+  },
+  "round_lost": {
+   "category": "stinger",
+   "family": "ui",
+   "files": [
+    "ui/round_lost.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 3635,
+   "trigger": "RoundEnded, local player lost the round"
+  },
+  "round_start": {
+   "category": "stinger",
+   "family": "ui",
+   "files": [
+    "ui/round_start.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 2826,
+   "trigger": "Round begins"
+  },
+  "round_won": {
+   "category": "stinger",
+   "family": "ui",
+   "files": [
+    "ui/round_won.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 2704,
+   "trigger": "RoundEnded, local player won the round"
+  },
+  "sap_produced": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/sap_produced.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 653,
+   "trigger": "ResourceProduced sap (mature Verdant building drips)"
+  },
+  "seedcaster_attack": {
+   "category": "combat_attack",
+   "family": "units_verdant",
+   "files": [
+    "sfx/seedcaster_attack_01.wav",
+    "sfx/seedcaster_attack_02.wav",
+    "sfx/seedcaster_attack_03.wav",
+    "sfx/seedcaster_attack_04.wav",
+    "sfx/seedcaster_attack_05.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 149,
+   "trigger": "ProjectileFired / AttackStarted, unit seedcaster"
+  },
+  "seedcaster_death": {
+   "category": "unit_death",
+   "family": "units_verdant",
+   "files": [
+    "sfx/seedcaster_death_01.wav",
+    "sfx/seedcaster_death_02.wav",
+    "sfx/seedcaster_death_03.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 389,
+   "trigger": "UnitDied, unit seedcaster"
+  },
+  "seedcaster_impact": {
+   "category": "combat_hit",
+   "family": "units_verdant",
+   "files": [
+    "sfx/seedcaster_impact_01.wav",
+    "sfx/seedcaster_impact_02.wav",
+    "sfx/seedcaster_impact_03.wav",
+    "sfx/seedcaster_impact_04.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 217,
+   "trigger": "ProjectileHit, seedcaster seed (small splash)"
+  },
+  "seedcaster_spawn": {
+   "category": "unit_spawn",
+   "family": "units_verdant",
+   "files": [
+    "sfx/seedcaster_spawn_01.wav",
+    "sfx/seedcaster_spawn_02.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 334,
+   "trigger": "UnitSpawned, unit seedcaster"
+  },
+  "siege_launch": {
+   "category": "heavy",
+   "family": "combat",
+   "files": [
+    "sfx/siege_launch_01.wav",
+    "sfx/siege_launch_02.wav",
+    "sfx/siege_launch_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 691,
+   "trigger": "ProjectileFired, Siege attack (generic)"
+  },
+  "stone_produced": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/stone_produced.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 0.0,
+   "length_ms": 390,
+   "trigger": "ResourceProduced stone (Quarry)"
+  },
+  "swing_whoosh": {
+   "category": "combat_attack",
+   "family": "combat",
+   "files": [
+    "sfx/swing_whoosh_01.wav",
+    "sfx/swing_whoosh_02.wav",
+    "sfx/swing_whoosh_03.wav",
+    "sfx/swing_whoosh_04.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.5,
+   "length_ms": 206,
+   "trigger": "AttackStarted, any melee unit without its own attack sound"
+  },
+  "thornling_attack": {
+   "category": "combat_attack",
+   "family": "units_verdant",
+   "files": [
+    "sfx/thornling_attack_01.wav",
+    "sfx/thornling_attack_02.wav",
+    "sfx/thornling_attack_03.wav",
+    "sfx/thornling_attack_04.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 228,
+   "trigger": "AttackStarted, unit thornling"
+  },
+  "thornling_death": {
+   "category": "unit_death",
+   "family": "units_verdant",
+   "files": [
+    "sfx/thornling_death_01.wav",
+    "sfx/thornling_death_02.wav",
+    "sfx/thornling_death_03.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 363,
+   "trigger": "UnitDied, unit thornling"
+  },
+  "thornling_spawn": {
+   "category": "unit_spawn",
+   "family": "units_verdant",
+   "files": [
+    "sfx/thornling_spawn_01.wav",
+    "sfx/thornling_spawn_02.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 272,
+   "trigger": "UnitSpawned, unit thornling"
+  },
+  "thornling_thorns": {
+   "category": "combat_hit",
+   "family": "units_verdant",
+   "files": [
+    "sfx/thornling_thorns_01.wav",
+    "sfx/thornling_thorns_02.wav",
+    "sfx/thornling_thorns_03.wav",
+    "sfx/thornling_thorns_04.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 162,
+   "trigger": "AbilityTriggered thorns (Thornling returns melee damage)"
+  },
+  "trebuchet_attack": {
+   "category": "heavy",
+   "family": "units_highmark",
+   "files": [
+    "sfx/trebuchet_attack_01.wav",
+    "sfx/trebuchet_attack_02.wav",
+    "sfx/trebuchet_attack_03.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 818,
+   "trigger": "ProjectileFired / AttackStarted, unit trebuchet"
+  },
+  "trebuchet_death": {
+   "category": "heavy",
+   "family": "units_highmark",
+   "files": [
+    "sfx/trebuchet_death_01.wav",
+    "sfx/trebuchet_death_02.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 1046,
+   "trigger": "UnitDied, unit trebuchet"
+  },
+  "trebuchet_spawn": {
+   "category": "unit_spawn",
+   "family": "units_highmark",
+   "files": [
+    "sfx/trebuchet_spawn_01.wav",
+    "sfx/trebuchet_spawn_02.wav"
+   ],
+   "loop": false,
+   "tonal": false,
+   "pitch_semitones": 1.0,
+   "length_ms": 946,
+   "trigger": "UnitSpawned, unit trebuchet"
+  },
+  "upgrade_complete": {
+   "category": "ui",
+   "family": "ui",
+   "files": [
+    "ui/upgrade_complete.wav"
+   ],
+   "loop": false,
+   "tonal": true,
+   "pitch_semitones": 0.0,
+   "length_ms": 919,
+   "trigger": "Upgrade finished"
+  }
+ },
+ "units": {
+  "militia": {
+   "race": "highmark",
+   "material": "shield",
+   "attack": "militia_attack",
+   "impact": "melee",
+   "death": "militia_death",
+   "spawn": "militia_spawn",
+   "abilities": {}
+  },
+  "longbowman": {
+   "race": "highmark",
+   "material": "flesh",
+   "attack": "longbowman_attack",
+   "impact": "arrow",
+   "death": "longbowman_death",
+   "spawn": "longbowman_spawn",
+   "abilities": {}
+  },
+  "knight": {
+   "race": "highmark",
+   "material": "metal",
+   "attack": "knight_attack",
+   "impact": "melee",
+   "death": "knight_death",
+   "spawn": "knight_spawn",
+   "abilities": {
+    "charge_start": "knight_charge",
+    "charge_hit": "knight_charge_impact"
+   }
+  },
+  "monk": {
+   "race": "highmark",
+   "material": "flesh",
+   "attack": "monk_attack",
+   "impact": "magic_impact",
+   "death": "monk_death",
+   "spawn": "monk_spawn",
+   "abilities": {
+    "heal": "monk_heal"
+   }
+  },
+  "trebuchet": {
+   "race": "highmark",
+   "material": "wood",
+   "attack": "trebuchet_attack",
+   "impact": "boulder_impact",
+   "death": "trebuchet_death",
+   "spawn": "trebuchet_spawn",
+   "abilities": {}
+  },
+  "thornling": {
+   "race": "verdant",
+   "material": "wood",
+   "attack": "thornling_attack",
+   "impact": "melee",
+   "death": "thornling_death",
+   "spawn": "thornling_spawn",
+   "abilities": {
+    "thorns": "thornling_thorns"
+   }
+  },
+  "seedcaster": {
+   "race": "verdant",
+   "material": "flesh",
+   "attack": "seedcaster_attack",
+   "impact": "seedcaster_impact",
+   "death": "seedcaster_death",
+   "spawn": "seedcaster_spawn",
+   "abilities": {}
+  },
+  "mossback_treant": {
+   "race": "verdant",
+   "material": "wood",
+   "attack": "mossback_treant_attack",
+   "impact": "melee",
+   "death": "mossback_treant_death",
+   "spawn": "mossback_treant_spawn",
+   "abilities": {
+    "regeneration": "mossback_treant_regen"
+   }
+  },
+  "bloom_oracle": {
+   "race": "verdant",
+   "material": "flesh",
+   "attack": "bloom_oracle_attack",
+   "impact": "bloom_oracle_impact",
+   "death": "bloom_oracle_death",
+   "spawn": "bloom_oracle_spawn",
+   "abilities": {
+    "heal": "bloom_oracle_heal"
+   }
+  },
+  "elder_walker": {
+   "race": "verdant",
+   "material": "wood",
+   "attack": "elder_walker_attack",
+   "impact": null,
+   "death": "elder_walker_death",
+   "spawn": "elder_walker_spawn",
+   "abilities": {
+    "uproot": "elder_walker_uproot"
+   },
+   "footstep": "elder_walker_step"
+  }
+ },
+ "buildings": {
+  "barracks": {
+   "race": "highmark",
+   "material": "stone",
+   "place": "building_place_highmark",
+   "construct_oneshots": [
+    "construction_hammer",
+    "construction_saw"
+   ],
+   "construct_loop": "construction_loop_highmark",
+   "complete": "building_complete_highmark",
+   "destroyed": "building_destroyed_highmark"
+  },
+  "archery_range": {
+   "race": "highmark",
+   "material": "wood",
+   "place": "building_place_highmark",
+   "construct_oneshots": [
+    "construction_hammer",
+    "construction_saw"
+   ],
+   "construct_loop": "construction_loop_highmark",
+   "complete": "building_complete_highmark",
+   "destroyed": "building_destroyed_highmark"
+  },
+  "stable": {
+   "race": "highmark",
+   "material": "wood",
+   "place": "building_place_highmark",
+   "construct_oneshots": [
+    "construction_hammer",
+    "construction_saw"
+   ],
+   "construct_loop": "construction_loop_highmark",
+   "complete": "building_complete_highmark",
+   "destroyed": "building_destroyed_highmark"
+  },
+  "monastery": {
+   "race": "highmark",
+   "material": "stone",
+   "place": "building_place_highmark",
+   "construct_oneshots": [
+    "construction_hammer",
+    "construction_saw"
+   ],
+   "construct_loop": "construction_loop_highmark",
+   "complete": "building_complete_highmark",
+   "destroyed": "building_destroyed_highmark"
+  },
+  "siege_workshop": {
+   "race": "highmark",
+   "material": "wood",
+   "place": "building_place_highmark",
+   "construct_oneshots": [
+    "construction_hammer",
+    "construction_saw"
+   ],
+   "construct_loop": "construction_loop_highmark",
+   "complete": "building_complete_highmark",
+   "destroyed": "building_destroyed_highmark"
+  },
+  "market": {
+   "race": "highmark",
+   "material": "wood",
+   "place": "building_place_highmark",
+   "construct_oneshots": [
+    "construction_hammer",
+    "construction_saw"
+   ],
+   "construct_loop": "construction_loop_highmark",
+   "complete": "building_complete_highmark",
+   "destroyed": "building_destroyed_highmark"
+  },
+  "guild_hall": {
+   "race": "highmark",
+   "material": "stone",
+   "place": "building_place_highmark",
+   "construct_oneshots": [
+    "construction_hammer",
+    "construction_saw"
+   ],
+   "construct_loop": "construction_loop_highmark",
+   "complete": "building_complete_highmark",
+   "destroyed": "building_destroyed_highmark"
+  },
+  "quarry": {
+   "race": "highmark",
+   "material": "stone",
+   "place": "building_place_highmark",
+   "construct_oneshots": [
+    "construction_hammer",
+    "construction_saw"
+   ],
+   "construct_loop": "construction_loop_highmark",
+   "complete": "building_complete_highmark",
+   "destroyed": "building_destroyed_highmark"
+  },
+  "farm": {
+   "race": "highmark",
+   "material": "wood",
+   "place": "building_place_highmark",
+   "construct_oneshots": [
+    "construction_hammer",
+    "construction_saw"
+   ],
+   "construct_loop": "construction_loop_highmark",
+   "complete": "building_complete_highmark",
+   "destroyed": "building_destroyed_highmark"
+  },
+  "mill": {
+   "race": "highmark",
+   "material": "wood",
+   "place": "building_place_highmark",
+   "construct_oneshots": [
+    "construction_hammer",
+    "construction_saw"
+   ],
+   "construct_loop": "construction_loop_highmark",
+   "complete": "building_complete_highmark",
+   "destroyed": "building_destroyed_highmark"
+  },
+  "bakery": {
+   "race": "highmark",
+   "material": "stone",
+   "place": "building_place_highmark",
+   "construct_oneshots": [
+    "construction_hammer",
+    "construction_saw"
+   ],
+   "construct_loop": "construction_loop_highmark",
+   "complete": "building_complete_highmark",
+   "destroyed": "building_destroyed_highmark"
+  },
+  "highmark_castle": {
+   "race": "highmark",
+   "material": "stone",
+   "hit": "castle_hit_highmark",
+   "alarm": "castle_alarm_highmark",
+   "destroyed": "castle_destroyed_highmark"
+  },
+  "bramble_nest": {
+   "race": "verdant",
+   "material": "wood",
+   "place": "building_place_verdant",
+   "construct_oneshots": [
+    "growth_creak"
+   ],
+   "construct_loop": "growth_loop_verdant",
+   "complete": "building_complete_verdant",
+   "mature": "building_mature_verdant",
+   "destroyed": "building_destroyed_verdant"
+  },
+  "pollen_spire": {
+   "race": "verdant",
+   "material": "wood",
+   "place": "building_place_verdant",
+   "construct_oneshots": [
+    "growth_creak"
+   ],
+   "construct_loop": "growth_loop_verdant",
+   "complete": "building_complete_verdant",
+   "mature": "building_mature_verdant",
+   "destroyed": "building_destroyed_verdant"
+  },
+  "root_hollow": {
+   "race": "verdant",
+   "material": "wood",
+   "place": "building_place_verdant",
+   "construct_oneshots": [
+    "growth_creak"
+   ],
+   "construct_loop": "growth_loop_verdant",
+   "complete": "building_complete_verdant",
+   "mature": "building_mature_verdant",
+   "destroyed": "building_destroyed_verdant"
+  },
+  "moonpetal_shrine": {
+   "race": "verdant",
+   "material": "wood",
+   "place": "building_place_verdant",
+   "construct_oneshots": [
+    "growth_creak"
+   ],
+   "construct_loop": "growth_loop_verdant",
+   "complete": "building_complete_verdant",
+   "mature": "building_mature_verdant",
+   "destroyed": "building_destroyed_verdant"
+  },
+  "ancient_seed": {
+   "race": "verdant",
+   "material": "wood",
+   "place": "building_place_verdant",
+   "construct_oneshots": [
+    "growth_creak"
+   ],
+   "construct_loop": "growth_loop_verdant",
+   "complete": "building_complete_verdant",
+   "mature": "building_mature_verdant",
+   "destroyed": "building_destroyed_verdant"
+  },
+  "sap_well": {
+   "race": "verdant",
+   "material": "wood",
+   "place": "building_place_verdant",
+   "construct_oneshots": [
+    "growth_creak"
+   ],
+   "construct_loop": "growth_loop_verdant",
+   "complete": "building_complete_verdant",
+   "mature": "building_mature_verdant",
+   "destroyed": "building_destroyed_verdant"
+  },
+  "verdant_castle": {
+   "race": "verdant",
+   "material": "wood",
+   "hit": "castle_hit_verdant",
+   "alarm": "castle_alarm_verdant",
+   "destroyed": "castle_destroyed_verdant"
+  }
+ },
+ "impact_by_material": {
+  "melee": {
+   "shield": "hit_melee_shield",
+   "metal": "hit_melee_metal",
+   "flesh": "hit_melee_flesh",
+   "wood": "hit_melee_wood",
+   "stone": "hit_melee_stone"
+  },
+  "arrow": {
+   "shield": "arrow_impact_wood",
+   "metal": "arrow_impact_metal",
+   "flesh": "arrow_impact_flesh",
+   "wood": "arrow_impact_wood",
+   "stone": "arrow_impact_stone"
+  }
+ },
+ "events": {
+  "fallback_melee_attack": "swing_whoosh",
+  "fallback_bow_attack": "bow_release",
+  "fallback_magic_attack": "magic_cast",
+  "fallback_magic_impact": "magic_impact",
+  "fallback_siege_attack": "siege_launch",
+  "fallback_siege_impact": "boulder_impact",
+  "fallback_heal": "heal",
+  "gold_tick": "gold_tick",
+  "bounty": "coin_bounty",
+  "purchase": "purchase",
+  "not_enough_gold": "not_enough_gold",
+  "resource_produced_stone": "stone_produced",
+  "resource_produced_sap": "sap_produced",
+  "bread_chain_connected": "bread_connected",
+  "upgrade_complete": "upgrade_complete",
+  "button_hover": "button_hover",
+  "button_click": "button_click",
+  "panel_open": "panel_open",
+  "panel_close": "panel_close",
+  "placement_snap": "placement_snap",
+  "placement_valid": "placement_valid",
+  "placement_invalid": "placement_invalid",
+  "countdown_tick": "countdown_tick",
+  "round_start": "round_start",
+  "round_won": "round_won",
+  "round_lost": "round_lost",
+  "match_won": "match_won",
+  "match_lost": "match_lost",
+  "ambience_neutral": "amb_battlefield_wind",
+  "ambience_highmark": "amb_highmark",
+  "ambience_verdant": "amb_verdant",
+  "music_highmark": "music_highmark",
+  "music_verdant": "music_verdant"
+ }
+}
