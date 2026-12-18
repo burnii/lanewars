@@ -2,6 +2,11 @@
 
 Read at game size: a pointed team-colour hood and mantle, a bow taller than
 the man, no shield, slimmer than the Militia.  Releases at ATTACK_HIT.
+
+Rev 2 (art lead's notes): the hood is a lofted cowl with a clean oval face
+opening and a rolled lip; the bow limbs are on their own bones and flex with
+the draw; the archer turns fully side-on so the drawing arm crosses in front
+of the chest (visible), and the mantle's shoulders follow the upper arms.
 """
 import os
 import sys
@@ -11,6 +16,43 @@ from lib import *  # noqa: E402,F403
 
 BOW_H = 1.55
 PULL = 0.42
+
+
+def cowl(r=0.29, n=10):
+    """Team hood around a head centred on the origin: a lofted shell running
+    from a clean oval face opening (rolled lip, darker inside) to the back of
+    the skull, where the tail takes over."""
+    rings = []
+    # (y, half width, half height, z centre, value)
+    prof = [(-0.165, 0.175, 0.215, -0.02), (-0.215, 0.212, 0.252, -0.015), (-0.19, 0.262, 0.292, 0.005),
+            (-0.06, 0.300, 0.318, 0.03), (0.09, 0.288, 0.300, 0.035), (0.20, 0.215, 0.235, 0.05),
+            (0.27, 0.10, 0.12, 0.08)]
+    for y, w, h, zc in prof:
+        ring = []
+        for j in range(n):
+            ang = 2 * math.pi * j / n + math.pi / 2          # start at the crown
+            ring.append(V(-math.cos(ang) * w, y, zc + math.sin(ang) * h))
+        # chin: the opening's lower edge tucks in under the jaw
+        rings.append([V(v.x, v.y, v.z) if v.z > zc - h * 0.6 else V(v.x * 0.92, v.y, v.z) for v in ring])
+    shell = loft(rings, cap_start=False, cap_end=True, smooth=True, sharp=70.0)
+    shell.team()
+    cs = shell.face_centers()
+    for fa_, c in zip(shell.fa, cs):
+        if c.y < -0.17 and (c - V(0, c.y, 0)).length < 0.24:
+            fa_[0] = (0.70, 0.70, 0.70)                       # inside of the opening
+    return shell
+
+
+def mantle_weights(v):
+    """Chest, with the shoulder ends riding on the upper arms so the drawing
+    arm lifts the mantle instead of disappearing under it."""
+    ax = abs(v.x)
+    t = max(0.0, min(1.0, (ax - 0.22) / 0.12)) * 0.55
+    if v.z > 1.17:
+        t *= 0.3
+    if t <= 0.0:
+        return {'chest': 1.0}
+    return {'chest': 1.0 - t, ('upper_arm_L' if v.x > 0 else 'upper_arm_R'): t}
 
 
 def build(a):
@@ -45,19 +87,15 @@ def build(a):
     hc = V(0, 0, 1.39)
     a.add(head_ball(0.24).move(*hc), 'head')
     a.add(eyes(0.24, spread=0.38, height=-0.01, size=0.062).move(*hc), 'head')
-    hood = sphere(0.292, 8, 6, None, smooth=True, sharp=60, squash=(1.0, 1.06, 1.02))
-    hood.rot(0, 0, 22.5)
-    hood.cut(lambda c, n: c.y < -0.11 and -0.24 < c.z < 0.13)
-    hood.team()
-    a.add(hood.move(0, 0.045, hc.z + 0.03), 'head')
+    a.add(cowl().move(*hc), 'head')
     tail = tube(bezier([(0, 0.16, 0.13), (0, 0.42, 0.20), (0, 0.56, -0.02), (0, 0.50, -0.26)], 5),
                 [0.15, 0.12, 0.09, 0.062, 0.036, 0.008], n=5, smooth=True, sharp=60).team(0.84)
     a.add(tail.move(0, 0, hc.z), 'head')
     mantle = torso([(0.955, 0.335, 0.245), (1.03, 0.325, 0.235), (1.13, 0.255, 0.19),
                     (1.215, 0.14, 0.12)], n=8, power=2.3).team()
-    a.add(mantle, 'chest')
+    a.add(mantle.weight_fn(mantle_weights))
     hemm = torso([(0.94, 0.343, 0.253), (0.975, 0.338, 0.248)], n=8, power=2.3).team(0.74)
-    a.add(hemm, 'chest')
+    a.add(hemm.weight_fn(mantle_weights))
     a.add(box(0.075, 0.03, 0.075, bevel=0.014, col=HM.gold, center=True).rot(0, 45, 0)
           .move(0, -0.2, 1.115), 'chest')
 
@@ -67,16 +105,25 @@ def build(a):
     # ---- bow in the left fist, string + nocked arrow on their own bones -----------------
     palm = J['palm_L']
     bow, tip_hi, tip_lo, nock = longbow(BOW_H, depth=0.30, r=0.036)
-    a.add(bow.move(*palm), 'hand_L')
+    rig.bone('bow_upper', palm, palm + tip_hi, 'hand_L')
+    rig.bone('bow_lower', palm, palm + tip_lo, 'hand_L')
+
+    def bow_w(v):                           # grip on the hand, limbs on their bones
+        t = max(0.0, min(1.0, (abs(v.z) - 0.08) / 0.16))
+        limb_b = 'bow_upper' if v.z > 0 else 'bow_lower'
+        return {'hand_L': 1.0 - t, limb_b: t} if t > 0 else {'hand_L': 1.0}
+    a.add(bow.weight_fn(bow_w).move(*palm))
     nock_w = palm + nock
     rig.bone('string', nock_w, nock_w + V(0, 0.08, 0), 'hand_L')
     rig.bone('arrow', nock_w, nock_w + V(0, -0.2, 0), 'string')
-    a.add(bowstring(palm + tip_hi, palm + tip_lo, nock_w, 'hand_L', 'string'))
+    for tip, limb_b in ((tip_hi, 'bow_upper'), (tip_lo, 'bow_lower')):
+        t = tube([palm + tip, nock_w], 0.009, n=3, col=HM.cloth, smooth=False, caps=False)
+        t.weights = [{limb_b: 1.0}] * 3 + [{'string': 1.0}] * 3
+        a.add(t.no_ao())
     ar = arrow(0.80)
     a.add(ar.move(nock_w.x + 0.03, nock_w.y - 0.40, nock_w.z + 0.03), 'arrow')
 
     a.point('overhead', (0, 0, 1.95))
-    a.point('projectile_origin', (0.06, -0.75, 1.10))
 
     # =========================================================== animation ====
     HIDE = (0.001,)
@@ -89,7 +136,7 @@ def build(a):
                  hand_L_pos=L_READY, hand_L=L_ROT, elbow_L=(0.7, 0.7, -0.4),
                  hand_R_pos=R_READY, hand_R=(0, 0, 0), elbow_R=(-0.6, 0.8, -0.3),
                  foot_L_pos=(0, 0, 0), foot_R_pos=(0, 0, 0), foot_L=(0, 0, 0), foot_R=(0, 0, 0),
-                 string_pos=(0, 0, 0), arrow_scale=HIDE)
+                 string_pos=(0, 0, 0), arrow_scale=HIDE, bow_upper=(0, 0, 0), bow_lower=(0, 0, 0))
         k.update(over)
         c.key(f, ease, **k)
 
@@ -117,43 +164,50 @@ def build(a):
     c = rig.clip('attack', ATTACK_LEN, hit=ATTACK_HIT)
     c.space['hand_L'] = 'model'
     c.space['hand_R'] = 'model'
-    BOW = (0.07, -0.60, 1.13)                      # bow hand at full extension
+    BOW = (-0.15, -0.62, 1.13)                     # bow hand at full extension, in front of the chest
     grip = V(BOW[0], BOW[1], BOW[2] - 0.05)
 
     def r_at(pull, dz=0.0):                        # right wrist so the palm sits on the nock
         return (grip.x + 0.0, grip.y + nock.y + pull, grip.z + 0.05 + dz)
 
     ready(c, 0)
-    ready(c, 4, 'out', hips_pos=(0, 0.02, -0.03), hips=(0, 0, -34), chest=(-2, 0, -26),
-          head=(0, 0, 52), hand_L_pos=BOW, hand_L=(0, 0, 0), elbow_L=(0.6, 0.2, -1.0),
-          hand_R_pos=r_at(0.02), hand_R=(0, 0, -60), elbow_R=(-0.5, 0.6, 0.5),
+    ready(c, 4, 'out', hips_pos=(0, 0.02, -0.03), hips=(0, 0, -42), chest=(-2, 0, -46),
+          head=(0, 0, 80), hand_L_pos=BOW, hand_L=(0, 0, 0), elbow_L=(0.6, 0.2, -1.0),
+          hand_R_pos=r_at(0.02), hand_R=(0, 0, -60), elbow_R=(-0.3, 1.0, 0.4),
           foot_L_pos=(0.02, -0.10, 0), foot_R_pos=(-0.03, 0.10, 0), foot_R=(0, 0, -40),
           arrow_scale=(1.0,))
     c.key(3, 'step', arrow_scale=HIDE)
     c.key(4, 'step', arrow_scale=(1.0,))
-    ready(c, 10, 'out', hips_pos=(0, 0.05, -0.04), hips=(-3, 0, -36), chest=(-6, 0, -30),
-          head=(4, 0, 58), hand_L_pos=BOW, hand_L=(-3, 0, 0), elbow_L=(0.6, 0.2, -1.0),
-          hand_R_pos=r_at(PULL), hand_R=(0, 0, -60), elbow_R=(-0.5, 0.8, 0.6),
+    ready(c, 10, 'out', hips_pos=(0, 0.05, -0.04), hips=(-3, 0, -42), chest=(-6, 0, -46),
+          head=(4, 0, 86), hand_L_pos=BOW, hand_L=(-3, 0, 0), elbow_L=(0.6, 0.2, -1.0),
+          hand_R_pos=r_at(PULL), hand_R=(0, 0, -60), elbow_R=(-0.3, 1.0, 0.5),
           foot_L_pos=(0.02, -0.10, 0), foot_R_pos=(-0.03, 0.10, 0), foot_R=(0, 0, -40),
           string_pos=(0, PULL, 0), arrow_scale=(1.0,))
+    c.key(4, 'out', bow_upper=(-1, 0, 0), bow_lower=(1, 0, 0))
+    c.key(10, 'out', bow_upper=(-13, 0, 0), bow_lower=(13, 0, 0))
     c.copy_pose(10, 11, 'linear')
     # release: string and arrow snap in one frame, draw hand flicks back, bow kicks
-    ready(c, ATTACK_HIT, 'linear', hips_pos=(0, 0.04, -0.04), hips=(-3, 0, -36),
-          chest=(-7, 0, -32), head=(4, 0, 58), hand_L_pos=BOW, hand_L=(4, 0, 0),
+    ready(c, ATTACK_HIT, 'linear', hips_pos=(0, 0.04, -0.04), hips=(-3, 0, -42),
+          chest=(-7, 0, -46), head=(4, 0, 86), hand_L_pos=BOW, hand_L=(4, 0, 0),
           elbow_L=(0.6, 0.2, -1.0), hand_R_pos=r_at(PULL + 0.10, 0.03), hand_R=(0, 0, -60),
-          elbow_R=(-0.5, 0.8, 0.6), foot_L_pos=(0.02, -0.10, 0), foot_R_pos=(-0.03, 0.10, 0),
+          elbow_R=(-0.3, 1.0, 0.5), foot_L_pos=(0.02, -0.10, 0), foot_R_pos=(-0.03, 0.10, 0),
           foot_R=(0, 0, -40), string_pos=(0, 0, 0), arrow_scale=HIDE)
     c.key(ATTACK_HIT, 'step', arrow_scale=HIDE)
-    ready(c, 16, 'out', hips_pos=(0, 0.03, -0.03), hips=(-2, 0, -34), chest=(-8, 0, -34),
-          head=(2, 0, 56), hand_L_pos=(BOW[0], BOW[1] - 0.02, BOW[2] - 0.03), hand_L=(14, 0, 0),
+    c.key(ATTACK_HIT, 'linear', bow_upper=(4, 0, 0), bow_lower=(-4, 0, 0))     # limbs snap past straight
+    c.key(15, 'smooth', bow_upper=(-2, 0, 0), bow_lower=(2, 0, 0))
+    c.key(18, 'smooth', bow_upper=(0, 0, 0), bow_lower=(0, 0, 0))
+    ready(c, 16, 'out', hips_pos=(0, 0.03, -0.03), hips=(-2, 0, -42), chest=(-8, 0, -46),
+          head=(2, 0, 84), hand_L_pos=(BOW[0], BOW[1] - 0.02, BOW[2] - 0.03), hand_L=(14, 0, 0),
           elbow_L=(0.6, 0.2, -1.0), hand_R_pos=r_at(PULL + 0.22, 0.08), hand_R=(0, 0, -60),
-          elbow_R=(-0.5, 0.8, 0.6), foot_L_pos=(0.02, -0.10, 0), foot_R_pos=(-0.03, 0.10, 0),
+          elbow_R=(-0.3, 1.0, 0.5), foot_L_pos=(0.02, -0.10, 0), foot_R_pos=(-0.03, 0.10, 0),
           foot_R=(0, 0, -40))
     ready(c, 23, 'smooth', hips_pos=(0, 0.01, -0.02), hips=(0, 0, -16), chest=(0, 0, -12),
           head=(0, 0, 24), hand_L_pos=(0.26, -0.42, 0.98), hand_L=(8, -4, 0),
           hand_R_pos=(-0.30, 0.04, 0.86), foot_L_pos=(0.01, -0.05, 0),
           foot_R_pos=(-0.02, 0.05, 0.03), foot_R=(0, 0, -20))
     ready(c, ATTACK_LEN)
+    # the arrow leaves just in front of the bow grip, on the side-on aiming line
+    a.point('projectile_origin', (BOW[0], BOW[1] - 0.15, BOW[2] + 0.05))
 
     # ---- death: folds forward onto his face, bow falls ahead ------------------------------
     c = rig.clip('death', DEATH_LEN)
@@ -168,8 +222,8 @@ def build(a):
     ready(c, 25, 'in', hips_pos=(0, -0.42, -0.42), hips=(84, 0, 0), chest=(4, 0, 4),
           head=(-14, 0, 30), hand_L_pos=(0.40, -0.10, 1.28), hand_L=(4, -80, 0),
           elbow_L=(1.0, 0.2, 0.0), hand_R_pos=(-0.44, -0.10, 1.10), elbow_R=(-1.0, 0.2, 0.0),
-          foot_L_pos=(0.04, 0.14, 0.01), foot_L=(72, 0, 12),
-          foot_R_pos=(-0.05, 0.20, 0.01), foot_R=(68, 0, -10))
+          foot_L_pos=(0.04, 0.0, 0.03), foot_L=(72, 0, 12),
+          foot_R_pos=(-0.05, 0.03, 0.03), foot_R=(68, 0, -10))
     c.copy_pose(25, 29, 'out')
     c.key(29, hips_pos=(0, -0.43, -0.38), hips=(80, 0, 0))
     c.copy_pose(25, DEATH_LEN, 'in')

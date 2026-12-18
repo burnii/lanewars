@@ -1,0 +1,70 @@
+{
+  "id": "monk",
+  "kind": "unit",
+  "race": "highmark",
+  "triangles": 1246,
+  "bones": 17,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 2.062,
+  "bounds": {
+    "min": [
+      -0.695,
+      0.0,
+      -0.335
+    ],
+    "max": [
+      0.37,
+      2.062,
+      0.349
+    ]
+  },
+  "points": {
+    "overhead": [
+      0.0,
+      1.95,
+      -0.0
+    ],
+    "projectile_origin": [
+      -0.4792,
+      1.765,
+      1.0734
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "idle": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": true
+    },
+    "walk": {
+      "frames": 24,
+      "seconds": 0.8,
+      "loop": true,
+      "stride_m": 1.0
+    },
+    "attack": {
+      "frames": 30,
+      "seconds": 1.0,
+      "loop": false,
+      "hit_seconds": 0.4,
+      "hit_fraction": 0.4
+    },
+    "cast": {
+      "frames": 36,
+      "seconds": 1.2,
+      "loop": false,
+      "hit_seconds": 0.6,
+      "hit_fraction": 0.5
+    },
+    "death": {
+      "frames": 36,
+      "seconds": 1.2,
+      "loop": false
+    }
+  }
+}

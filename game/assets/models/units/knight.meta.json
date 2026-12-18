@@ -1,0 +1,72 @@
+{
+  "id": "knight",
+  "kind": "unit",
+  "race": "highmark",
+  "triangles": 2146,
+  "bones": 25,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 2.996,
+  "bounds": {
+    "min": [
+      -0.53,
+      0.001,
+      -0.971
+    ],
+    "max": [
+      0.454,
+      2.996,
+      1.375
+    ]
+  },
+  "points": {
+    "overhead": [
+      0.0,
+      2.75,
+      -0.0
+    ],
+    "hit": [
+      0.0,
+      1.2,
+      2.1
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "idle": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": true
+    },
+    "walk": {
+      "frames": 24,
+      "seconds": 0.8,
+      "loop": true,
+      "stride_m": 2.6
+    },
+    "charge": {
+      "frames": 24,
+      "seconds": 0.8,
+      "loop": true,
+      "stride_m": 2.9
+    },
+    "attack": {
+      "frames": 30,
+      "seconds": 1.0,
+      "loop": false,
+      "hit_seconds": 0.4,
+      "hit_fraction": 0.4
+    },
+    "death": {
+      "frames": 36,
+      "seconds": 1.2,
+      "loop": false
+    }
+  },
+  "budget": [
+    2200,
+    28
+  ]
+}

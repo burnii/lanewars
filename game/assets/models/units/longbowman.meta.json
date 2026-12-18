@@ -2,13 +2,13 @@
   "id": "longbowman",
   "kind": "unit",
   "race": "highmark",
-  "triangles": 1184,
-  "bones": 18,
+  "triangles": 1250,
+  "bones": 20,
   "materials": [
     "Palette",
     "TeamColor"
   ],
-  "height": 1.718,
+  "height": 1.738,
   "bounds": {
     "min": [
       -0.435,
@@ -17,7 +17,7 @@
     ],
     "max": [
       0.487,
-      1.718,
+      1.738,
       0.34
     ]
   },
@@ -28,9 +28,9 @@
       -0.0
     ],
     "projectile_origin": [
-      0.06,
-      1.1,
-      0.75
+      -0.15,
+      1.18,
+      0.77
     ]
   },
   "fps": 30,

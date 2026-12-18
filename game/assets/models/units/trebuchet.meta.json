@@ -1,0 +1,66 @@
+{
+  "id": "trebuchet",
+  "kind": "unit",
+  "race": "highmark",
+  "triangles": 1638,
+  "bones": 19,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 2.723,
+  "bounds": {
+    "min": [
+      -0.905,
+      0.0,
+      -2.068
+    ],
+    "max": [
+      0.98,
+      2.723,
+      1.19
+    ]
+  },
+  "points": {
+    "overhead": [
+      0.0,
+      3.3,
+      -0.0
+    ],
+    "projectile_origin": [
+      0.0,
+      3.707,
+      0.6657
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "idle": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": true
+    },
+    "walk": {
+      "frames": 24,
+      "seconds": 0.8,
+      "loop": true,
+      "stride_m": 1.885
+    },
+    "attack": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": false,
+      "hit_seconds": 0.8,
+      "hit_fraction": 0.4
+    },
+    "death": {
+      "frames": 36,
+      "seconds": 1.2,
+      "loop": false
+    }
+  },
+  "budget": [
+    2000,
+    24
+  ]
+}
