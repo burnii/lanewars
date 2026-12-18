@@ -1,0 +1,59 @@
+{
+  "id": "quarry",
+  "kind": "building",
+  "race": "highmark",
+  "triangles": 1372,
+  "bones": 7,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 4.3,
+  "bounds": {
+    "min": [
+      -1.92,
+      0.0,
+      -1.908
+    ],
+    "max": [
+      1.985,
+      4.3,
+      1.725
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      4.5,
+      -0.0
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "work": {
+      "frames": 120,
+      "seconds": 4.0,
+      "loop": true
+    }
+  },
+  "notes": {
+    "stone_nodes": [
+      "stone_1",
+      "stone_2",
+      "stone_3",
+      "stone_4",
+      "stone_5"
+    ],
+    "stone_nodes_usage": "bones; show N stored stones by scaling bones stone_(N+1)..stone_5 to 0; stone_1-3 bottom row, 4-5 top row",
+    "work": "looping: the derrick slews over the pallet and back (bone \"derrick\")"
+  }
+}

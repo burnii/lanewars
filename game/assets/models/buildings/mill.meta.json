@@ -1,0 +1,52 @@
+{
+  "id": "mill",
+  "kind": "building",
+  "race": "highmark",
+  "triangles": 1898,
+  "bones": 2,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 6.28,
+  "bounds": {
+    "min": [
+      -1.92,
+      0.0,
+      -1.347
+    ],
+    "max": [
+      2.009,
+      6.28,
+      1.917
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      6.65,
+      -0.0
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "work": {
+      "frames": 150,
+      "seconds": 5.0,
+      "loop": true
+    }
+  },
+  "notes": {
+    "work": "looping, required: sails turn once per loop (bone \"sails\")",
+    "family": "bread chain: farm -> mill -> bakery share straw ridge band, light timber, wattle fences"
+  }
+}

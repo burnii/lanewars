@@ -1,0 +1,51 @@
+{
+  "id": "siege_workshop",
+  "kind": "building",
+  "race": "highmark",
+  "triangles": 1896,
+  "bones": 3,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 4.12,
+  "bounds": {
+    "min": [
+      -1.945,
+      -0.012,
+      -2.009
+    ],
+    "max": [
+      1.945,
+      4.12,
+      1.956
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      0.8,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      4.7,
+      -0.0
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "work": {
+      "frames": 120,
+      "seconds": 4.0,
+      "loop": true
+    }
+  },
+  "notes": {
+    "work": "looping: treadwheel (bone \"wheel\") turns once, cog (bone \"cog\") 3x the other way"
+  }
+}

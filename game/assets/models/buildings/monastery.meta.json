@@ -1,0 +1,41 @@
+{
+  "id": "monastery",
+  "kind": "building",
+  "race": "highmark",
+  "triangles": 1316,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 8.72,
+  "bounds": {
+    "min": [
+      -1.979,
+      0.0,
+      -1.94
+    ],
+    "max": [
+      1.895,
+      8.72,
+      1.95
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      -0.62,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      8.95,
+      -0.0
+    ]
+  }
+}

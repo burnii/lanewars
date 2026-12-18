@@ -2,23 +2,24 @@
   "id": "highmark_castle",
   "kind": "building",
   "race": "highmark",
-  "triangles": 3116,
+  "triangles": 3570,
   "bones": 0,
   "materials": [
     "Palette",
-    "TeamColor"
+    "TeamColor",
+    "Glow"
   ],
-  "height": 10.7,
+  "height": 10.85,
   "bounds": {
     "min": [
       -3.798,
       0.0,
-      -3.762
+      -3.773
     ],
     "max": [
       3.798,
-      10.7,
-      3.762
+      10.85,
+      3.921
     ]
   },
   "footprint": [
@@ -33,7 +34,7 @@
     ],
     "overhead": [
       0.0,
-      11.0,
+      11.15,
       -0.0
     ],
     "hit": [

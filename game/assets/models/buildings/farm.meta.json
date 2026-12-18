@@ -1,0 +1,43 @@
+{
+  "id": "farm",
+  "kind": "building",
+  "race": "highmark",
+  "triangles": 1554,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 3.62,
+  "bounds": {
+    "min": [
+      -1.95,
+      0.0,
+      -1.92
+    ],
+    "max": [
+      1.925,
+      3.62,
+      1.895
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      -0.76,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      4.07,
+      -0.0
+    ]
+  },
+  "notes": {
+    "family": "bread chain: farm -> mill -> bakery share straw ridge caps, light timber, wattle fences"
+  }
+}

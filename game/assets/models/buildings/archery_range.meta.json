@@ -1,0 +1,40 @@
+{
+  "id": "archery_range",
+  "kind": "building",
+  "race": "highmark",
+  "triangles": 2014,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 3.92,
+  "bounds": {
+    "min": [
+      -1.901,
+      0.0,
+      -1.855
+    ],
+    "max": [
+      1.901,
+      3.92,
+      1.728
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      4.1,
+      -0.0
+    ]
+  }
+}

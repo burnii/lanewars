@@ -1,0 +1,51 @@
+{
+  "id": "market",
+  "kind": "building",
+  "race": "highmark",
+  "triangles": 1840,
+  "bones": 2,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 4.12,
+  "bounds": {
+    "min": [
+      -1.95,
+      0.0,
+      -1.931
+    ],
+    "max": [
+      1.875,
+      4.12,
+      1.965
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      4.35,
+      -0.0
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "work": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": true
+    }
+  },
+  "notes": {
+    "work": "looping: the coin sign swings on its post (bone \"sign\")"
+  }
+}

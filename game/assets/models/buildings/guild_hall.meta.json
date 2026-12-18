@@ -1,0 +1,52 @@
+{
+  "id": "guild_hall",
+  "kind": "building",
+  "race": "highmark",
+  "triangles": 2340,
+  "bones": 2,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 7.2,
+  "bounds": {
+    "min": [
+      -1.95,
+      0.0,
+      -1.913
+    ],
+    "max": [
+      1.94,
+      7.2,
+      2.002
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      5.6,
+      -0.0
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "work": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": true
+    }
+  },
+  "notes": {
+    "work": "looping: the coin sign swings on its post (bone \"sign\")"
+  }
+}
