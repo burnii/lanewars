@@ -1,0 +1,62 @@
+{
+  "id": "militia",
+  "kind": "unit",
+  "race": "highmark",
+  "triangles": 1036,
+  "bones": 16,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 2.01,
+  "bounds": {
+    "min": [
+      -0.529,
+      0.0,
+      -0.359
+    ],
+    "max": [
+      0.406,
+      2.01,
+      0.57
+    ]
+  },
+  "points": {
+    "overhead": [
+      0.0,
+      1.95,
+      -0.0
+    ],
+    "hit": [
+      0.0,
+      1.0,
+      1.5
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "idle": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": true
+    },
+    "walk": {
+      "frames": 24,
+      "seconds": 0.8,
+      "loop": true,
+      "stride_m": 1.0
+    },
+    "attack": {
+      "frames": 30,
+      "seconds": 1.0,
+      "loop": false,
+      "hit_seconds": 0.4,
+      "hit_fraction": 0.4
+    },
+    "death": {
+      "frames": 36,
+      "seconds": 1.2,
+      "loop": false
+    }
+  }
+}

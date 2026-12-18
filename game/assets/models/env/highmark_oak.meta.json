@@ -1,0 +1,23 @@
+{
+  "id": "highmark_oak",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 228,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 4.263,
+  "bounds": {
+    "min": [
+      -1.521,
+      0.0,
+      -1.394
+    ],
+    "max": [
+      1.79,
+      4.263,
+      1.324
+    ]
+  }
+}

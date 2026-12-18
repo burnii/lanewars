@@ -1,0 +1,23 @@
+{
+  "id": "highmark_fence",
+  "kind": "env",
+  "race": "highmark",
+  "triangles": 156,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.961,
+  "bounds": {
+    "min": [
+      -1.02,
+      0.0,
+      -0.075
+    ],
+    "max": [
+      1.0,
+      0.961,
+      0.102
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "arrow",
+  "kind": "projectile",
+  "race": "highmark",
+  "triangles": 54,
+  "bones": 0,
+  "materials": [
+    "Palette"
+  ],
+  "height": 0.047,
+  "bounds": {
+    "min": [
+      -0.072,
+      -0.081,
+      -0.45
+    ],
+    "max": [
+      0.072,
+      0.047,
+      0.45
+    ]
+  }
+}

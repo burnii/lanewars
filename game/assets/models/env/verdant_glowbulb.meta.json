@@ -1,0 +1,24 @@
+{
+  "id": "verdant_glowbulb",
+  "kind": "env",
+  "race": "verdant",
+  "triangles": 259,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "Glow"
+  ],
+  "height": 2.334,
+  "bounds": {
+    "min": [
+      -0.949,
+      0.0,
+      -1.04
+    ],
+    "max": [
+      0.957,
+      2.334,
+      0.727
+    ]
+  }
+}

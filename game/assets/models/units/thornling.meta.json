@@ -1,0 +1,63 @@
+{
+  "id": "thornling",
+  "kind": "unit",
+  "race": "verdant",
+  "triangles": 1099,
+  "bones": 16,
+  "materials": [
+    "Palette",
+    "TeamColor",
+    "Glow"
+  ],
+  "height": 1.133,
+  "bounds": {
+    "min": [
+      -0.741,
+      0.0,
+      -0.524
+    ],
+    "max": [
+      0.687,
+      1.133,
+      0.413
+    ]
+  },
+  "points": {
+    "overhead": [
+      0.0,
+      1.35,
+      -0.0
+    ],
+    "hit": [
+      0.0,
+      0.4,
+      0.8
+    ]
+  },
+  "fps": 30,
+  "animations": {
+    "idle": {
+      "frames": 60,
+      "seconds": 2.0,
+      "loop": true
+    },
+    "walk": {
+      "frames": 24,
+      "seconds": 0.8,
+      "loop": true,
+      "stride_m": 0.62
+    },
+    "attack": {
+      "frames": 30,
+      "seconds": 1.0,
+      "loop": false,
+      "hit_seconds": 0.4,
+      "hit_fraction": 0.4
+    },
+    "death": {
+      "frames": 36,
+      "seconds": 1.2,
+      "loop": false
+    }
+  }
+}

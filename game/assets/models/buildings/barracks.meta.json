@@ -1,0 +1,40 @@
+{
+  "id": "barracks",
+  "kind": "building",
+  "race": "highmark",
+  "triangles": 1654,
+  "bones": 0,
+  "materials": [
+    "Palette",
+    "TeamColor"
+  ],
+  "height": 4.12,
+  "bounds": {
+    "min": [
+      -1.85,
+      0.0,
+      -1.958
+    ],
+    "max": [
+      1.85,
+      4.12,
+      1.934
+    ]
+  },
+  "footprint": [
+    4.0,
+    4.0
+  ],
+  "points": {
+    "spawn": [
+      0.0,
+      0.0,
+      2.3
+    ],
+    "overhead": [
+      0.0,
+      4.25,
+      -0.0
+    ]
+  }
+}
