@@ -1,0 +1,69 @@
+{
+  "upgrades": [
+    {
+      "id": "guild_hall_upgrade",
+      "name": "Guild Hall",
+      "race": "highmark",
+      "kind": "morph",
+      "at": "market",
+      "morphTo": "guild_hall",
+      "cost": { "gold": 250 },
+      "timeMs": 15000
+    },
+    {
+      "id": "castle_walls",
+      "name": "Castle Walls",
+      "race": "highmark",
+      "kind": "research",
+      "at": "highmark_castle",
+      "cost": { "gold": 100, "special": 2 },
+      "timeMs": 20000,
+      "maxLevel": 3,
+      "effects": [ { "target": "highmark_castle", "stat": "hpPct", "value": 20 } ]
+    },
+    {
+      "id": "knight_armor",
+      "name": "Knight Armor",
+      "race": "highmark",
+      "kind": "research",
+      "at": "stable",
+      "cost": { "gold": 150, "special": 2 },
+      "timeMs": 20000,
+      "maxLevel": 2,
+      "effects": [ { "target": "knight", "stat": "damageTakenPct", "value": -12 } ]
+    },
+    {
+      "id": "tempered_spears",
+      "name": "Tempered Spears",
+      "race": "highmark",
+      "kind": "research",
+      "at": "barracks",
+      "cost": { "gold": 100, "special": 1 },
+      "timeMs": 15000,
+      "maxLevel": 2,
+      "effects": [ { "target": "militia", "stat": "damagePct", "value": 15 } ]
+    },
+    {
+      "id": "bodkin_arrows",
+      "name": "Bodkin Arrows",
+      "race": "highmark",
+      "kind": "research",
+      "at": "archery_range",
+      "cost": { "gold": 100, "special": 1 },
+      "timeMs": 15000,
+      "maxLevel": 2,
+      "effects": [ { "target": "longbowman", "stat": "damagePct", "value": 15 } ]
+    },
+    {
+      "id": "masonry",
+      "name": "Masonry",
+      "race": "highmark",
+      "kind": "research",
+      "at": "quarry",
+      "cost": { "gold": 150, "special": 2 },
+      "timeMs": 20000,
+      "maxLevel": 1,
+      "effects": [ { "target": "all_buildings", "stat": "hpPct", "value": 20 } ]
+    }
+  ]
+}

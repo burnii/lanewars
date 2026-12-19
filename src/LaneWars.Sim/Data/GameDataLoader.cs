@@ -1,0 +1,701 @@
+using System.Text.Json;
+
+namespace LaneWars.Sim;
+
+/// <summary>Turns the JSON files into definitions and reports every problem it finds.</summary>
+internal static class GameDataLoader
+{
+    private static readonly JsonDocumentOptions JsonOptions = new()
+    {
+        CommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
+
+    public static GameData? Load(DataLoadContext ctx, IReadOnlyDictionary<string, string> files)
+    {
+        var docs = new List<JsonDocument>();
+        try
+        {
+            var roots = new Dictionary<string, JObj>(StringComparer.Ordinal);
+            foreach (string name in GameData.FileNames)
+            {
+                if (!files.TryGetValue(name, out string? text))
+                {
+                    ctx.Add(name, "(file)", "file is missing");
+                    continue;
+                }
+                try
+                {
+                    var doc = JsonDocument.Parse(text, JsonOptions);
+                    docs.Add(doc);
+                    if (doc.RootElement.ValueKind != JsonValueKind.Object) ctx.Add(name, "(root)", "must be a JSON object");
+                    else roots[name] = new JObj(ctx, name, "", doc.RootElement);
+                }
+                catch (JsonException e)
+                {
+                    ctx.Add(name, "(file)", $"not valid JSON: {e.Message}");
+                }
+            }
+            if (roots.Count != GameData.FileNames.Count) return null;
+
+            var combat = ReadCombat(roots["combat.json"]);
+            var economy = ReadEconomy(roots["economy.json"]);
+            var map = ReadMap(roots["map.json"]);
+            var units = ReadUnits(roots["units.json"], combat, economy, map);
+            var buildings = ReadBuildings(roots["buildings.json"], combat, economy, map, units);
+            var upgrades = ReadUpgrades(roots["upgrades.json"], units, buildings);
+            var races = ReadRaces(roots["races.json"], units, buildings, upgrades, map);
+            var ai = ReadAi(roots["ai.json"], races, buildings, map);
+
+            var data = new GameData
+            {
+                Combat = combat,
+                Economy = economy,
+                Map = map,
+                Ai = ai,
+                Races = races,
+                Units = units,
+                Buildings = buildings,
+                Upgrades = upgrades,
+            };
+            data.BuildIndex();
+            return data;
+        }
+        finally
+        {
+            foreach (var d in docs) d.Dispose();
+        }
+    }
+
+    private static CombatDef ReadCombat(JObj o)
+    {
+        var attackTypes = o.Strs("attackTypes");
+        var armorTypes = o.Strs("armorTypes");
+        CheckIdList(o, "attackTypes", attackTypes);
+        CheckIdList(o, "armorTypes", armorTypes);
+        int minimumDamage = o.IntOr("minimumDamage", 1, 0);
+        var matrix = new int[Math.Max(1, attackTypes.Count * armorTypes.Count)];
+        Array.Fill(matrix, 100);
+        var m = o.Obj("matrix", required: true);
+        if (m != null)
+        {
+            for (int a = 0; a < attackTypes.Count; a++)
+            {
+                var row = m.Obj(attackTypes[a], required: true);
+                if (row == null) continue;
+                for (int d = 0; d < armorTypes.Count; d++)
+                    matrix[a * armorTypes.Count + d] = row.Int(armorTypes[d], 0, 1000);
+                row.Done();
+            }
+            m.Done();
+        }
+        o.Done();
+        return new CombatDef(attackTypes, armorTypes, matrix, minimumDamage);
+    }
+
+    private static void CheckIdList(JObj o, string name, List<string> ids)
+    {
+        if (ids.Count == 0) o.Problem(name, "must not be empty");
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string id in ids)
+        {
+            if (!JObj.IsSnakeCase(id)) o.Problem(name, $"'{id}' must be snake_case");
+            if (!seen.Add(id)) o.Problem(name, $"'{id}' is listed twice");
+        }
+    }
+
+    private static EconomyDef ReadEconomy(JObj o)
+    {
+        int startingGold = o.Int("startingGold", 0);
+        int baseIncome = o.Int("baseIncome", 0);
+        int goldTick = o.Ticks("goldTickMs", 1);
+        var incomeByTier = o.Ints("incomeByTier", min: 0);
+        var bountyByTier = o.Ints("unitBountyByTier", min: 0);
+        if (incomeByTier.Count == 0) o.Problem("incomeByTier", "needs one entry per tier");
+        if (bountyByTier.Count != incomeByTier.Count) o.Problem("unitBountyByTier", $"needs {incomeByTier.Count} entries, one per tier, like incomeByTier");
+        int buildingBountyPct = o.Int("buildingBountyPct", 0, 100);
+        bool buildingKills = o.BoolOr("buildingKillsPayBounty", true);
+        o.Done();
+        return new EconomyDef(startingGold, baseIncome, goldTick, incomeByTier.ToArray(), bountyByTier.ToArray(), buildingBountyPct, buildingKills);
+    }
+
+    private static MapDef ReadMap(JObj o)
+    {
+        int cell = o.Int("cellSizeMm", 500);
+        int cols = o.Int("zoneCols", 4, 64);
+        int rows = o.Int("zoneRows", 4, 64);
+        int lane = o.Int("laneLengthMm", cell);
+        var castleCell = ReadCell(o.Obj("castleCell", required: true));
+        var match = o.Obj("match", required: true);
+        int roundsToWin = 1, intermission = 1, timeLimit = 0;
+        if (match != null)
+        {
+            roundsToWin = match.Int("roundsToWin", 1, 9);
+            intermission = match.Ticks("intermissionMs", 1);
+            timeLimit = match.Ticks("roundTimeLimitMs");
+            match.Done();
+        }
+        int startHp = o.Int("constructionStartHpPct", 1, 100);
+        var steering = o.Obj("steering", required: true);
+        int retarget = 5, separation = 50, stuck = 20, pass = 30, jitter = 0, laneHalfWidth = 0;
+        if (steering != null)
+        {
+            retarget = steering.Ticks("retargetMs", 1);
+            separation = steering.Int("separationPct", 0, 200);
+            stuck = steering.Ticks("stuckMs", 1);
+            pass = steering.Ticks("passThroughMs", 1);
+            jitter = steering.Int("spawnJitterMm", 0, cell / 2);
+            laneHalfWidth = steering.IntOr("laneHalfWidthMm", 0, 0);
+            steering.Done();
+        }
+        o.Done();
+        return new MapDef
+        {
+            CellSizeMm = cell,
+            ZoneCols = cols,
+            ZoneRows = rows,
+            LaneLengthMm = lane,
+            CastleCell = castleCell,
+            RoundsToWin = roundsToWin,
+            IntermissionTicks = intermission,
+            RoundTimeLimitTicks = timeLimit,
+            ConstructionStartHpPct = startHp,
+            RetargetTicks = retarget,
+            SeparationPct = separation,
+            StuckTicks = stuck,
+            PassThroughTicks = pass,
+            SpawnJitterMm = jitter,
+            LaneHalfWidthMm = laneHalfWidth,
+        };
+    }
+
+    private static Cell ReadCell(JObj? o)
+    {
+        if (o == null) return default;
+        var cell = new Cell(o.Int("x", 0), o.Int("y", 0));
+        o.Done();
+        return cell;
+    }
+
+    private static AttackDef? ReadAttack(JObj? o, CombatDef combat)
+    {
+        if (o == null) return null;
+        string typeId = o.Str("type");
+        int type = combat.AttackTypeIndex(typeId);
+        if (type < 0)
+        {
+            o.Problem("type", $"unknown attack type '{typeId}'");
+            type = 0;
+        }
+        int damage = o.Int("damage", 1);
+        int interval = o.Ticks("intervalMs", 1);
+        int windup = o.TicksOr("windupMs", 0);
+        if (windup >= interval) o.Problem("windupMs", "must be shorter than intervalMs");
+        int range = o.Int("rangeMm", 0);
+        int rangeVsBuildings = o.IntOr("rangeVsBuildingsMm", range, 0);
+        int minRange = o.IntOr("minRangeMm", 0, 0);
+        if (minRange > 0 && minRange >= range) o.Problem("minRangeMm", "must be smaller than rangeMm");
+        int splashRadius = o.IntOr("splashRadiusMm", 0, 0);
+        int splashPct = o.IntOr("splashPct", 100, 0, 100);
+        string targetsText = o.StrOr("targets", "all");
+        TargetFilter targets = TargetFilter.All;
+        switch (targetsText)
+        {
+            case "all": break;
+            case "units": targets = TargetFilter.UnitsOnly; break;
+            case "buildings": targets = TargetFilter.BuildingsOnly; break;
+            default: o.Problem("targets", $"must be 'all', 'units' or 'buildings', is '{targetsText}'"); break;
+        }
+        bool prefersBuildings = o.BoolOr("prefersBuildings", false);
+        ProjectileDef? projectile = null;
+        var p = o.Obj("projectile");
+        if (p != null)
+        {
+            projectile = new ProjectileDef
+            {
+                Id = p.Id(),
+                Speed = p.Speed("speedMmPerSec", SimTime.TicksPerSecond),
+                Homing = p.BoolOr("homing", true),
+                ArcHeightMm = p.IntOr("arcHeightMm", 0, 0),
+            };
+            if (!projectile.Homing && splashRadius <= 0)
+                p.Problem("homing", "a projectile that does not home needs attack.splashRadiusMm, or it could never hit");
+            p.Done();
+        }
+        o.Done();
+        return new AttackDef
+        {
+            AttackType = type,
+            AttackTypeId = typeId,
+            Damage = damage,
+            IntervalTicks = interval,
+            WindupTicks = windup,
+            RangeMm = range,
+            RangeVsBuildingsMm = rangeVsBuildings,
+            MinRangeMm = minRange,
+            SplashRadiusMm = splashRadius,
+            SplashPct = splashPct,
+            Targets = targets,
+            PrefersBuildings = prefersBuildings,
+            Projectile = projectile,
+        };
+    }
+
+    private static int ReadArmor(JObj o, CombatDef combat, out string id)
+    {
+        id = o.Str("armor");
+        int armor = combat.ArmorTypeIndex(id);
+        if (armor < 0)
+        {
+            o.Problem("armor", $"unknown armor type '{id}'");
+            armor = 0;
+        }
+        return armor;
+    }
+
+    private static List<UnitDef> ReadUnits(JObj root, CombatDef combat, EconomyDef economy, MapDef map)
+    {
+        var list = new List<UnitDef>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var o in root.Objs("units"))
+        {
+            string id = o.Id();
+            if (!seen.Add(id)) o.Problem("id", $"duplicate unit id '{id}'");
+            int tier = o.Int("tier", 1, economy.MaxTier);
+            int armor = ReadArmor(o, combat, out string armorId);
+            var abilities = new List<AbilityDef>();
+            foreach (var a in o.Objs("abilities", required: false))
+            {
+                var ability = AbilityFactory.Create(a, combat);
+                if (ability != null) abilities.Add(ability);
+            }
+            var def = new UnitDef
+            {
+                Id = id,
+                Index = list.Count,
+                Name = o.Str("name"),
+                RaceId = o.Id("race"),
+                Tier = tier,
+                Hp = o.Int("hp", 1),
+                ArmorType = armor,
+                ArmorTypeId = armorId,
+                MoveSpeed = o.Speed("moveSpeedMmPerSec"),
+                RadiusMm = o.Int("radiusMm", 50, map.CellSizeMm),
+                AcquisitionRangeMm = o.Int("acquisitionRangeMm", 0),
+                Attack = ReadAttack(o.Obj("attack"), combat),
+                Tags = o.Strs("tags", required: false),
+                Abilities = abilities,
+                AbilityArray = abilities.ToArray(),
+                Bounty = o.IntOr("bounty", economy.UnitBountyForTier(tier), 0),
+            };
+            if (def.Attack != null)
+            {
+                int reach = Math.Max(def.Attack.RangeMm, def.Attack.Targets == TargetFilter.UnitsOnly ? 0 : def.Attack.RangeVsBuildingsMm);
+                if (def.AcquisitionRangeMm < reach)
+                    o.Problem("acquisitionRangeMm", $"must be at least the attack range ({reach}), or the unit would never use its full range");
+            }
+            o.Done();
+            list.Add(def);
+        }
+        root.Done();
+        return list;
+    }
+
+    private static List<BuildingDef> ReadBuildings(JObj root, CombatDef combat, EconomyDef economy, MapDef map, List<UnitDef> units)
+    {
+        var list = new List<BuildingDef>();
+        var objs = root.Objs("buildings");
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var o in objs)
+        {
+            string id = o.Id();
+            if (!seen.Add(id)) o.Problem("id", $"duplicate building id '{id}'");
+            string categoryText = o.Str("category");
+            BuildingCategory category = BuildingCategory.Support;
+            switch (categoryText)
+            {
+                case "military": category = BuildingCategory.Military; break;
+                case "economy": category = BuildingCategory.Economy; break;
+                case "support": category = BuildingCategory.Support; break;
+                case "castle": category = BuildingCategory.Castle; break;
+                default: o.Problem("category", $"must be 'military', 'economy', 'support' or 'castle', is '{categoryText}'"); break;
+            }
+            bool isCastle = category == BuildingCategory.Castle;
+            int tier = isCastle ? o.IntOr("tier", 0, 0, economy.MaxTier) : o.Int("tier", 1, economy.MaxTier);
+            int armor = ReadArmor(o, combat, out string armorId);
+            string raceId = o.Id("race");
+
+            int gold = 0, special = 0, goldIncrease = 0;
+            var cost = o.Obj("cost", required: !isCastle);
+            if (cost != null)
+            {
+                gold = cost.Int("gold", 0);
+                special = cost.IntOr("special", 0, 0);
+                goldIncrease = cost.IntOr("goldIncreasePerOwned", 0, 0);
+                cost.Done();
+            }
+
+            int w = 1, h = 1;
+            var footprint = o.Obj("footprint", required: true);
+            if (footprint != null)
+            {
+                w = footprint.Int("w", 1, map.ZoneCols);
+                h = footprint.Int("h", 1, map.ZoneRows);
+                footprint.Done();
+            }
+
+            UnitDef? spawns = null;
+            int spawnInterval = 0;
+            string? spawnsId = null;
+            var spawn = o.Obj("spawns", required: category == BuildingCategory.Military);
+            if (spawn != null)
+            {
+                spawnsId = spawn.Id("unit");
+                spawns = units.Find(u => u.Id == spawnsId);
+                if (spawns == null) spawn.Problem("unit", $"unknown unit '{spawnsId}'");
+                else if (spawns.RaceId != raceId) spawn.Problem("unit", $"unit '{spawnsId}' belongs to race '{spawns.RaceId}', the building to '{raceId}'");
+                spawnInterval = spawn.Ticks("intervalMs", 1);
+                spawn.Done();
+            }
+
+            ProductionDef? produces = null;
+            var prod = o.Obj("produces");
+            if (prod != null)
+            {
+                produces = new ProductionDef
+                {
+                    Amount = prod.Int("amount", 1),
+                    IntervalTicks = prod.Ticks("intervalMs", 1),
+                    StorageCap = prod.IntOr("storageCap", 0, 0),
+                    RequiresMature = prod.BoolOr("requiresMature", false),
+                };
+                prod.Done();
+            }
+
+            LinkDef? link = null;
+            string? linkRequires = null;
+            var linkObj = o.Obj("link");
+            if (linkObj != null)
+            {
+                linkRequires = linkObj.Id("requires");
+                link = new LinkDef { RangeMm = linkObj.Int("rangeMm", 1) };
+                linkObj.Done();
+            }
+
+            AuraDef? aura = null;
+            var auraObj = o.Obj("aura");
+            if (auraObj != null)
+            {
+                string affects = auraObj.StrOr("affects", "military");
+                if (affects != "military" && affects != "all") auraObj.Problem("affects", $"must be 'military' or 'all', is '{affects}'");
+                aura = new AuraDef
+                {
+                    RadiusMm = auraObj.Int("radiusMm", 1),
+                    SpawnSpeedPct = auraObj.Int("spawnSpeedPct", 1, 1000),
+                    Affects = affects == "all" ? AuraTargets.All : AuraTargets.Military,
+                };
+                auraObj.Done();
+            }
+
+            var attack = ReadAttack(o.Obj("attack"), combat);
+            if (attack != null)
+            {
+                if (attack.IsMelee) o.Problem("attack.projectile", "a building's attack needs a projectile");
+                if (attack.Targets == TargetFilter.BuildingsOnly) o.Problem("attack.targets", "buildings can only attack units");
+            }
+
+            var def = new BuildingDef
+            {
+                Id = id,
+                Index = list.Count,
+                Name = o.Str("name"),
+                RaceId = raceId,
+                Tier = tier,
+                Category = category,
+                GoldCost = gold,
+                SpecialCost = special,
+                GoldCostIncreasePerOwned = goldIncrease,
+                BuildTicks = isCastle ? o.TicksOr("buildTimeMs", 0) : o.Ticks("buildTimeMs"),
+                Hp = o.Int("hp", 1),
+                ArmorType = armor,
+                ArmorTypeId = armorId,
+                FootprintW = w,
+                FootprintH = h,
+                Spawns = spawns,
+                SpawnsId = spawnsId,
+                SpawnIntervalTicks = spawnInterval,
+                Income = o.IntOr("income", economy.IncomeForTier(tier), 0),
+                Produces = produces,
+                Link = link,
+                LinkRequiresId = linkRequires,
+                Aura = aura,
+                Attack = attack,
+                Placeable = o.BoolOr("placeable", !isCastle),
+                Bounty = o.IntOr("bounty", IntMath.Pct(gold, economy.BuildingBountyPct), 0),
+            };
+            if (isCastle && def.Placeable) o.Problem("placeable", "a castle cannot be placeable");
+            o.Done();
+            list.Add(def);
+        }
+        root.Done();
+
+        // Resolve references between buildings.
+        for (int i = 0; i < list.Count; i++)
+        {
+            var def = list[i];
+            if (def.Spawns != null && def.Spawns.SpawnedBy == null) def.Spawns.SpawnedBy = def;
+            if (def.Link == null) continue;
+            var required = list.Find(b => b.Id == def.LinkRequiresId);
+            if (required == null) objs[i].Problem("link.requires", $"unknown building '{def.LinkRequiresId}'");
+            else if (required.RaceId != def.RaceId) objs[i].Problem("link.requires", $"'{required.Id}' belongs to another race");
+            else def.Link.Requires = required;
+        }
+        // A chain of links must end somewhere.
+        for (int i = 0; i < list.Count; i++)
+        {
+            var current = list[i];
+            int steps = 0;
+            while (current.Link != null && current.Link.Requires != null! && steps <= list.Count)
+            {
+                current = current.Link.Requires;
+                steps++;
+            }
+            if (steps > list.Count) objs[i].Problem("link.requires", "the chain of links loops back on itself");
+        }
+        return list;
+    }
+
+    private static List<UpgradeDef> ReadUpgrades(JObj root, List<UnitDef> units, List<BuildingDef> buildings)
+    {
+        var list = new List<UpgradeDef>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var o in root.Objs("upgrades"))
+        {
+            string id = o.Id();
+            if (!seen.Add(id)) o.Problem("id", $"duplicate upgrade id '{id}'");
+            string kindText = o.Str("kind");
+            if (kindText != "morph" && kindText != "research") o.Problem("kind", $"must be 'morph' or 'research', is '{kindText}'");
+            var kind = kindText == "morph" ? UpgradeKind.Morph : UpgradeKind.Research;
+            string raceId = o.Id("race");
+
+            string atId = o.Id("at");
+            var at = buildings.Find(b => b.Id == atId);
+            if (at == null) o.Problem("at", $"unknown building '{atId}'");
+            else if (at.RaceId != raceId) o.Problem("at", $"building '{atId}' belongs to race '{at.RaceId}', the upgrade to '{raceId}'");
+
+            BuildingDef? morphTo = null;
+            if (kind == UpgradeKind.Morph)
+            {
+                string toId = o.Id("morphTo");
+                morphTo = buildings.Find(b => b.Id == toId);
+                if (morphTo == null) o.Problem("morphTo", $"unknown building '{toId}'");
+                else if (at != null && (morphTo.FootprintW != at.FootprintW || morphTo.FootprintH != at.FootprintH))
+                    o.Problem("morphTo", $"'{toId}' must have the same footprint as '{atId}'");
+                else if (morphTo.RaceId != raceId) o.Problem("morphTo", $"building '{toId}' belongs to another race");
+            }
+
+            int gold = 0, special = 0;
+            var cost = o.Obj("cost", required: true);
+            if (cost != null)
+            {
+                gold = cost.Int("gold", 0);
+                special = cost.IntOr("special", 0, 0);
+                cost.Done();
+            }
+
+            var effects = new List<UpgradeEffect>();
+            foreach (var e in o.Objs("effects", required: kind == UpgradeKind.Research))
+            {
+                string target = e.Str("target");
+                string statText = e.Str("stat");
+                UpgradeStat stat = UpgradeStat.HpPct;
+                switch (statText)
+                {
+                    case "hpPct": stat = UpgradeStat.HpPct; break;
+                    case "damagePct": stat = UpgradeStat.DamagePct; break;
+                    case "damageTakenPct": stat = UpgradeStat.DamageTakenPct; break;
+                    case "moveSpeedPct": stat = UpgradeStat.MoveSpeedPct; break;
+                    case "rangePct": stat = UpgradeStat.RangePct; break;
+                    default: e.Problem("stat", $"must be hpPct, damagePct, damageTakenPct, moveSpeedPct or rangePct, is '{statText}'"); break;
+                }
+                var unit = units.Find(u => u.Id == target);
+                var building = buildings.Find(b => b.Id == target);
+                bool all = target == "all_buildings";
+                if (unit == null && building == null && !all)
+                    e.Problem("target", $"'{target}' is neither a unit, a building nor 'all_buildings'");
+                if ((unit == null) && (stat == UpgradeStat.MoveSpeedPct || stat == UpgradeStat.RangePct))
+                    e.Problem("stat", $"'{statText}' only works on units");
+                int value = e.Int("value", -90, 1000);
+                if (value == 0) e.Problem("value", "must not be 0");
+                e.Done();
+                effects.Add(new UpgradeEffect { Unit = unit, Building = unit == null ? building : null, AllBuildings = unit == null && building == null && all, Stat = stat, Value = value });
+            }
+            if (kind == UpgradeKind.Morph && effects.Count > 0) o.Problem("effects", "a morph has no effects; the new building type carries the stats");
+
+            var def = new UpgradeDef
+            {
+                Id = id,
+                Index = list.Count,
+                Name = o.Str("name"),
+                RaceId = raceId,
+                Kind = kind,
+                At = at ?? (buildings.Count > 0 ? buildings[0] : null!),
+                MorphTo = morphTo,
+                GoldCost = gold,
+                SpecialCost = special,
+                Ticks = o.Ticks("timeMs"),
+                MaxLevel = kind == UpgradeKind.Research ? o.IntOr("maxLevel", 1, 1, 10) : 1,
+                Effects = effects,
+            };
+            o.Done();
+            list.Add(def);
+        }
+        root.Done();
+
+        foreach (var b in buildings)
+        {
+            var own = list.Where(u => ReferenceEquals(u.At, b)).ToArray();
+            if (own.Length > 0) b.Upgrades = own;
+        }
+        return list;
+    }
+
+    private static List<RaceDef> ReadRaces(JObj root, List<UnitDef> units, List<BuildingDef> buildings, List<UpgradeDef> upgrades, MapDef map)
+    {
+        var list = new List<RaceDef>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var o in root.Objs("races"))
+        {
+            string id = o.Id();
+            if (!seen.Add(id)) o.Problem("id", $"duplicate race id '{id}'");
+            string castleId = o.Id("castle");
+            var castle = buildings.Find(b => b.Id == castleId);
+            if (castle == null) o.Problem("castle", $"unknown building '{castleId}'");
+            else
+            {
+                if (castle.Category != BuildingCategory.Castle) o.Problem("castle", $"building '{castleId}' must have category 'castle'");
+                if (castle.RaceId != id) o.Problem("castle", $"building '{castleId}' belongs to race '{castle.RaceId}'");
+                if (!map.IsCellInZone(map.CastleCell, castle.FootprintW, castle.FootprintH))
+                    o.Problem("castle", $"the castle's footprint {castle.FootprintW}x{castle.FootprintH} does not fit at map.json castleCell {map.CastleCell}");
+            }
+
+            string resourceId = "", resourceName = "";
+            var resource = o.Obj("specialResource", required: true);
+            if (resource != null)
+            {
+                resourceId = resource.Id();
+                resourceName = resource.Str("name");
+                resource.Done();
+            }
+
+            GrowthDef? growth = null;
+            var g = o.Obj("growth");
+            if (g != null)
+            {
+                growth = new GrowthDef
+                {
+                    MatureAfterTicks = g.Ticks("matureAfterMs", 1),
+                    YoungIntervalPct = g.Int("youngIntervalPct", 1, 1000),
+                    MatureSpeedPct = g.Int("matureSpeedPct", 1, 1000),
+                };
+                g.Done();
+            }
+
+            var race = new RaceDef
+            {
+                Id = id,
+                Index = list.Count,
+                Name = o.Str("name"),
+                SpecialResourceId = resourceId,
+                SpecialResourceName = resourceName,
+                Growth = growth,
+            };
+            if (castle != null) race.Castle = castle;
+            race.Buildings = buildings.Where(b => b.RaceId == id).ToArray();
+            race.BuildMenu = race.Buildings.Where(b => b.Placeable).ToArray();
+            race.Units = units.Where(u => u.RaceId == id).ToArray();
+            race.Upgrades = upgrades.Where(u => u.RaceId == id).ToArray();
+            if (race.BuildMenu.Count == 0) o.ProblemHere("the race has no placeable buildings in buildings.json");
+            o.Done();
+            list.Add(race);
+        }
+        if (list.Count == 0) root.Problem("races", "at least one race is needed");
+        root.Done();
+
+        foreach (var u in units)
+            if (!seen.Contains(u.RaceId)) root.Problem("races", $"unit '{u.Id}' in units.json names the unknown race '{u.RaceId}'");
+        foreach (var b in buildings)
+            if (!seen.Contains(b.RaceId)) root.Problem("races", $"building '{b.Id}' in buildings.json names the unknown race '{b.RaceId}'");
+        foreach (var u in upgrades)
+            if (!seen.Contains(u.RaceId)) root.Problem("races", $"upgrade '{u.Id}' in upgrades.json names the unknown race '{u.RaceId}'");
+        return list;
+    }
+
+    private static AiDef ReadAi(JObj root, List<RaceDef> races, List<BuildingDef> buildings, MapDef map)
+    {
+        var corridorRows = new List<int>();
+        int economyColumn = 0, supportColumn = 0, militaryColumn = 0;
+        var placement = root.Obj("placement", required: true);
+        if (placement != null)
+        {
+            corridorRows = placement.Ints("corridorRows", min: 0);
+            foreach (int row in corridorRows)
+                if (row >= map.ZoneRows) placement.Problem("corridorRows", $"row {row} is outside the build zone (0-{map.ZoneRows - 1})");
+            economyColumn = placement.Int("economyColumn", 0, map.ZoneCols - 1);
+            supportColumn = placement.Int("supportColumn", 0, map.ZoneCols - 1);
+            militaryColumn = placement.Int("militaryColumn", 0, map.ZoneCols - 1);
+            placement.Done();
+        }
+
+        var openings = new List<AiOpeningDef>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var o in root.Objs("openings"))
+        {
+            string id = o.Id();
+            if (!seen.Add(id)) o.Problem("id", $"duplicate opening id '{id}'");
+            string raceId = o.Id("race");
+            var race = races.Find(r => r.Id == raceId);
+            if (race == null) o.Problem("race", $"unknown race '{raceId}'");
+            var build = new List<BuildingDef>();
+            foreach (string buildingId in o.Strs("build"))
+            {
+                var b = buildings.Find(x => x.Id == buildingId);
+                if (b == null) o.Problem("build", $"unknown building '{buildingId}'");
+                else if (!b.Placeable || b.RaceId != raceId) o.Problem("build", $"'{buildingId}' is not a placeable building of race '{raceId}'");
+                else build.Add(b);
+            }
+            openings.Add(new AiOpeningDef { Id = id, Name = o.Str("name"), RaceId = raceId, Build = build });
+            o.Done();
+        }
+
+        var difficulties = new List<AiDifficultyDef>();
+        var seenDifficulty = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var o in root.Objs("difficulties"))
+        {
+            string id = o.Id();
+            if (!seenDifficulty.Add(id)) o.Problem("id", $"duplicate difficulty id '{id}'");
+            var picks = new List<(string, int)>();
+            foreach (var p in o.Objs("openings", required: false))
+            {
+                string openingId = p.Id();
+                if (!seen.Contains(openingId)) p.Problem("id", $"unknown opening '{openingId}'");
+                picks.Add((openingId, p.Int("weight", 1)));
+                p.Done();
+            }
+            difficulties.Add(AiDifficultyDef.Read(o, id, picks));
+            o.Done();
+        }
+        if (difficulties.Count == 0) root.Problem("difficulties", "at least one difficulty is needed");
+        root.Done();
+
+        return new AiDef
+        {
+            Difficulties = difficulties,
+            Openings = openings,
+            CorridorRows = corridorRows,
+            EconomyColumn = economyColumn,
+            SupportColumn = supportColumn,
+            MilitaryColumn = militaryColumn,
+        };
+    }
+}

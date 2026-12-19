@@ -1,0 +1,12 @@
+{
+  "attackTypes": ["normal", "pierce", "magic", "siege", "chaos"],
+  "armorTypes": ["light", "medium", "heavy", "fortified"],
+  "minimumDamage": 1,
+  "matrix": {
+    "normal": { "light": 100, "medium": 150, "heavy": 100, "fortified": 70 },
+    "pierce": { "light": 200, "medium": 75, "heavy": 90, "fortified": 35 },
+    "magic": { "light": 125, "medium": 75, "heavy": 200, "fortified": 35 },
+    "siege": { "light": 100, "medium": 50, "heavy": 100, "fortified": 150 },
+    "chaos": { "light": 100, "medium": 100, "heavy": 100, "fortified": 100 }
+  }
+}

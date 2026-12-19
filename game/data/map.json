@@ -1,0 +1,24 @@
+{
+  "cellSizeMm": 2000,
+  "zoneCols": 18,
+  "zoneRows": 12,
+  "laneLengthMm": 68000,
+  "castleCell": {
+    "x": 0,
+    "y": 4
+  },
+  "constructionStartHpPct": 20,
+  "match": {
+    "roundsToWin": 2,
+    "intermissionMs": 8000,
+    "roundTimeLimitMs": 1500000
+  },
+  "steering": {
+    "retargetMs": 250,
+    "separationPct": 60,
+    "stuckMs": 1000,
+    "passThroughMs": 2000,
+    "spawnJitterMm": 700,
+    "laneHalfWidthMm": 6000
+  }
+}

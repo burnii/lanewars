@@ -5,4 +5,7 @@
     <RootNamespace>LaneWars</RootNamespace>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\src\LaneWars.Sim\LaneWars.Sim.csproj" />
+  </ItemGroup>
 </Project>

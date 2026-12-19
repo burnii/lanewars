@@ -1,0 +1,10 @@
+{
+  "races": [
+    {
+      "id": "highmark",
+      "name": "Highmark Kingdom",
+      "castle": "highmark_castle",
+      "specialResource": { "id": "stone", "name": "Stone" }
+    }
+  ]
+}

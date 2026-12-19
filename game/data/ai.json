@@ -1,0 +1,146 @@
+{
+  "placement": {
+    "corridorRows": [
+      2,
+      9
+    ],
+    "economyColumn": 1,
+    "supportColumn": 12,
+    "militaryColumn": 8
+  },
+  "openings": [
+    {
+      "id": "highmark_army_first",
+      "name": "Army first",
+      "race": "highmark",
+      "build": [
+        "barracks",
+        "archery_range",
+        "barracks"
+      ]
+    },
+    {
+      "id": "highmark_economy_first",
+      "name": "Economy first",
+      "race": "highmark",
+      "build": [
+        "market",
+        "barracks",
+        "archery_range"
+      ]
+    },
+    {
+      "id": "highmark_balanced",
+      "name": "Balanced",
+      "race": "highmark",
+      "build": [
+        "barracks",
+        "market",
+        "archery_range"
+      ]
+    }
+  ],
+  "difficulties": [
+    {
+      "id": "easy",
+      "name": "Easy",
+      "thinkIntervalMs": 10000,
+      "idlePct": 50,
+      "mistakePct": 40,
+      "counterPickPct": 0,
+      "diversityPct": 30,
+      "tierBonusPct": 0,
+      "economySharePct": 15,
+      "maxEconomyBuildings": 1,
+      "economyUntilMs": 240000,
+      "healerSharePct": 10,
+      "saveHorizonMs": 0,
+      "impatiencePct": 100,
+      "threatPct": 400,
+      "usesSupplyChain": false,
+      "usesSpecialResource": false,
+      "usesUpgrades": false,
+      "usesMorphs": false,
+      "openings": [
+        {
+          "id": "highmark_army_first",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "medium",
+      "name": "Medium",
+      "thinkIntervalMs": 2000,
+      "idlePct": 10,
+      "mistakePct": 10,
+      "counterPickPct": 50,
+      "diversityPct": 30,
+      "tierBonusPct": 0,
+      "economySharePct": 20,
+      "maxEconomyBuildings": 2,
+      "economyUntilMs": 240000,
+      "healerSharePct": 10,
+      "saveHorizonMs": 30000,
+      "impatiencePct": 15,
+      "threatPct": 200,
+      "usesSupplyChain": true,
+      "supplyChainAtMilitary": 12,
+      "usesSpecialResource": true,
+      "producerAtMilitary": 10,
+      "usesUpgrades": false,
+      "usesMorphs": true,
+      "openings": [
+        {
+          "id": "highmark_army_first",
+          "weight": 1
+        },
+        {
+          "id": "highmark_economy_first",
+          "weight": 1
+        },
+        {
+          "id": "highmark_balanced",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "hard",
+      "name": "Hard",
+      "thinkIntervalMs": 1000,
+      "idlePct": 0,
+      "mistakePct": 0,
+      "counterPickPct": 100,
+      "diversityPct": 30,
+      "tierBonusPct": 100,
+      "economySharePct": 30,
+      "maxEconomyBuildings": 3,
+      "economyUntilMs": 300000,
+      "healerSharePct": 10,
+      "saveHorizonMs": 60000,
+      "impatiencePct": 2,
+      "threatPct": 150,
+      "usesSupplyChain": true,
+      "supplyChainAtMilitary": 10,
+      "usesSpecialResource": true,
+      "producerAtMilitary": 8,
+      "usesUpgrades": true,
+      "usesMorphs": true,
+      "openings": [
+        {
+          "id": "highmark_army_first",
+          "weight": 1
+        },
+        {
+          "id": "highmark_economy_first",
+          "weight": 1
+        },
+        {
+          "id": "highmark_balanced",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

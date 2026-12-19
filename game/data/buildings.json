@@ -1,0 +1,262 @@
+{
+  "buildings": [
+    {
+      "id": "highmark_castle",
+      "name": "Highmark Castle",
+      "race": "highmark",
+      "category": "castle",
+      "hp": 24000,
+      "armor": "fortified",
+      "footprint": {
+        "w": 4,
+        "h": 4
+      },
+      "attack": {
+        "type": "chaos",
+        "damage": 70,
+        "intervalMs": 1700,
+        "windupMs": 200,
+        "rangeMm": 17000,
+        "targets": "units",
+        "projectile": {
+          "id": "arrow",
+          "speedMmPerSec": 26000,
+          "homing": true,
+          "arcHeightMm": 1500
+        },
+        "splashRadiusMm": 3500,
+        "splashPct": 100
+      }
+    },
+    {
+      "id": "barracks",
+      "name": "Barracks",
+      "race": "highmark",
+      "category": "military",
+      "tier": 1,
+      "cost": {
+        "gold": 80
+      },
+      "buildTimeMs": 10000,
+      "hp": 2600,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "spawns": {
+        "unit": "militia",
+        "intervalMs": 15000
+      }
+    },
+    {
+      "id": "archery_range",
+      "name": "Archery Range",
+      "race": "highmark",
+      "category": "military",
+      "tier": 1,
+      "cost": {
+        "gold": 110
+      },
+      "buildTimeMs": 12000,
+      "hp": 2400,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "spawns": {
+        "unit": "longbowman",
+        "intervalMs": 16000
+      }
+    },
+    {
+      "id": "stable",
+      "name": "Stable",
+      "race": "highmark",
+      "category": "military",
+      "tier": 2,
+      "cost": {
+        "gold": 260
+      },
+      "buildTimeMs": 18000,
+      "hp": 3400,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "spawns": {
+        "unit": "knight",
+        "intervalMs": 19000
+      }
+    },
+    {
+      "id": "monastery",
+      "name": "Monastery",
+      "race": "highmark",
+      "category": "military",
+      "tier": 2,
+      "cost": {
+        "gold": 220
+      },
+      "buildTimeMs": 18000,
+      "hp": 3000,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "spawns": {
+        "unit": "monk",
+        "intervalMs": 16000
+      }
+    },
+    {
+      "id": "siege_workshop",
+      "name": "Siege Workshop",
+      "race": "highmark",
+      "category": "military",
+      "tier": 3,
+      "cost": {
+        "gold": 450,
+        "special": 2
+      },
+      "buildTimeMs": 25000,
+      "hp": 4000,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "spawns": {
+        "unit": "trebuchet",
+        "intervalMs": 32000
+      }
+    },
+    {
+      "id": "market",
+      "name": "Market",
+      "race": "highmark",
+      "category": "economy",
+      "tier": 1,
+      "cost": {
+        "gold": 150,
+        "goldIncreasePerOwned": 25
+      },
+      "buildTimeMs": 12000,
+      "hp": 2000,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "income": 8
+    },
+    {
+      "id": "guild_hall",
+      "name": "Guild Hall",
+      "race": "highmark",
+      "category": "economy",
+      "tier": 2,
+      "cost": {
+        "gold": 250
+      },
+      "buildTimeMs": 15000,
+      "hp": 3000,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "income": 15,
+      "placeable": false
+    },
+    {
+      "id": "quarry",
+      "name": "Quarry",
+      "race": "highmark",
+      "category": "economy",
+      "tier": 1,
+      "cost": {
+        "gold": 120
+      },
+      "buildTimeMs": 12000,
+      "hp": 2200,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "produces": {
+        "amount": 1,
+        "intervalMs": 45000,
+        "storageCap": 5
+      }
+    },
+    {
+      "id": "farm",
+      "name": "Farm",
+      "race": "highmark",
+      "category": "support",
+      "tier": 1,
+      "cost": {
+        "gold": 60
+      },
+      "buildTimeMs": 8000,
+      "hp": 1400,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      }
+    },
+    {
+      "id": "mill",
+      "name": "Mill",
+      "race": "highmark",
+      "category": "support",
+      "tier": 1,
+      "cost": {
+        "gold": 80
+      },
+      "buildTimeMs": 10000,
+      "hp": 1600,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "link": {
+        "requires": "farm",
+        "rangeMm": 6000
+      }
+    },
+    {
+      "id": "bakery",
+      "name": "Bakery",
+      "race": "highmark",
+      "category": "support",
+      "tier": 1,
+      "cost": {
+        "gold": 100
+      },
+      "buildTimeMs": 10000,
+      "hp": 1800,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "link": {
+        "requires": "mill",
+        "rangeMm": 6000
+      },
+      "aura": {
+        "radiusMm": 10000,
+        "spawnSpeedPct": 120,
+        "affects": "military"
+      }
+    }
+  ]
+}

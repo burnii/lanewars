@@ -1,0 +1,145 @@
+{
+  "units": [
+    {
+      "id": "militia",
+      "name": "Militia",
+      "race": "highmark",
+      "tier": 1,
+      "hp": 420,
+      "armor": "medium",
+      "moveSpeedMmPerSec": 3000,
+      "radiusMm": 450,
+      "acquisitionRangeMm": 14000,
+      "attack": {
+        "type": "normal",
+        "damage": 22,
+        "intervalMs": 1600,
+        "windupMs": 400,
+        "rangeMm": 500
+      }
+    },
+    {
+      "id": "longbowman",
+      "name": "Longbowman",
+      "race": "highmark",
+      "tier": 1,
+      "hp": 230,
+      "armor": "light",
+      "moveSpeedMmPerSec": 3000,
+      "radiusMm": 420,
+      "acquisitionRangeMm": 15000,
+      "attack": {
+        "type": "pierce",
+        "damage": 24,
+        "intervalMs": 2000,
+        "windupMs": 500,
+        "rangeMm": 10000,
+        "projectile": {
+          "id": "arrow",
+          "speedMmPerSec": 26000,
+          "homing": true,
+          "arcHeightMm": 1200
+        }
+      }
+    },
+    {
+      "id": "knight",
+      "name": "Knight",
+      "race": "highmark",
+      "tier": 2,
+      "hp": 1500,
+      "armor": "heavy",
+      "moveSpeedMmPerSec": 4600,
+      "radiusMm": 650,
+      "acquisitionRangeMm": 14000,
+      "attack": {
+        "type": "normal",
+        "damage": 70,
+        "intervalMs": 1700,
+        "windupMs": 400,
+        "rangeMm": 600
+      },
+      "abilities": [
+        {
+          "type": "charge",
+          "damagePct": 200,
+          "rechargeMs": 6000,
+          "speedPct": 130
+        }
+      ]
+    },
+    {
+      "id": "monk",
+      "name": "Monk",
+      "race": "highmark",
+      "tier": 2,
+      "hp": 320,
+      "armor": "light",
+      "moveSpeedMmPerSec": 2800,
+      "radiusMm": 420,
+      "acquisitionRangeMm": 14000,
+      "attack": {
+        "type": "magic",
+        "damage": 14,
+        "intervalMs": 2100,
+        "windupMs": 500,
+        "rangeMm": 7500,
+        "projectile": {
+          "id": "holy_bolt",
+          "speedMmPerSec": 18000,
+          "homing": true,
+          "arcHeightMm": 0
+        }
+      },
+      "abilities": [
+        {
+          "type": "heal",
+          "amount": 24,
+          "radiusMm": 6500,
+          "cooldownMs": 2000,
+          "maxTargets": 3,
+          "castMs": 600,
+          "excludeTags": [
+            "mechanical",
+            "clergy"
+          ]
+        }
+      ],
+      "tags": [
+        "clergy"
+      ]
+    },
+    {
+      "id": "trebuchet",
+      "name": "Trebuchet",
+      "race": "highmark",
+      "tier": 3,
+      "hp": 800,
+      "armor": "fortified",
+      "moveSpeedMmPerSec": 1600,
+      "radiusMm": 1100,
+      "acquisitionRangeMm": 30000,
+      "tags": [
+        "mechanical"
+      ],
+      "attack": {
+        "type": "siege",
+        "damage": 220,
+        "intervalMs": 6200,
+        "windupMs": 1200,
+        "rangeMm": 16000,
+        "rangeVsBuildingsMm": 28000,
+        "minRangeMm": 6000,
+        "splashRadiusMm": 2200,
+        "splashPct": 50,
+        "prefersBuildings": true,
+        "projectile": {
+          "id": "boulder",
+          "speedMmPerSec": 14000,
+          "homing": false,
+          "arcHeightMm": 9000
+        }
+      }
+    }
+  ]
+}
