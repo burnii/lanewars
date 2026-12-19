@@ -223,7 +223,29 @@ Reported from play: units jam when many of them stack up. Rule from now on:
 - A short cooldown (proposal: 30 s) separates the two uses. Kills by Last Resort pay no bounty, so it saves a base but does not feed the economy.
 - Presentation per race: Highmark **Signal Fire** (burning pitch rains down), Verdant Choir **Wrath of the Grove** (roots erupt). The AI uses it too, when its base is about to fall.
 
-### 9.7 What this adds to the open questions
+### 9.7 Area casters (the answer to massed ranged units)
+
+Reported from play: once one side's living ranged units pass a critical mass, nothing can approach them and the round is decided. Besides spacing rules and the area damage in 9.2 and 9.3, each race gets a dedicated unit whose job is to break clumps.
+
+| | Highmark Kingdom | Verdant Choir |
+|---|---|---|
+| Unit | `fire_slinger`: a soldier with a staff sling who lobs pots of burning pitch | `mire_caller`: a spirit that sings up a patch of choking, thorny mire |
+| Building | `pitch_works` (Tier 2) | `mire_pool` (Tier 2) |
+| Projectile | `fire_pot` | `mire_pod` |
+| Field | Burning ground: damage over time | Mire: damage over time and slows |
+
+Rules for both:
+
+- **Outranges ordinary ranged units** (proposal: 13–14 m against the Longbowman's 10 m) and attacks slowly.
+- **Aims at clumps, not at the nearest enemy:** it picks the point in range where its field covers the most enemy units. Against a front line with archers packed behind it, that point is usually the back line.
+- The shot is lobbed at a point on the ground and leaves a **field** (proposal: 2.5 m radius, 4 s). Units can walk out of it. The damage is a fixed amount per second that ignores armor, so it is deadly to low-HP units (archers, casters, healers) and a scratch to Knights and Treants.
+- **Fields do not stack:** a unit standing in several fields takes damage from one. Ten Fire Slingers must not become the new critical mass.
+- Fragile, has a minimum range, and does nothing useful against a thin, spread-out enemy or against buildings. It is a counter-pick, wrong when the enemy fields heavy melee.
+- Own units are not harmed by own fields.
+
+The same clump-aiming rule is used by the artillery buildings in 9.2 (Mangonel, Spore Mortar) and by the Trebuchet when no building is in range. These two buildings get the three upgrade tracks; specialisations for them can follow later.
+
+### 9.8 What this adds to the open questions
 
 - Exact numbers for everything above; caps on fortifications.
 - Whether traps are visible to the enemy (matters once there is multiplayer; against the AI they are simply not targeted).
