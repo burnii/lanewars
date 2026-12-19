@@ -189,8 +189,31 @@ Every military building can be upgraded **once into one of two specialisations**
 
 Design rules for specialisations: each one must have a situation where it is the right choice and one where it is wrong; neither branch may be a plain upgrade over the other; the base unit stays worth building for its price.
 
-### 9.4 What this adds to the open questions
+### 9.4 Demolishing own buildings
+
+- A player can demolish any of their own buildings except the castle. It is a third player command next to place and upgrade.
+- The building disappears at once and its cells are free again. Its income, aura or supply link ends with it.
+- Refund: **50%** of all gold spent on it (price plus upgrades), scaled by its current HP, so a building about to fall is worth little. A building still under construction refunds 75%. The Tier 3 resource is not refunded. All three values are data.
+
+### 9.5 Units never block their own side
+
+Reported from play: units jam when many of them stack up. Rule from now on:
+
+- Units of the same side **never block each other's movement**. A unit that wants to move forward can always pass through or past its allies.
+- Allies still spread out softly so that a group does not collapse into one point, but that push may only move a unit sideways or forward, never hold it back.
+- Enemies still block each other: a front line holds, and units behind it wait or flow around to find a target.
+- No unit may stand still for more than a few seconds while it has somewhere to go and no enemy in range. This is tested with crowds through narrow gaps and around the castle.
+
+### 9.6 Last Resort (emergency power)
+
+- Each player has an emergency power with **2 charges per round** (data; can be set per match instead).
+- The player picks a point **inside their own build zone**. After a short warning (about 1 s, visible to both sides) every enemy unit within a large circle (proposal: 10 m radius) is destroyed. Own units and buildings are not harmed. Whether very large units are only heavily damaged instead of destroyed is a data switch, off by default.
+- A short cooldown (proposal: 30 s) separates the two uses. Kills by Last Resort pay no bounty, so it saves a base but does not feed the economy.
+- Presentation per race: Highmark **Signal Fire** (burning pitch rains down), Verdant Choir **Wrath of the Grove** (roots erupt). The AI uses it too, when its base is about to fall.
+
+### 9.7 What this adds to the open questions
 
 - Exact numbers for everything above; caps on fortifications.
 - Whether traps are visible to the enemy (matters once there is multiplayer; against the AI they are simply not targeted).
 - AI: when to fortify, when to specialise, and how to break a fortified base.
+- Last Resort: charges per round or per match; whether giants are immune to the kill.
