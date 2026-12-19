@@ -1,11 +1,11 @@
 {
   "cellSizeMm": 2000,
   "zoneCols": 28,
-  "zoneRows": 12,
+  "zoneRows": 20,
   "laneLengthMm": 68000,
   "castleCell": {
     "x": 12,
-    "y": 4
+    "y": 8
   },
   "constructionStartHpPct": 20,
   "match": {
@@ -13,12 +13,26 @@
     "intermissionMs": 8000,
     "roundTimeLimitMs": 1500000
   },
+  "lastResort": {
+    "charges": 2,
+    "chargesPer": "round",
+    "cooldownMs": 30000,
+    "warningMs": 1000,
+    "radiusMm": 10000,
+    "spareFromTier": 0,
+    "sparedDamagePct": 60
+  },
   "steering": {
     "retargetMs": 250,
     "separationPct": 60,
+    "allySeparationPct": 60,
+    "allySidestepPct": 60,
     "stuckMs": 1000,
     "passThroughMs": 2000,
     "spawnJitterMm": 700,
-    "laneHalfWidthMm": 6000
+    "laneHalfWidthMm": 8000,
+    "laneDriftPct": 100,
+    "laneMeetHalfWidthMm": 5000,
+    "laneMeetDriftPct": 25
   }
 }

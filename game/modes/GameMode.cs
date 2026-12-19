@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Godot;
 using LaneWars.App;
+using LaneWars.Cameras;
 using LaneWars.Game;
 using LaneWars.Sim;
 using LaneWars.Ui;
@@ -97,6 +98,11 @@ public sealed partial class GameMode : Node
         PauseMenu.Quit += () => _main.Quit();
         PauseMenu.ToggleNumbers += ToggleNumbers;
         PauseMenu.ToggleMusic += ToggleMusic;
+        PauseMenu.ToggleShake += () =>
+        {
+            StrategyCamera.ShakeEnabled = !StrategyCamera.ShakeEnabled;
+            PauseMenu.SetOptions(View?.Numbers.ShowDamage ?? true, _main.AudioDirector.MusicEnabled);
+        };
         EndScreen = new EndScreen();
         hudRoot.AddChild(EndScreen);
         EndScreen.Rematch += () => StartMatch(Setup with { Seed = NextSeed() });
@@ -272,6 +278,7 @@ public sealed partial class GameMode : Node
         // Under the gold panel, where it covers neither the build menu nor the info panel.
         _main.Ui.SetCaption(setup.Human >= 0 ? "" : Loc.T("autoplay", Side(setup, 0), Side(setup, 1)), 0, new Vector2(18f, 124f));
         GD.Print($"[game] match: seed {setup.Seed}, {Side(setup, 0)} against {Side(setup, 1)}");
+        SimPowers.Reset();
         Runner.Start(setup);
     }
 

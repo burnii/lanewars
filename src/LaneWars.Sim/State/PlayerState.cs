@@ -19,6 +19,13 @@ public sealed class PlayerState
     /// <summary>Rounds won in this series.</summary>
     public int RoundsWon { get; internal set; }
 
+    /// <summary>Uses of the Last Resort the player has left (this round, or this match if the data says so).</summary>
+    public int LastResortCharges { get; internal set; }
+    /// <summary>Ticks until the Last Resort can be used again, 0 if it is ready.</summary>
+    public int LastResortCooldownTicks { get; internal set; }
+    /// <summary>The strike that has been called and has not landed yet, or null.</summary>
+    public LastResortStrike? PendingLastResort { get; internal set; }
+
     internal readonly int[] UpgradeLevels;
     internal readonly int[] OwnedByPlacedType;
     internal readonly UnitMods[] UnitMods;
@@ -52,6 +59,11 @@ public sealed class PlayerState
         => building.GoldCost + building.GoldCostIncreasePerOwned * OwnedByPlacedType[building.Index];
 }
 
+/// <summary>A Last Resort that has been called: where it lands and when.</summary>
+/// <param name="X">World position of the centre, millimetres.</param>
+/// <param name="ImpactTick">Value of <see cref="Match.Tick"/> in the tick the strike lands.</param>
+public readonly record struct LastResortStrike(int X, int Y, int RadiusMm, int ImpactTick);
+
 /// <summary>Per-round statistics of one player, for the end-of-round screen and for balancing.</summary>
 public sealed class PlayerStats
 {
@@ -67,6 +79,10 @@ public sealed class PlayerStats
     public long DamageDealt { get; internal set; }
     public long DamageToCastle { get; internal set; }
     public long HealingDone { get; internal set; }
+    public int BuildingsDemolished { get; internal set; }
+    public int GoldRefunded { get; internal set; }
+    public int LastResortsUsed { get; internal set; }
+    public int LastResortKills { get; internal set; }
 
     internal readonly int[] SpawnedByUnit;
     internal readonly int[] KillsByUnit;

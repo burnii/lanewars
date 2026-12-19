@@ -22,6 +22,9 @@ public sealed partial class Match
             player.Gold = Data.Economy.StartingGold;
             player.Special = 0;
             player.SpecialCap = 0;
+            if (round == 1 || !Data.Map.LastResort.ChargesPerMatch) player.LastResortCharges = Data.Map.LastResort.Charges;
+            player.LastResortCooldownTicks = 0;
+            player.PendingLastResort = null;
             Array.Clear(player.UpgradeLevels);
             Array.Clear(player.OwnedByPlacedType);
             player.Stats = new PlayerStats(Data);

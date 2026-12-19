@@ -115,8 +115,22 @@ internal static class GameDataLoader
         if (bountyByTier.Count != incomeByTier.Count) o.Problem("unitBountyByTier", $"needs {incomeByTier.Count} entries, one per tier, like incomeByTier");
         int buildingBountyPct = o.Int("buildingBountyPct", 0, 100);
         bool buildingKills = o.BoolOr("buildingKillsPayBounty", true);
+        int refund = 0, constructionRefund = 0, specialRefund = 0;
+        var demolish = o.Obj("demolish", required: true);
+        if (demolish != null)
+        {
+            refund = demolish.Int("refundPct", 0, 100);
+            constructionRefund = demolish.Int("constructionRefundPct", 0, 100);
+            specialRefund = demolish.Int("specialRefundPct", 0, 100);
+            demolish.Done();
+        }
         o.Done();
-        return new EconomyDef(startingGold, baseIncome, goldTick, incomeByTier.ToArray(), bountyByTier.ToArray(), buildingBountyPct, buildingKills);
+        return new EconomyDef(startingGold, baseIncome, goldTick, incomeByTier.ToArray(), bountyByTier.ToArray(), buildingBountyPct, buildingKills)
+        {
+            DemolishRefundPct = refund,
+            DemolishConstructionRefundPct = constructionRefund,
+            DemolishSpecialRefundPct = specialRefund,
+        };
     }
 
     private static MapDef ReadMap(JObj o)
@@ -137,21 +151,45 @@ internal static class GameDataLoader
         }
         int startHp = o.Int("constructionStartHpPct", 1, 100);
         var steering = o.Obj("steering", required: true);
-        int retarget = 5, separation = 50, stuck = 20, pass = 30, jitter = 0, timeJitter = 0, laneHalfWidth = 0;
+        int retarget = 5, separation = 50, allySeparation = 50, allySidestep = 50, stuck = 20, pass = 30, jitter = 0, timeJitter = 0, laneHalfWidth = 0, laneDrift = 0, meetHalfWidth = 0, meetDrift = 0;
         if (steering != null)
         {
             retarget = steering.Ticks("retargetMs", 1);
             separation = steering.Int("separationPct", 0, 200);
+            allySeparation = steering.Int("allySeparationPct", 0, 200);
+            allySidestep = steering.Int("allySidestepPct", 0, 100);
             stuck = steering.Ticks("stuckMs", 1);
             pass = steering.Ticks("passThroughMs", 1);
             jitter = steering.Int("spawnJitterMm", 0, cell / 2);
             timeJitter = steering.IntOr("spawnTimeJitterPct", 0, 0, 50);
             laneHalfWidth = steering.IntOr("laneHalfWidthMm", 0, 0);
+            laneDrift = steering.IntOr("laneDriftPct", 33, 1, 400);
+            meetHalfWidth = steering.IntOr("laneMeetHalfWidthMm", laneHalfWidth, 0, Math.Max(0, laneHalfWidth));
+            meetDrift = steering.IntOr("laneMeetDriftPct", 0, 0, 400);
             steering.Done();
+        }
+        var lastResort = new LastResortDef();
+        var resort = o.Obj("lastResort", required: true);
+        if (resort != null)
+        {
+            string per = resort.Str("chargesPer");
+            if (per != "round" && per != "match") resort.Problem("chargesPer", "must be \"round\" or \"match\"");
+            lastResort = new LastResortDef
+            {
+                Charges = resort.Int("charges", 0, 99),
+                ChargesPerMatch = per == "match",
+                CooldownTicks = resort.Ticks("cooldownMs"),
+                WarningTicks = resort.Ticks("warningMs", 1),
+                RadiusMm = resort.Int("radiusMm", 1),
+                SpareFromTier = resort.IntOr("spareFromTier", 0, 0),
+                SparedDamagePct = resort.IntOr("sparedDamagePct", 100, 0, 100),
+            };
+            resort.Done();
         }
         o.Done();
         return new MapDef
         {
+            LastResort = lastResort,
             CellSizeMm = cell,
             ZoneCols = cols,
             ZoneRows = rows,
@@ -163,11 +201,16 @@ internal static class GameDataLoader
             ConstructionStartHpPct = startHp,
             RetargetTicks = retarget,
             SeparationPct = separation,
+            AllySeparationPct = allySeparation,
+            AllySidestepPct = allySidestep,
             StuckTicks = stuck,
             PassThroughTicks = pass,
             SpawnJitterMm = jitter,
             SpawnTimeJitterPct = timeJitter,
             LaneHalfWidthMm = laneHalfWidth,
+            LaneDriftPct = laneDrift,
+            LaneMeetHalfWidthMm = meetHalfWidth,
+            LaneMeetDriftPct = meetDrift,
         };
     }
 
@@ -592,6 +635,15 @@ internal static class GameDataLoader
                 resource.Done();
             }
 
+            string resortId = "", resortName = "";
+            var resortObj = o.Obj("lastResort", required: true);
+            if (resortObj != null)
+            {
+                resortId = resortObj.Id();
+                resortName = resortObj.Str("name");
+                resortObj.Done();
+            }
+
             GrowthDef? growth = null;
             var g = o.Obj("growth");
             if (g != null)
@@ -613,6 +665,8 @@ internal static class GameDataLoader
                 SpecialResourceId = resourceId,
                 SpecialResourceName = resourceName,
                 SpecialResourceCap = resourceCap,
+                LastResortId = resortId,
+                LastResortName = resortName,
                 Growth = growth,
             };
             if (castle != null) race.Castle = castle;

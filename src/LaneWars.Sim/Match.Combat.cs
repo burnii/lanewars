@@ -128,7 +128,7 @@ public sealed partial class Match
         }
     }
 
-    private void KillUnit(Unit u, int killerPlayer, int killerId, UnitDef? killerType, int attackType)
+    private void KillUnit(Unit u, int killerPlayer, int killerId, UnitDef? killerType, int attackType, bool bounty = true)
     {
         u.IsAlive = false;
         u.Hp = 0;
@@ -144,7 +144,7 @@ public sealed partial class Match
             killer.Stats.UnitsKilled++;
             if (killerType != null) killer.Stats.KillsByUnit[killerType.Index]++;
             // killerType is null when a building (the castle) made the kill.
-            if (killerType != null || Data.Economy.BuildingKillsPayBounty) PayBounty(killer, u.Def.Bounty, u.X, u.Y, u.Id, false);
+            if (bounty && (killerType != null || Data.Economy.BuildingKillsPayBounty)) PayBounty(killer, u.Def.Bounty, u.X, u.Y, u.Id, false);
         }
 
         var abilities = u.Def.AbilityArray;

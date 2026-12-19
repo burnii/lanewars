@@ -63,6 +63,26 @@ public readonly record struct BuildingCompletedEvent(int BuildingId, int Player,
 
 public readonly record struct BuildingDestroyedEvent(int BuildingId, int Player, BuildingDef Type, int X, int Y, int KillerId, int KillerPlayer, bool WasComplete);
 
+/// <summary>
+/// The owner tore the building down. Not a <see cref="BuildingDestroyedEvent"/>: nobody gets a bounty and nothing
+/// was fought over, so the client should let it vanish without a ruin.
+/// </summary>
+/// <param name="Refund">Gold paid back to the owner.</param>
+/// <param name="SpecialRefund">Special resource paid back (0 with the shipped data).</param>
+public readonly record struct BuildingDemolishedEvent(int BuildingId, int Player, BuildingDef Type, int X, int Y, int Refund, int SpecialRefund, bool WasComplete);
+
+/// <summary>A player called their Last Resort. Both sides see the warning; the strike follows at <see cref="ImpactTick"/>.</summary>
+/// <param name="EffectId">Presentation id of the caller's race (<c>signal_fire</c>, <c>grove_wrath</c>).</param>
+/// <param name="WarningTicks">Ticks from now until the strike.</param>
+/// <param name="ImpactTick">Value of <see cref="Match.Tick"/> in the tick the strike lands.</param>
+/// <param name="ChargesLeft">Charges the player has left after this use.</param>
+public readonly record struct LastResortCalledEvent(int Player, string EffectId, int X, int Y, int RadiusMm, int WarningTicks, int ImpactTick, int ChargesLeft);
+
+/// <summary>A Last Resort landed. Every unit it killed also raised a <see cref="UnitDiedEvent"/> in this tick.</summary>
+/// <param name="UnitsKilled">Enemy units destroyed.</param>
+/// <param name="UnitsDamaged">Enemy units that were only damaged (the "spare big units" data switch).</param>
+public readonly record struct LastResortStruckEvent(int Player, string EffectId, int X, int Y, int RadiusMm, int UnitsKilled, int UnitsDamaged);
+
 /// <summary>A supply link, aura boost, maturity or spawn pause of a building changed. Carries the new values.</summary>
 public readonly record struct BuildingStatusChangedEvent(int BuildingId, int Player, BuildingDef Type, int X, int Y, bool IsLinked, int SupplierId, bool IsBoosted, bool IsMature, bool IsPaused, int SpawnSpeedPct);
 
@@ -147,6 +167,9 @@ public sealed class MatchEvents
     public EventList<BuildingPlacedEvent> BuildingPlaced { get; } = new();
     public EventList<BuildingCompletedEvent> BuildingCompleted { get; } = new();
     public EventList<BuildingDestroyedEvent> BuildingDestroyed { get; } = new();
+    public EventList<BuildingDemolishedEvent> BuildingDemolished { get; } = new();
+    public EventList<LastResortCalledEvent> LastResortCalled { get; } = new();
+    public EventList<LastResortStruckEvent> LastResortStruck { get; } = new();
     public EventList<BuildingStatusChangedEvent> BuildingStatusChanged { get; } = new();
     public EventList<BuildingMaturedEvent> BuildingMatured { get; } = new();
     public EventList<UpgradeStartedEvent> UpgradeStarted { get; } = new();
@@ -172,6 +195,9 @@ public sealed class MatchEvents
         BuildingPlaced.Clear();
         BuildingCompleted.Clear();
         BuildingDestroyed.Clear();
+        BuildingDemolished.Clear();
+        LastResortCalled.Clear();
+        LastResortStruck.Clear();
         BuildingStatusChanged.Clear();
         BuildingMatured.Clear();
         UpgradeStarted.Clear();

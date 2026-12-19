@@ -31,6 +31,7 @@ public sealed partial class MatchView
         public Vector3 Pos;
         public float Yaw;
         public string Clip = UnitAnim.Idle;
+        public bool Walking;
         public float Busy;        // game seconds an attack or cast clip still runs
         public float Speed;       // smoothed, metres per second
         public float DrainHp;     // the pale part of the health bar chases the real value
@@ -128,7 +129,7 @@ public sealed partial class MatchView
         v.Id = u.Id; v.Player = u.Player; v.Sim = u; v.Kind = kind;
         v.Pos = W(u.X, u.Y);
         v.Yaw = YawOf(u.FacingX, u.FacingY);
-        v.Clip = UnitAnim.Idle; v.Busy = 0f; v.Speed = 0f; v.DrainHp = u.Hp; v.DeathAge = 0f; v.WasCharging = false; v.AttackTick = -1;
+        v.Clip = UnitAnim.Idle; v.Walking = false; v.Busy = 0f; v.Speed = 0f; v.DrainHp = u.Hp; v.DeathAge = 0f; v.WasCharging = false; v.AttackTick = -1;
         v.Handle = Units.Spawn(u.Def.Id, TeamColors.OfPlayer(u.Player), v.Pos, v.Yaw);
         _unitViews[u.Id] = v;
         _defById[u.Id] = u.Def.Id;
@@ -253,6 +254,10 @@ public sealed partial class MatchView
         if (!Quiet) _presenter.Raise("unit_died", v.Pos, e.Type.Id);
     }
 
+    // Fractions of a unit's own speed at which the walk clip starts and stops.
+    private const float WalkStarts = 0.2f;
+    private const float WalkStops = 0.08f;
+
     private void SyncUnits(Match match, float alpha, float gameDt, float realDt)
     {
         UnitCount[0] = UnitCount[1] = 0;
@@ -272,27 +277,29 @@ public sealed partial class MatchView
             if (v.Busy > 0f) v.Busy -= gameDt;
             var clip = UnitAnim.Idle;
             var speed = 1f;
-            if (u.Action == UnitAction.Moving)
+            var moving = u.Action == UnitAction.Moving;
+            var nominal = u.Def.MoveSpeed * SimTime.TicksPerSecond * 0.001f;
+            if (moving)
             {
                 v.Busy = 0f;
                 float dx = u.X - u.PrevX, dy = u.Y - u.PrevY;
                 var metresPerSecond = Mathf.Sqrt(dx * dx + dy * dy) * SimTime.TicksPerSecond * 0.001f;
                 v.Speed = Mathf.Lerp(v.Speed, metresPerSecond, smoothing);
-                var nominal = u.Def.MoveSpeed * SimTime.TicksPerSecond * 0.001f;
-                var charging = u.IsCharging && k.HasCharge;
                 if (u.IsCharging && !v.WasCharging && !Quiet)
                     _presenter.Raise("ability_started", v.Pos, "charge", attacker: k.Id, source: u.Id.ToString());
-                // A unit that is held up shuffles in place; it should not run on the spot.
-                if (v.Speed > nominal * 0.15f)
-                {
-                    clip = charging ? "charge" : UnitAnim.Walk;
-                    speed = Mathf.Clamp(v.Speed / (charging ? k.ChargeNatural : k.WalkNatural), 0.3f, 2.6f);
-                }
             }
-            else
+            else v.Speed = Mathf.Lerp(v.Speed, 0f, smoothing);
+
+            // Walk or stand, with a gap between the two limits: a unit that is held up in a crowd, or
+            // that the simulation switches between moving and waiting from tick to tick, neither
+            // runs on the spot nor flickers between the two clips.
+            if (v.Walking ? v.Speed < nominal * WalkStops : v.Speed > nominal * WalkStarts) v.Walking = !v.Walking;
+            if (!moving && v.Busy > 0f) clip = v.Clip; // the attack or cast clip plays out
+            else if (v.Walking)
             {
-                v.Speed = Mathf.Lerp(v.Speed, 0f, smoothing);
-                if (v.Busy > 0f) clip = v.Clip; // the attack or cast clip plays out
+                var charging = moving && u.IsCharging && k.HasCharge;
+                clip = charging ? "charge" : UnitAnim.Walk;
+                speed = Mathf.Clamp(v.Speed / (charging ? k.ChargeNatural : k.WalkNatural), 0.3f, 2.6f);
             }
             v.WasCharging = u.IsCharging;
             if (clip != v.Clip || clip == UnitAnim.Walk || clip == "charge")

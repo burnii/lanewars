@@ -117,6 +117,7 @@ public sealed partial class MatchView : Node3D
         ClearProjectiles();
         ClearBuildings();
         ClearCarts();
+        Strikes.Clear();
         Numbers.Clear();
         _defById.Clear();
     }
@@ -215,6 +216,7 @@ public sealed partial class MatchView : Node3D
         SyncBuildings(_match, gameDt);
         SyncProjectiles(_match, alpha);
         MoveCarts(gameDt);
+        UpdatePowers(gameDt);
         Bars.End();
     }
 }

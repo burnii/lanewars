@@ -14,6 +14,9 @@ public static class BuiltinEffects
     public static void RegisterAll(EffectSpawner spawner)
     {
         spawner.Register("hit_spark", HitSpark);
+        // Stand-ins for the two Last Resort strikes until the effect scenes vfx/signal_fire.tscn and vfx/grove_wrath.tscn exist.
+        spawner.Register("signal_fire", () => Strike("signal_fire", new Color(1f, 0.93f, 0.7f), new Color(1f, 0.5f, 0.12f), new Color(0.75f, 0.12f, 0.05f), -1f));
+        spawner.Register("grove_wrath", () => Strike("grove_wrath", new Color(0.9f, 1f, 0.7f), new Color(0.45f, 0.85f, 0.25f), new Color(0.35f, 0.22f, 0.08f), 1f));
     }
 
     private static ShaderMaterial ParticleMaterial(string shaderPath, float energy = 1f, float shape = 0f)
@@ -94,6 +97,63 @@ public static class BuiltinEffects
             VisibilityAabb = new Aabb(new Vector3(-2, -2, -2), new Vector3(4, 4, 4)),
         };
         root.AddChild(flash);
+        return root;
+    }
+
+    /// <summary>
+    /// A strike over a circle of 10 m radius: a ring of sparks at the rim, embers, and columns
+    /// over the whole disc that fall from above (<paramref name="rise"/> below 0) or shoot up
+    /// from the ground (above 0).
+    /// </summary>
+    public static Node3D Strike(string name, Color hot, Color mid, Color cool, float rise)
+    {
+        const float radius = 10f;
+        var root = new Node3D { Name = name };
+        root.SetMeta("lifetime", 1.4f);
+        var box = new Aabb(new Vector3(-16, -2, -16), new Vector3(32, 30, 32));
+
+        GpuParticles3D Emitter(string id, int amount, double life, ParticleProcessMaterial process, float quad, float energy, float shape)
+        {
+            var p = new GpuParticles3D
+            {
+                Name = id, Amount = amount, Lifetime = life, OneShot = true, Explosiveness = 0.9f, Emitting = false, ProcessMaterial = process,
+                DrawPass1 = new QuadMesh { Size = new Vector2(quad, quad), Material = ParticleMaterial("res://shaders/vfx_add.gdshader", energy, shape) },
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityAabb = box,
+            };
+            root.AddChild(p);
+            return p;
+        }
+
+        Emitter("Rim", 120, 0.8, new ParticleProcessMaterial
+        {
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Ring, EmissionRingAxis = Vector3.Up, EmissionRingRadius = radius,
+            EmissionRingInnerRadius = radius - 0.4f, EmissionRingHeight = 0.2f,
+            Direction = Vector3.Up, Spread = 35f, InitialVelocityMin = 5f, InitialVelocityMax = 13f, Gravity = new Vector3(0, -20f, 0),
+            ScaleMin = 0.7f, ScaleMax = 1.5f, ScaleCurve = Curve((0f, 1f), (1f, 0f)),
+            ColorRamp = Ramp((0f, new Color(hot, 1f)), (0.5f, new Color(mid, 1f)), (1f, new Color(cool, 0f))),
+        }, 0.34f, 1.5f, 1f);
+
+        var falling = rise < 0f;
+        var columns = Emitter("Columns", 70, 0.75, new ParticleProcessMaterial
+        {
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Ring, EmissionRingAxis = Vector3.Up, EmissionRingRadius = radius * 0.93f,
+            EmissionRingInnerRadius = 0f, EmissionRingHeight = 0.2f,
+            Direction = falling ? Vector3.Down : Vector3.Up, Spread = 6f, InitialVelocityMin = falling ? 20f : 9f, InitialVelocityMax = falling ? 26f : 16f,
+            Gravity = new Vector3(0, falling ? -6f : -22f, 0),
+            ScaleMin = 0.8f, ScaleMax = 1.6f, ScaleCurve = Curve((0f, 0.6f), (0.5f, 1f), (1f, 0.2f)),
+            ColorRamp = Ramp((0f, new Color(hot, 1f)), (0.45f, new Color(mid, 1f)), (1f, new Color(cool, 0f))),
+        }, 1.5f, 0.9f, 0f);
+        columns.Explosiveness = 0.55f;
+        if (falling) columns.Position = new Vector3(0f, 15f, 0f);
+
+        Emitter("Embers", 90, 1.3, new ParticleProcessMaterial
+        {
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Ring, EmissionRingAxis = Vector3.Up, EmissionRingRadius = radius * 0.9f,
+            EmissionRingInnerRadius = 0f, EmissionRingHeight = 0.3f,
+            Direction = Vector3.Up, Spread = 60f, InitialVelocityMin = 2f, InitialVelocityMax = 8f, Gravity = new Vector3(0, -7f, 0),
+            ScaleMin = 0.5f, ScaleMax = 1.1f, ScaleCurve = Curve((0f, 1f), (1f, 0f)),
+            ColorRamp = Ramp((0f, new Color(mid, 1f)), (1f, new Color(cool, 0f))),
+        }, 0.26f, 1.3f, 1f).Explosiveness = 0.7f;
         return root;
     }
 

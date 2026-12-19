@@ -78,6 +78,9 @@ public sealed partial class Main : Node
         // --races=a,b sets the race of player 0 and 1 (either side can be either race).
         var races = Args.GetString("races", string.Join(",", ClientConfig.DefaultRaces)).Split(',');
         if (Args.Has("data")) Game.MatchRunner.DataDir = Args.GetString("data").Replace('\\', '/');
+        Game.SimPowers.Preview = Args.Has("preview-powers");
+        var shake = ClientConfig.Section("screen_shake");
+        if (shake.ValueKind == System.Text.Json.JsonValueKind.False) Cameras.StrategyCamera.ShakeEnabled = false;
         var layout = BattlefieldLayout.FromData(Game.MatchRunner.DataDir, races[0].Trim(), races.Length > 1 ? races[1].Trim() : races[0].Trim());
         Battlefield = new Battlefield();
         World.AddChild(Battlefield);
@@ -157,6 +160,8 @@ public sealed partial class Main : Node
         SetPlaceholderLabels(_labelsVisible);
     }
 
+    private static readonly Vector2I OffscreenPosition = new(-16000, -16000);
+
     private void SetupWindow()
     {
         var window = GetWindow();
@@ -167,7 +172,17 @@ public sealed partial class Main : Node
             window.Borderless = true;
             window.Size = size;
         }
-        if (Args.GetBool("fullscreen", false)) window.Mode = Window.ModeEnum.Fullscreen;
+        if (Args.Has("offscreen"))
+        {
+            // Checks must not be seen or touched: Godot moves a window that starts outside every
+            // screen back onto one, so it is moved away again here, and the real mouse is let through.
+            window.Position = OffscreenPosition;
+            window.SetFlag(Window.Flags.MousePassthrough, true);
+            // Once more after the window has been shown and sized.
+            foreach (var seconds in new[] { 0.1, 0.5, 2.0 })
+                GetTree().CreateTimer(seconds).Timeout += () => { if (window.Position != OffscreenPosition) window.Position = OffscreenPosition; };
+        }
+        else if (Args.GetBool("fullscreen", false)) window.Mode = Window.ModeEnum.Fullscreen;
         if (Args.Has("vsync"))
         {
             DisplayServer.WindowSetVsyncMode(Args.GetBool("vsync", true) ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);

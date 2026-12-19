@@ -196,9 +196,10 @@ public sealed partial class MatchView
         }
     }
 
-    /// <summary>Slab test; <paramref name="t"/> is the distance along the ray to the entry point.</summary>
-    private static bool RayHitsBox(Vector3 origin, Vector3 dir, Aabb box, out float t)
+    /// <summary>Slab test; <paramref name="t"/> is the distance along the ray to the entry point, <paramref name="through"/> the length of the ray inside the box.</summary>
+    private static bool RayHitsBox(Vector3 origin, Vector3 dir, Aabb box, out float t, out float through)
     {
+        through = 0f;
         var tMin = 0f;
         var tMax = float.MaxValue;
         t = 0f;
@@ -221,37 +222,38 @@ public sealed partial class MatchView
             if (tMin > tMax) return false;
         }
         t = tMin;
+        through = tMax - tMin;
         return true;
     }
 
     private const float PickInset = 0.06f;
     private const float PickHeight = 0.72f;
+    private const float PickThrough = 0.45f; // of the box's smaller side: a shorter way through the box counts as clipping its edge
 
     /// <summary>
     /// The building under a ray from the camera (the mouse picks roofs, not only floors); null if none.
-    /// Each building is a box of its footprint and most of its height. In a dense base a ray crosses
-    /// the box of the building in front on its way to the roof behind it, so of all boxes the ray
-    /// crosses, the one whose middle it passes closest to (relative to the box's size) is taken:
-    /// a click on the middle of what you see selects it.
+    /// Each building is a box of its footprint and most of its height, which is fatter than the
+    /// model near the roof. So a box the ray only clips at an edge (a short way through compared
+    /// with the box's size) does not hide what is behind it: the nearest box the ray really goes
+    /// through is taken, and only if there is none, the nearest one it clips.
     /// </summary>
     public BuildingSlot? PickBuilding(Vector3 origin, Vector3 direction)
     {
-        BuildingSlot? best = null;
-        var bestScore = float.MaxValue;
+        BuildingSlot? solid = null, clipped = null;
+        float solidT = float.MaxValue, clippedT = float.MaxValue;
         direction = direction.Normalized();
         foreach (var slot in _buildings.Values)
         {
             var inset = slot.Rect.Size * PickInset;
             var box = new Aabb(new Vector3(slot.Rect.Position.X + inset.X, 0f, slot.Rect.Position.Y + inset.Y),
                 new Vector3(slot.Rect.Size.X - 2f * inset.X, slot.Height * PickHeight, slot.Rect.Size.Y - 2f * inset.Y));
-            if (!RayHitsBox(origin, direction, box, out _)) continue;
-            var toCentre = box.GetCenter() - origin;
-            var off = (toCentre - direction * toCentre.Dot(direction)).Length();
-            var score = off / Mathf.Max(box.GetLongestAxisSize() * 0.5f, 0.1f);
-            if (score >= bestScore) continue;
-            bestScore = score;
-            best = slot;
+            if (!RayHitsBox(origin, direction, box, out var t, out var through)) continue;
+            if (through >= Mathf.Min(box.Size.X, box.Size.Z) * PickThrough)
+            {
+                if (t < solidT) { solidT = t; solid = slot; }
+            }
+            else if (t < clippedT) { clippedT = t; clipped = slot; }
         }
-        return best;
+        return solid ?? clipped;
     }
 }

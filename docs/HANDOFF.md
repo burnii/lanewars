@@ -1,4 +1,15 @@
-# Handoff – state on 2026-12-19
+# Handoff – state on 2026-12-20
+
+## Update 2026-12-20 (second push)
+
+Both running agents were stopped by the usage limit mid-task again. Committed as it stood:
+- **Design:** `GAME_DESIGN.md` §9 now also has demolish (§9.4), "units never block their own side" (§9.5), Last Resort (§9.6), the wider map (28 × 20 zone, §9.1) and per-building upgrade tracks (§9.3).
+- **Simulation:** working on, in this order: stuck-units fix → wider map → demolish → Last Resort (`Match.Powers.cs` exists) → per-building upgrades → fortifications → specialisations → balance → AI. Its last note was "now add funnel tests (base wider than the lane) and run". The orchestrator fixed one compile error it left (`Match.Powers.cs`, `Armor` → `ArmorType`).
+- **Tests:** 288 of 289 pass. Failing: `AiTests.A_higher_difficulty_wins_most_rounds_against_a_lower_one(medium, easy)` – Medium won 6 of 12 against Easy on the changed map. Expected until the AI is re-tuned for the new layout (last in the order); do not weaken the test.
+- **Client:** working on demolish / Last Resort UI and the wider map; last note "now the adapter, the presentation and the camera shake". Not re-verified at this commit.
+
+---
+
 
 Written when the work moved to another PC. The agents that built this were stopped by a usage limit in the middle of their tasks, and their conversation context does not travel with the repo. This file says where each workstream stopped and what comes next. Delete or rewrite it once it is out of date.
 

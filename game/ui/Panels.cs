@@ -266,6 +266,8 @@ public sealed partial class PauseMenu : Modal
     public event Action? Quit;
     public event Action? ToggleNumbers;
     public event Action? ToggleMusic;
+    public event Action? ToggleShake;
+    private Button _shake = null!;
 
     public override void _Ready()
     {
@@ -275,6 +277,7 @@ public sealed partial class PauseMenu : Modal
         Add("Resume", Loc.T("pause.resume"), () => Resume?.Invoke());
         _numbers = Add("Numbers", "", () => ToggleNumbers?.Invoke());
         _music = Add("Music", "", () => ToggleMusic?.Invoke());
+        _shake = Add("Shake", "", () => ToggleShake?.Invoke());
         Add("Restart", Loc.T("pause.restart"), () => Restart?.Invoke());
         Add("Back", Loc.T("pause.back"), () => Back?.Invoke());
         Add("Quit", Loc.T("pause.quit"), () => Quit?.Invoke());
@@ -282,6 +285,7 @@ public sealed partial class PauseMenu : Modal
 
     public void SetOptions(bool numbers, bool music)
     {
+        _shake.Text = Loc.T(Cameras.StrategyCamera.ShakeEnabled ? "pause.shake.on" : "pause.shake.off");
         _numbers.Text = Loc.T(numbers ? "pause.numbers.on" : "pause.numbers.off");
         _music.Text = Loc.T(music ? "pause.music.on" : "pause.music.off");
     }

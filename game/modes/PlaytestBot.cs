@@ -209,8 +209,21 @@ public sealed partial class PlaytestBot : Node
         return -1;
     }
 
+    /// <summary>The build button of a building; opens its tab with a click first when the menu has tabs.</summary>
+    private async Task<Control> BuildButton(BuildingDef def)
+    {
+        var menu = _game.Hud.BuildMenu;
+        if (!menu.IsShown(def) && menu.TabOf(def) is { } tab)
+        {
+            await Click(tab);
+            Check(menu.IsShown(def), $"a click on the {menu.Category} tab shows the {def.Name} button");
+        }
+        return menu.ButtonOf(def)!;
+    }
+
     private async Task TapHotkey(BuildingDef def)
     {
+        await BuildButton(def);
         var key = OS.FindKeycodeFromString(Placement.HotkeyLabel(IndexOf(def)));
         await Tap(key);
     }
@@ -225,6 +238,7 @@ public sealed partial class PlaytestBot : Node
         await Screenshot.Frames(this, 20);
         var size = GetWindow().Size;
         GD.Print($"[bot] window {size.X}x{size.Y}, canvas {Root.GetVisibleRect().Size.X:0}x{Root.GetVisibleRect().Size.Y:0}");
+        GD.Print($"[bot] window position {GetWindow().Position} on a desktop of {DisplayServer.GetScreenCount()} screens; the mouse is at {DisplayServer.MouseGetPosition()}");
 
         // ---- start screen
         Step("start screen");
@@ -260,7 +274,7 @@ public sealed partial class PlaytestBot : Node
         // ---- mouse: button, ghost, click
         Step("build with the mouse");
         var first = Affordable(menu[0]) ? menu[0] : cheapest;
-        var button = _game.Hud.BuildMenu.ButtonOf(first)!;
+        var button = await BuildButton(first);
         await Move(button.GetGlobalRect().GetCenter());
         await Screenshot.Seconds(this, 0.4);
         Check(_game.Hud.Card.ShownFor == first, "resting the mouse on a build button shows its card");
@@ -310,7 +324,7 @@ public sealed partial class PlaytestBot : Node
 
         if (!Affordable(dearest))
         {
-            await Click(_game.Hud.BuildMenu.ButtonOf(dearest)!);
+            await Click(await BuildButton(dearest));
             Check(Placement.Placing == null && _game.Hud.Message.Current == _game.Hud.LastRefusal && _game.Hud.LastRefusal.Length > 0,
                 $"the {dearest.Name} cannot be paid: nothing in hand, message \"{_game.Hud.LastRefusal}\"");
         }
@@ -332,6 +346,71 @@ public sealed partial class PlaytestBot : Node
         if (args.Has("out")) await Screenshot.Save(this, args.GetString("out").TrimEnd('/', '\\') + "/bot_03_selected.png");
         await Tap(Key.Escape);
         Check(Placement.SelectedId == 0 && !_game.PauseMenu.Visible, "Escape clears the selection");
+
+        // ---- demolish and Last Resort (once the simulation has them, or with --preview-powers)
+        if (SimPowers.Usable)
+        {
+            Step("demolish");
+            at = await LookAt(MatchView.W(mine.X, mine.Y), RoofHeight(mine));
+            await Click(at);
+            Check(Placement.SelectedId == mine.Id && _game.Hud.Info.DemolishButton.IsVisibleInTree(), "a selected building of mine offers demolish");
+            await Click(_game.Hud.Info.DemolishButton);
+            Check(_game.Hud.Info.DemolishArmed && Match.Buildings.TryGet(mine.Id, out _), "the first click on demolish only asks again");
+            await Screenshot.Seconds(this, 2.8);
+            Check(!_game.Hud.Info.DemolishArmed, "the question goes away by itself after a moment");
+            await Tap(Key.Delete);
+            await Tap(Key.Delete);
+            Check(SimPowers.Wired ? !Match.Buildings.TryGet(mine.Id, out _) || await Until(() => !Match.Buildings.TryGet(mine.Id, out _), 2) : SimPowers.LastDemolished == mine.Id,
+                "the demolish key pressed twice takes the building down");
+            if (Placement.SelectedId != 0) await Tap(Key.Escape);
+            var keep = Match.Players[Me].Castle!;
+            await Click(await LookAt(MatchView.W(keep.X, keep.Y), RoofHeight(keep)));
+            Check(Placement.SelectedId == keep.Id && !_game.Hud.Info.DemolishButton.IsVisibleInTree(), "the castle has no demolish button");
+            await Tap(Key.Escape);
+
+            Step("last resort");
+            var chargesBefore = SimPowers.Charges(Match, Me);
+            await Click(_game.Hud.Power.Button);
+            Check(Placement.Targeting, "a click on the Last Resort button starts aiming");
+            var zone = SimPowers.ZoneRect(Match, Me);
+            var inside = new Vector3(zone.GetCenter().X + zone.Size.X * 0.2f, 0f, zone.GetCenter().Y);
+            await Move(await LookAt(inside));
+            Check(Placement.TargetValid && Placement.TargetPoint.DistanceTo(inside) < 1.5f, "the circle follows the mouse inside my yard and is allowed there");
+            if (args.Has("out")) await Screenshot.Save(this, args.GetString("out").TrimEnd('/', '\\') + "/bot_06_last_resort_aim.png");
+            await Click(await LookAt(inside), MouseButton.Right);
+            Check(!Placement.Targeting && SimPowers.Charges(Match, Me) == chargesBefore, "a right click cancels without using a charge");
+            await Tap(OS.FindKeycodeFromString(Placement.PowerKeyLabel));
+            Check(Placement.Targeting, "the Last Resort key starts aiming");
+            await Tap(Key.Escape);
+            Check(!Placement.Targeting && !_game.PauseMenu.Visible, "Escape cancels aiming (and does not open the menu)");
+            await Tap(OS.FindKeycodeFromString(Placement.PowerKeyLabel));
+            at = await LookAt(inside);
+            await Move(at);
+            await Click(at);
+            Check(!Placement.Targeting && SimPowers.Charges(Match, Me) == chargesBefore - 1 && _game.View!.Strikes.Count > 0,
+                $"a left click calls the strike: a charge is used ({SimPowers.Charges(Match, Me)} left) and the warning ring is on the ground");
+            await Screenshot.Seconds(this, 0.5);
+            if (args.Has("out")) await Screenshot.Save(this, args.GetString("out").TrimEnd('/', '\\') + "/bot_07_last_resort_warning.png");
+            await Until(() => _game.View!.Strikes.Count == 0, 4);
+            await Screenshot.Seconds(this, 0.25);
+            if (args.Has("out")) await Screenshot.Save(this, args.GetString("out").TrimEnd('/', '\\') + "/bot_08_last_resort_strike.png");
+            await Click(_game.Hud.Power.Button);
+            Check(!Placement.Targeting && _game.Hud.LastRefusal.Length > 0, $"during the cooldown the button refuses (\"{_game.Hud.LastRefusal}\")");
+        }
+        else
+        {
+            await Click(_game.Hud.Power.Button);
+            Check(!Placement.Targeting && _game.Hud.LastRefusal.Length > 0, $"Last Resort is not wired yet: the button refuses (\"{_game.Hud.LastRefusal}\")");
+        }
+
+        // ---- minimap
+        Step("minimap");
+        var enemyCastle = Match.Players[1 - Me].Castle!;
+        var map = _game.Hud.Map;
+        await Click(map.GlobalPosition + map.PointOf(MatchView.W(enemyCastle.X, enemyCastle.Y)));
+        Check(await Until(() => _main.Rig.Focus.DistanceTo(MatchView.W(enemyCastle.X, enemyCastle.Y)) < 6f, 3), "a click on the minimap moves the camera to that place (the enemy castle)");
+        await Tap(Key.Home);
+        Check(await Until(() => _main.Rig.Focus.DistanceTo(MatchView.W(Match.Players[Me].Castle!.X, Match.Players[Me].Castle!.Y)) < 20f, 3), "Home brings the camera back to my base");
 
         // ---- pause menu, pause key, speed
         Step("pause and speed");
@@ -459,7 +538,7 @@ public sealed partial class PlaytestBot : Node
                 foreach (var b in match.Buildings)
                     if (b.Player == Me && b.Def == next.Link.Requires) near = MatchView.W(b.X, b.Y);
             if (!FreeCell(match, next, near, out var spot)) continue;
-            await Click(_game.Hud.BuildMenu.ButtonOf(next)!);
+            await Click(await BuildButton(next));
             if (Placement.Placing != next)
             {
                 if (failedOrders++ < 6)

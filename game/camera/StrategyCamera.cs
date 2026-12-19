@@ -22,7 +22,7 @@ public sealed partial class StrategyCamera : Node3D
     // --- Tuning (metres, degrees, seconds).
     public float Fov = 34f;
     public float MinDistance = 16f;
-    public float MaxDistanceLimit = 150f;
+    public float MaxDistanceLimit = 260f;    // the farthest zoom is where the whole field fits; this only guards against absurd data
     public float DefaultDistance = 62f;
     public float PitchNear = 44f;       // looking more across the field when close
     public float PitchFar = 58f;        // steeper when far, so the lane stays readable
@@ -303,6 +303,18 @@ public sealed partial class StrategyCamera : Node3D
         return focus;
     }
 
+    /// <summary>Screen shake on or off (pause menu; config/client.json "screen_shake").</summary>
+    public static bool ShakeEnabled = true;
+    private float _shake, _shakeLeft, _shakeLength;
+
+    /// <summary>Shakes the picture: <paramref name="metres"/> at the default zoom, fading out over the time given.</summary>
+    public void Shake(float metres, float seconds)
+    {
+        if (!ShakeEnabled || seconds <= 0f) return;
+        _shake = metres;
+        _shakeLeft = _shakeLength = seconds;
+    }
+
     private void ApplyTransform()
     {
         var pitchDeg = float.IsNaN(_pitchOverride) ? AutoPitch(_dist) : _pitchOverride;
@@ -310,7 +322,17 @@ public sealed partial class StrategyCamera : Node3D
         var yaw = Mathf.DegToRad(_yaw);
         var offset = new Vector3(Mathf.Sin(yaw) * Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch)) * _dist;
         var pos = _focus + offset;
-        Camera.GlobalTransform = new Transform3D(Basis.Identity, pos).LookingAt(_focus, Vector3.Up);
+        var aim = _focus;
+        if (_shakeLeft > 0f)
+        {
+            _shakeLeft -= (float)GetProcessDeltaTime();
+            var strength = _shake * Mathf.Max(_shakeLeft, 0f) / _shakeLength * _dist / DefaultDistance;
+            var t = Time.GetTicksMsec() * 0.001f;
+            var jolt = new Vector3(Mathf.Sin(t * 71f), Mathf.Sin(t * 53f + 1.3f) * 0.6f, Mathf.Sin(t * 61f + 2.1f) * 0.5f) * strength;
+            pos += jolt;
+            aim += jolt;
+        }
+        Camera.GlobalTransform = new Transform3D(Basis.Identity, pos).LookingAt(aim, Vector3.Up);
         _listener.GlobalTransform = new Transform3D(new Basis(Vector3.Up, yaw), _focus + Vector3.Up * (_dist * ListenerHeightPerDistance));
 
         // Tight near/far planes: better depth precision and a tighter shadow fit.

@@ -35,6 +35,21 @@ public sealed partial class InfoPanel : PanelContainer
     private string _shownDef = "";
     private IconKind _specialIcon = IconKind.Stone;
 
+    private Button _demolish = null!;
+    private int _armedId;
+    private ulong _armedUntil;
+    private const ulong ArmedMs = 2500;
+
+    /// <summary>The demolish button was pressed twice (or the key): take this building down.</summary>
+    public event Action<int>? DemolishConfirmed;
+    /// <summary>Demolishing is not possible; the text key of the reason.</summary>
+    public event Action<string>? DemolishRefused;
+    /// <summary>True between the first press and the confirming one.</summary>
+    public bool DemolishArmed => _armedId != 0 && _armedId == _shownId && Time.GetTicksMsec() < _armedUntil;
+    public Control DemolishButton => _demolish;
+    /// <summary>Label of the demolish key, set by the HUD.</summary>
+    public string DemolishKey = "Delete";
+
     public event Action<UpgradeDef>? UpgradeChosen;
     public event Action<UpgradeDef?>? UpgradeHovered;
 
@@ -77,6 +92,33 @@ public sealed partial class InfoPanel : PanelContainer
         _upgrades = new VBoxContainer();
         _upgrades.AddThemeConstantOverride("separation", 5);
         column.AddChild(_upgrades);
+
+        _demolish = new Button { Name = "Demolish", CustomMinimumSize = new Vector2(320, 36), FocusMode = FocusModeEnum.None };
+        _demolish.AddThemeFontSizeOverride("font_size", 17);
+        _demolish.Pressed += PressDemolish;
+        column.AddChild(_demolish);
+    }
+
+    /// <summary>
+    /// The demolish button or its key. The first press arms it and shows the question, a second
+    /// one within a moment does it; this is the guard against a slip of the finger.
+    /// </summary>
+    public void PressDemolish()
+    {
+        if (!Visible || _shownId == 0 || !_demolish.Visible) return;
+        if (!Game.SimPowers.Usable)
+        {
+            DemolishRefused?.Invoke("power.unavailable");
+            return;
+        }
+        if (DemolishArmed)
+        {
+            _armedId = 0;
+            DemolishConfirmed?.Invoke(_shownId);
+            return;
+        }
+        _armedId = _shownId;
+        _armedUntil = Time.GetTicksMsec() + ArmedMs;
     }
 
     public Control? ButtonOf(UpgradeDef def)
@@ -151,6 +193,16 @@ public sealed partial class InfoPanel : PanelContainer
                 lines.Add((Loc.T("info.upgrading", b.ActiveUpgrade.Name, b.ActiveUpgrade.Ticks > 0 ? b.UpgradeProgressTicks * 100 / b.ActiveUpgrade.Ticks : 100), LineKind.Head));
         }
         ShowLines(lines);
+
+        _demolish.Visible = own && Game.SimPowers.DemolishOffered(b);
+        if (_demolish.Visible)
+        {
+            _demolish.Text = DemolishArmed
+                ? Loc.T("info.demolish.confirm", DemolishKey)
+                : Loc.T("info.demolish", DemolishKey, Game.SimPowers.DemolishRefund(match, b));
+            _demolish.Modulate = !Game.SimPowers.Usable ? new Color(0.74f, 0.74f, 0.8f, 1f) : DemolishArmed ? new Color(1f, 0.75f, 0.7f) : Colors.White;
+            _demolish.TooltipText = Game.SimPowers.Usable ? Loc.T("info.demolish.tip") : Loc.T("power.unavailable");
+        }
 
         _upgradesHead.Visible = _upgrades.Visible = _entries.Count > 0;
         foreach (var e in _entries)

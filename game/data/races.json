@@ -7,6 +7,10 @@
       "specialResource": {
         "id": "stone",
         "name": "Stone"
+      },
+      "lastResort": {
+        "id": "signal_fire",
+        "name": "Signal Fire"
       }
     },
     {
@@ -17,6 +21,10 @@
         "id": "sap",
         "name": "Sap",
         "cap": 6
+      },
+      "lastResort": {
+        "id": "grove_wrath",
+        "name": "Wrath of the Grove"
       },
       "growth": {
         "matureAfterMs": 180000,

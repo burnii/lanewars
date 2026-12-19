@@ -79,7 +79,7 @@ public sealed partial class Match
             var pc = playerConfigs[p] ?? throw new ArgumentException($"Player{p} is not configured.", nameof(config));
             var race = data.FindRace(pc.RaceId) ?? throw new ArgumentException($"Player{p}: unknown race '{pc.RaceId}'.", nameof(config));
             _players[p] = new PlayerState(p, race, data);
-            _zones[p] = new Zone(p, map.ZoneCols, map.ZoneRows);
+            _zones[p] = new Zone(p, map.ZoneCols, map.ZoneRows, map.LaneRowFirst, map.LaneRowLast);
             if (pc.Controller != null)
             {
                 _controllers[p] = pc.Controller;
@@ -126,6 +126,7 @@ public sealed partial class Match
         ApplyDueCommands();
         PayGold();
         RefreshDirty();
+        UpdateLastResorts();
         UpdateBuildings();
         _grid.Build(Units);
         UpdateUnits();
@@ -193,6 +194,14 @@ public sealed partial class Match
             c.Add(p.Special);
             c.Add(p.SpecialCap);
             c.Add(p.RoundsWon);
+            c.Add(p.LastResortCharges);
+            c.Add(p.LastResortCooldownTicks);
+            if (p.PendingLastResort is { } strike)
+            {
+                c.Add(strike.X);
+                c.Add(strike.Y);
+                c.Add(strike.ImpactTick);
+            }
             foreach (int level in p.UpgradeLevels) c.Add(level);
         }
         foreach (var b in Buildings)
@@ -204,6 +213,7 @@ public sealed partial class Match
             c.Add(b.Cell.Y);
             c.Add(b.Hp);
             c.Add(b.MaxHp);
+            c.Add(b.GoldSpent);
             c.Add(b.IsComplete);
             c.Add(b.BuildProgressTicks);
             c.Add(b.IsLinked);

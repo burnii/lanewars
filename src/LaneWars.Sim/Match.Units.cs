@@ -272,15 +272,18 @@ public sealed partial class Match
         dy = 0;
         if (!TryGetZoneCell(u.X, u.Y, out var zone, out int cx, out int cy))
         {
-            // Open lane: straight ahead, drifting toward the middle band so the armies meet.
+            // Open lane: straight ahead. Outside the lane band a unit walks steeply back into it; inside the band it
+            // still drifts gently toward the middle, so the armies meet instead of passing along opposite edges.
             int half = map.LaneHalfWidthMm;
             if (half > 0)
             {
                 int off = u.Y - map.WidthMm / 2;
-                if (off > half || off < -half)
+                int distance = off < 0 ? -off : off;
+                int drift = distance > half ? map.LaneDriftPct : distance > map.LaneMeetHalfWidthMm ? map.LaneMeetDriftPct : 0;
+                if (drift > 0)
                 {
-                    dx = forward * 3;
-                    dy = off > 0 ? -1 : 1;
+                    dx = forward * 100;
+                    dy = off > 0 ? -drift : drift;
                 }
             }
             return;
@@ -371,8 +374,9 @@ public sealed partial class Match
             u.FacingY = dirY;
         }
 
-        // Separation: get pushed away from every unit this one overlaps.
-        long pushX = 0, pushY = 0;
+        // Separation: overlapping units push each other apart. Enemies push in every direction, so a front
+        // line holds. Allies only ever push sideways (GAME_DESIGN §9.5): they never hold a unit back.
+        long enemyX = 0, enemyY = 0, allyX = 0, allyY = 0;
         int cx = _grid.CellX(u.X), cy = _grid.CellY(u.Y);
         int cx0 = cx > 0 ? cx - 1 : 0, cx1 = cx < _grid.Cols - 1 ? cx + 1 : cx;
         int cy0 = cy > 0 ? cy - 1 : 0, cy1 = cy < _grid.Rows - 1 ? cy + 1 : cy;
@@ -395,26 +399,36 @@ public sealed partial class Match
                 if (dSq >= (long)minDist * minDist) continue;
                 if (dSq == 0)
                 {
-                    // Exactly on top of each other: split by id so the pair always separates the same way.
+                    // Exactly on top of each other: split by id so the pair always separates the same way, and
+                    // so that every unit of a whole stack gets a different push whichever way it walks.
                     ox = u.Id > o.Id ? 1 : -1;
-                    oy = (u.Id & 1) == 0 ? 1 : -1;
+                    oy = ((u.Id ^ o.Id) & 1) == 0 ? ox : -ox;
                     dSq = 2;
                 }
                 int d = IntMath.Sqrt(dSq);
                 if (d == 0) d = 1;
                 int overlap = minDist - d;
-                pushX += (long)ox * overlap / d;
-                pushY += (long)oy * overlap / d;
+                if (o.Player == u.Player)
+                {
+                    allyX += (long)ox * overlap / d;
+                    allyY += (long)oy * overlap / d;
+                }
+                else
+                {
+                    enemyX += (long)ox * overlap / d;
+                    enemyY += (long)oy * overlap / d;
+                }
             }
         }
 
-        if (pushX != 0 || pushY != 0)
+        long pushX = 0, pushY = 0;
+        if (enemyX != 0 || enemyY != 0)
         {
-            pushX = pushX * map.SeparationPct / 100;
-            pushY = pushY * map.SeparationPct / 100;
+            pushX = enemyX * map.SeparationPct / 100;
+            pushY = enemyY * map.SeparationPct / 100;
             if (len > 0)
             {
-                // Pushed straight back means somebody stands in the way: step sideways to walk around them.
+                // Pushed straight back means an enemy stands in the way: step sideways to walk around them.
                 long back = -(pushX * dirX + pushY * dirY) / len;
                 if (back > 0)
                 {
@@ -423,6 +437,35 @@ public sealed partial class Match
                     pushY += dirX * back / len * side;
                 }
             }
+        }
+        if (allyX != 0 || allyY != 0)
+        {
+            long ax = allyX * map.AllySeparationPct / 100;
+            long ay = allyY * map.AllySeparationPct / 100;
+            if (len > 0)
+            {
+                // Split the push into the part along the way and the part across it. The part along the way is
+                // dropped; if it pointed backward (an ally right in front) it becomes a step to the side instead,
+                // so the unit walks past. The sideways part is capped, so most of every stride goes forward.
+                long along = (ax * dirX + ay * dirY) / len;
+                long across = (ay * dirX - ax * dirY) / len;
+                if (along < 0)
+                {
+                    bool left = across > 0 || (across == 0 && (u.Id & 1) == 0);
+                    across += left ? -along : along;
+                }
+                long maxAcross = (long)speed * map.AllySidestepPct / 100;
+                if (across > maxAcross) across = maxAcross;
+                else if (across < -maxAcross) across = -maxAcross;
+                ax = -across * dirY / len;
+                ay = across * dirX / len;
+            }
+            pushX += ax;
+            pushY += ay;
+        }
+
+        if (pushX != 0 || pushY != 0)
+        {
             long tx = vx + pushX;
             long ty = vy + pushY;
             long tSq = tx * tx + ty * ty;

@@ -69,7 +69,8 @@ public class MovementTests
         var (x, y) = match.LaneCentre();
         var units = new List<Unit>();
         for (int i = 0; i < 40; i++) units.Add(match.Spawn(0, "militia", x - 30000, y)); // all on one spot
-        match.Run(8 * Tps);
+        // Allies only push each other sideways (GAME_DESIGN §9.5), so a stack fans out into a line across the lane.
+        match.Run(15 * Tps);
 
         int radius = units[0].Def.RadiusMm;
         long tooClose = 0;

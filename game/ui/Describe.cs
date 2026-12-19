@@ -22,7 +22,7 @@ public static class Describe
     {
         var lines = new List<(string, LineKind)>
         {
-            (Loc.T("build.tier", def.Tier) + "  ·  " + Loc.Named("category", def.Category.ToString()) + "  ·  " + Loc.T("build.hp", def.Hp), LineKind.Dim),
+            (Loc.T("build.tier", def.Tier) + "  ·  " + Loc.Named("category", def.Category.ToString().ToLowerInvariant()) + "  ·  " + Loc.T("build.hp", def.Hp), LineKind.Dim),
             (Loc.T("build.time", Loc.Time(Seconds(def.BuildTicks))), LineKind.Dim),
         };
         if (def.GoldCostIncreasePerOwned > 0) lines.Add((Loc.T("build.price.rises", def.GoldCostIncreasePerOwned), LineKind.Dim));

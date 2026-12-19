@@ -37,6 +37,8 @@ public sealed partial class PlacementController : Node
     private static readonly Color Invalid = new("f0584a");
     private static readonly Color RangeColor = new(0.95f, 0.82f, 0.45f, 0.9f);
     private static readonly Color LinkColor = new(0.55f, 0.92f, 0.5f, 0.9f);
+    private static readonly Color AttackRangeColor = new(1f, 0.62f, 0.3f, 0.8f);
+    private static readonly Color PowerColor = new(1f, 0.72f, 0.25f, 0.85f);
     private static readonly Color LinkDim = new(0.55f, 0.92f, 0.5f, 0.45f);
 
     /// <summary>The side that gives orders here.</summary>
@@ -59,6 +61,23 @@ public sealed partial class PlacementController : Node
     public event Action<UpgradeDef>? UpgradeBought;
     /// <summary>Escape with nothing to cancel: the pause menu's cue.</summary>
     public event Action? EscapePressed;
+    /// <summary>The demolish key (Delete) with a building selected.</summary>
+    public event Action? DemolishPressed;
+    /// <summary>The Last Resort key.</summary>
+    public event Action? PowerPressed;
+    /// <summary>Aiming the Last Resort strike started (true) or ended.</summary>
+    public event Action<bool>? TargetingChanged;
+    /// <summary>A power could not be used; the text key of the reason.</summary>
+    public event Action<string>? PowerRefused;
+
+    /// <summary>True while the player aims the Last Resort strike: a circle follows the cursor.</summary>
+    public bool Targeting { get; private set; }
+    /// <summary>Where the strike would land, and whether it may be called there now.</summary>
+    public Vector3 TargetPoint { get; private set; }
+    public bool TargetValid { get; private set; }
+    private Key _demolishKey = Key.Delete, _powerKey = Key.R;
+    public string PowerKeyLabel => OS.GetKeycodeString(_powerKey);
+    public string DemolishKeyLabel => OS.GetKeycodeString(_demolishKey);
     /// <summary>A build hotkey: index into the race's build menu.</summary>
     public event Action<int>? HotkeyPressed;
 
@@ -81,6 +100,12 @@ public sealed partial class PlacementController : Node
                 var key = OS.FindKeycodeFromString(k.GetString() ?? "");
                 if (key != Key.None) _hotkeys.Add(key);
             }
+        var keys2 = ClientConfig.Section("hotkeys");
+        if (keys2.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            if (keys2.TryGetProperty("demolish", out var d) && OS.FindKeycodeFromString(d.GetString() ?? "") is var dk && dk != Key.None) _demolishKey = dk;
+            if (keys2.TryGetProperty("last_resort", out var l) && OS.FindKeycodeFromString(l.GetString() ?? "") is var lk && lk != Key.None) _powerKey = lk;
+        }
         if (_hotkeys.Count == 0)
             _hotkeys.AddRange(new[] { Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key6, Key.Key7, Key.Key8, Key.Key9, Key.Key0 });
     }
@@ -97,6 +122,7 @@ public sealed partial class PlacementController : Node
     /// <summary>Drops ghost and selection (round end, menus).</summary>
     public void Reset()
     {
+        CancelTargeting();
         if (Placing != null) Cancel();
         if (SelectedId != 0) Select(0);
     }
@@ -130,6 +156,7 @@ public sealed partial class PlacementController : Node
             return afford;
         }
         if (SelectedId != 0) Select(0);
+        CancelTargeting();
         Placing = def;
         _field.SetGridVisible(Player, true);
         ShowGhost(def);
@@ -191,6 +218,85 @@ public sealed partial class PlacementController : Node
         return result;
     }
 
+    // ------------------------------------------------------------------ last resort
+
+    /// <summary>Starts aiming the Last Resort strike, or says why it cannot be used.</summary>
+    public bool BeginTargeting()
+    {
+        var match = Match;
+        if (match == null || !Enabled) return false;
+        if (Targeting) { CancelTargeting(); return false; }
+        // Everything but the place: charges, cooldown, availability.
+        var centre = SimPowers.ZoneRect(match, Player).GetCenter();
+        if (!SimPowers.CanTarget(match, Player, new Vector3(centre.X, 0f, centre.Y), out var reason))
+        {
+            PowerRefused?.Invoke(reason);
+            return false;
+        }
+        if (Placing != null) Cancel();
+        if (SelectedId != 0) Select(0);
+        Targeting = true;
+        Aim(match);
+        TargetingChanged?.Invoke(true);
+        return true;
+    }
+
+    public void CancelTargeting()
+    {
+        if (!Targeting) return;
+        Targeting = false;
+        TargetingChanged?.Invoke(false);
+    }
+
+    /// <summary>Calls the strike on the aimed point.</summary>
+    public bool FireTargeting()
+    {
+        var match = Match;
+        if (!Targeting || match == null) return false;
+        Aim(match);
+        if (!SimPowers.UseLastResort(_runner, _view, Player, TargetPoint, out var reason))
+        {
+            PowerRefused?.Invoke(reason);
+            return false;
+        }
+        Sfx("purchase");
+        CancelTargeting();
+        return true;
+    }
+
+    /// <summary>The point under the cursor, held inside the player's own build zone.</summary>
+    private void Aim(Match match)
+    {
+        var point = _hasCursor && _rig.GroundUnder(_cursor, out var ground) ? ground : _rig.Focus;
+        var zone = SimPowers.ZoneRect(match, Player);
+        point = new Vector3(Mathf.Clamp(point.X, zone.Position.X, zone.End.X), 0f, Mathf.Clamp(point.Z, zone.Position.Y, zone.End.Y));
+        TargetPoint = point;
+        TargetValid = SimPowers.CanTarget(match, Player, point, out _);
+    }
+
+    private void DrawTargeting(Match match)
+    {
+        Aim(match);
+        var zone = SimPowers.ZoneRect(match, Player);
+        var middle = zone.GetCenter();
+        _marks.Frame(new Vector3(middle.X, 0f, middle.Y), zone.Size, new Color(PowerColor, 0.5f), 0.2f);
+        var color = TargetValid ? PowerColor : Invalid;
+        _marks.Ring(TargetPoint, SimPowers.RadiusMm(match) * 0.001f, color, 0.35f);
+        _marks.Ring(TargetPoint, 0.6f, color, 0.3f);
+    }
+
+    /// <summary>Warning rings of strikes that are on their way, either side's: the ring fills from the rim as the time runs out.</summary>
+    private void DrawStrikes()
+    {
+        foreach (var strike in _view.Strikes)
+        {
+            var left = 1f - Mathf.Clamp(strike.Age / strike.Warning, 0f, 1f);
+            var pulse = 0.65f + 0.35f * Mathf.Sin(strike.Age * 22f);
+            _marks.Ring(strike.Centre, strike.Radius, new Color(Invalid, 0.9f * pulse), 0.45f);
+            _marks.Ring(strike.Centre, Mathf.Max(strike.Radius * left, 0.3f), new Color(PowerColor, 0.9f), 0.3f, fill: false);
+        }
+    }
+
     public void Select(int buildingId)
     {
         if (buildingId == SelectedId) return;
@@ -233,6 +339,29 @@ public sealed partial class PlacementController : Node
     public override void _UnhandledInput(InputEvent e)
     {
         if (!Enabled || Match == null) return;
+        if (Targeting)
+        {
+            switch (e)
+            {
+                case InputEventMouseMotion aim:
+                    Hover(aim.Position);
+                    break;
+                case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } fire:
+                    Hover(fire.Position);
+                    FireTargeting();
+                    GetViewport().SetInputAsHandled();
+                    break;
+                case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }:
+                    CancelTargeting();
+                    GetViewport().SetInputAsHandled();
+                    break;
+                case InputEventKey { Pressed: true, Echo: false } stop when stop.PhysicalKeycode == Key.Escape || stop.PhysicalKeycode == _powerKey:
+                    CancelTargeting();
+                    GetViewport().SetInputAsHandled();
+                    break;
+            }
+            return;
+        }
         switch (e)
         {
             case InputEventMouseMotion motion:
@@ -262,6 +391,16 @@ public sealed partial class PlacementController : Node
                     if (Placing != null) Cancel();
                     else if (SelectedId != 0) Select(0);
                     else EscapePressed?.Invoke();
+                    GetViewport().SetInputAsHandled();
+                }
+                else if (key.PhysicalKeycode == _demolishKey)
+                {
+                    if (SelectedId != 0) DemolishPressed?.Invoke();
+                    GetViewport().SetInputAsHandled();
+                }
+                else if (key.PhysicalKeycode == _powerKey && !key.CtrlPressed && !key.AltPressed)
+                {
+                    PowerPressed?.Invoke();
                     GetViewport().SetInputAsHandled();
                 }
                 else if (!key.CtrlPressed && !key.AltPressed)
@@ -308,9 +447,11 @@ public sealed partial class PlacementController : Node
     {
         var match = Match;
         _marks.Begin();
+        if (match != null) DrawStrikes();
         if (match != null && Enabled)
         {
-            if (Placing != null) DrawPlacement(match, Placing);
+            if (Targeting) DrawTargeting(match);
+            else if (Placing != null) DrawPlacement(match, Placing);
             else if (SelectedId != 0) DrawSelection(match);
         }
         _marks.End();
@@ -334,6 +475,7 @@ public sealed partial class PlacementController : Node
         _marks.Frame(centre, size, color, 0.14f);
 
         DrawChains(match, LinkDim);
+        DrawAttackRange(centre, def.Attack, 1f);
         if (def.Aura != null)
         {
             _marks.Ring(centre, def.Aura.RadiusMm * 0.001f, RangeColor);
@@ -382,8 +524,20 @@ public sealed partial class PlacementController : Node
         var centre = Centre(b);
         _marks.Frame(centre, new Vector2(b.HalfWidth, b.HalfHeight) * 0.002f + new Vector2(0.3f, 0.3f), new Color(1f, 0.95f, 0.7f, 0.95f), 0.16f);
         if (b.Def.Aura != null) _marks.Ring(centre, b.Def.Aura.RadiusMm * 0.001f, b.IsWorking ? RangeColor : new Color(RangeColor, 0.4f));
+        DrawAttackRange(centre, b.Def.Attack, b.IsComplete ? 1f : 0.5f);
         if (b.Def.Link != null && !b.IsLinked) _marks.Ring(centre, b.Def.Link.RangeMm * 0.001f, new Color(Invalid, 0.6f), 0.08f, fill: false);
         if (b.Player == Player && (b.Def.Link != null || b.Def.Aura != null || IsSupplier(match, b.Def))) DrawChains(match, LinkColor);
+    }
+
+    /// <summary>
+    /// How far a building that shoots reaches (towers, artillery, the castle): an outline ring, and
+    /// a second, red one for the ground too close to be hit when the attack has a minimum range.
+    /// </summary>
+    private void DrawAttackRange(Vector3 centre, AttackDef? attack, float strength)
+    {
+        if (attack == null || attack.RangeMm <= 0) return;
+        _marks.Ring(centre, attack.RangeMm * 0.001f, new Color(AttackRangeColor, AttackRangeColor.A * strength), 0.1f, fill: false);
+        if (attack.MinRangeMm > 0) _marks.Ring(centre, attack.MinRangeMm * 0.001f, new Color(Invalid, 0.55f * strength), 0.08f, fill: false);
     }
 
     private static bool IsSupplier(Match match, BuildingDef def)

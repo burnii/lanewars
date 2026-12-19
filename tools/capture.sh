@@ -21,4 +21,6 @@ window/size/initial_position_type=0
 window/size/initial_position=Vector2i(-8000, -8000)
 CFG
 # --mute: checks never make a sound.
-"$GODOT_BIN" --path "$ROOT/game" -- --mute "$@"
+# --offscreen: Godot puts a window that starts outside every screen back onto one, so the game
+# moves itself away again after start and ignores the real mouse.
+"$GODOT_BIN" --path "$ROOT/game" -- --mute --offscreen "$@"

@@ -83,6 +83,8 @@ public sealed partial class Match
     {
         PlaceBuildingCommand place => CanPlace(place.Player, place.BuildingTypeId, place.Cell),
         UpgradeBuildingCommand upgrade => CanUpgrade(upgrade.Player, upgrade.BuildingId, upgrade.UpgradeId),
+        DemolishBuildingCommand demolish => CanDemolish(demolish.Player, demolish.BuildingId),
+        UseLastResortCommand resort => CanUseLastResort(resort.Player, resort.X, resort.Y),
         _ => CommandResult.UnknownCommand,
     };
 
@@ -90,6 +92,7 @@ public sealed partial class Match
     {
         PlaceBuildingCommand place => Data.FindBuilding(place.BuildingTypeId) == null ? CommandResult.UnknownBuildingType : CommandResult.Ok,
         UpgradeBuildingCommand upgrade => Data.FindUpgrade(upgrade.UpgradeId) == null ? CommandResult.UnknownUpgrade : CommandResult.Ok,
+        DemolishBuildingCommand or UseLastResortCommand => CommandResult.Ok,
         _ => CommandResult.UnknownCommand,
     };
 
@@ -146,6 +149,12 @@ public sealed partial class Match
                 break;
             case UpgradeBuildingCommand upgrade:
                 StartUpgrade(Buildings.Find(upgrade.BuildingId)!, Data.GetUpgrade(upgrade.UpgradeId));
+                break;
+            case DemolishBuildingCommand demolish:
+                Demolish(Buildings.Find(demolish.BuildingId)!);
+                break;
+            case UseLastResortCommand resort:
+                CallLastResort(_players[resort.Player], resort.X, resort.Y);
                 break;
         }
     }

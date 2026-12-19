@@ -139,14 +139,29 @@ public sealed partial class BuildMenu : PanelContainer
         public Button Button = null!;
         public Label Gold = null!;
         public Label Special = null!;
+        public Label Key = null!;
         public Icon SpecialIcon = null!;
         public ColorRect Stripe = null!;
         public bool Affordable = true;
+        public string Category = "";
     }
 
     private readonly List<Entry> _entries = new();
+    private readonly List<string> _categories = new();
+    private readonly Dictionary<string, Button> _tabButtons = new();
+    private HBoxContainer _tabs = null!;
     private HBoxContainer _row = null!;
     private RaceDef? _race;
+    private Func<int, string> _hotkeyLabel = _ => "";
+
+    /// <summary>
+    /// A race with more buildings than fit one row gets one tab per category (config/client.json
+    /// "build_menu"); the number keys then belong to the buttons of the open tab and Tab goes to
+    /// the next one. Switch --menu-tabs=N forces the limit, to try the tabs with a small menu.
+    /// </summary>
+    public bool Tabbed { get; private set; }
+    /// <summary>The category whose buttons are shown (tabbed menu only).</summary>
+    public string Category { get; private set; } = "";
 
     public event Action<BuildingDef>? Chosen;
     /// <summary>The mouse rests on a building's button (null: it left).</summary>
@@ -160,36 +175,49 @@ public sealed partial class BuildMenu : PanelContainer
         SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom);
         GrowHorizontal = GrowDirection.Both;
         GrowVertical = GrowDirection.Begin;
-        OffsetBottom = -14;
+        OffsetBottom = -BottomGap;
+        var column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 6);
+        AddChild(column);
+        _tabs = new HBoxContainer { Visible = false };
+        _tabs.AddThemeConstantOverride("separation", 6);
+        column.AddChild(_tabs);
         _row = new HBoxContainer();
         _row.AddThemeConstantOverride("separation", 8);
-        AddChild(_row);
+        column.AddChild(_row);
+    }
+
+    private static string CategoryId(BuildingDef def) => def.Category.ToString().ToLowerInvariant();
+
+    private static Color CategoryColor(string category)
+    {
+        var colors = App.ClientConfig.Section("build_menu");
+        if (colors.ValueKind == System.Text.Json.JsonValueKind.Object && colors.TryGetProperty("category_colors", out var map)
+            && map.ValueKind == System.Text.Json.JsonValueKind.Object && map.TryGetProperty(category, out var hex) && hex.GetString() is { } text)
+            return new Color(text);
+        return new Color("8a8f99");
     }
 
     public static IconKind IconOfSpecial(RaceDef race) => race.SpecialResourceId == "sap" ? IconKind.Sap : IconKind.Stone;
 
-    private static Color CategoryColor(BuildingCategory category) => category switch
-    {
-        BuildingCategory.Military => new Color("c8584a"),
-        BuildingCategory.Economy => new Color("e0b84e"),
-        BuildingCategory.Support => new Color("7fb86a"),
-        _ => new Color("8a8f99"),
-    };
-
     public void SetRace(RaceDef race, Func<int, string> hotkeyLabel)
     {
         _race = race;
+        _hotkeyLabel = hotkeyLabel;
         SpecialIcon = IconOfSpecial(race);
         foreach (var e in _entries) e.Button.QueueFree();
         _entries.Clear();
+        foreach (var tab in _tabs.GetChildren()) tab.QueueFree();
+        _tabButtons.Clear();
+        _categories.Clear();
         for (var i = 0; i < race.BuildMenu.Count; i++)
         {
             var def = race.BuildMenu[i];
-            var entry = new Entry { Def = def };
+            var entry = new Entry { Def = def, Category = CategoryId(def) };
             var button = new Button { Name = def.Id, CustomMinimumSize = new Vector2(124, 96), ToggleMode = true, FocusMode = FocusModeEnum.None, ClipContents = true };
             entry.Button = button;
 
-            entry.Stripe = new ColorRect { Color = CategoryColor(def.Category), MouseFilter = MouseFilterEnum.Ignore };
+            entry.Stripe = new ColorRect { Color = CategoryColor(entry.Category), MouseFilter = MouseFilterEnum.Ignore };
             entry.Stripe.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
             entry.Stripe.OffsetLeft = 6; entry.Stripe.OffsetRight = -6; entry.Stripe.OffsetTop = 4; entry.Stripe.OffsetBottom = 8;
             button.AddChild(entry.Stripe);
@@ -205,6 +233,7 @@ public sealed partial class BuildMenu : PanelContainer
             key.AddThemeFontSizeOverride("font_size", 15);
             var tier = new Label { Text = new string('I', Mathf.Clamp(def.Tier, 1, 3)), ThemeTypeVariation = "DimLabel" };
             tier.AddThemeFontSizeOverride("font_size", 15);
+            entry.Key = key;
             top.AddChild(key);
             top.AddChild(tier);
             column.AddChild(top);
@@ -237,6 +266,84 @@ public sealed partial class BuildMenu : PanelContainer
             _entries.Add(entry);
         }
         Visible = _entries.Count > 0;
+
+        // Categories in the configured order, then whatever else the data brings, in menu order.
+        var settings = App.ClientConfig.Section("build_menu");
+        if (settings.ValueKind == System.Text.Json.JsonValueKind.Object && settings.TryGetProperty("category_order", out var order)
+            && order.ValueKind == System.Text.Json.JsonValueKind.Array)
+            foreach (var item in order.EnumerateArray())
+                if (item.GetString() is { } id && !_categories.Contains(id) && _entries.Exists(e => e.Category == id)) _categories.Add(id);
+        foreach (var e in _entries)
+            if (!_categories.Contains(e.Category)) _categories.Add(e.Category);
+
+        var limit = 10;
+        if (settings.ValueKind == System.Text.Json.JsonValueKind.Object && settings.TryGetProperty("tabs_above", out var above) && above.TryGetInt32(out var n)) limit = n;
+        limit = App.Main.Instance.Args.GetInt("menu-tabs", limit);
+        Tabbed = _entries.Count > limit && _categories.Count > 1;
+        _tabs.Visible = Tabbed;
+        if (Tabbed)
+        {
+            foreach (var category in _categories)
+            {
+                var tab = new Button
+                {
+                    Name = "tab_" + category, Text = Loc.Named("category", category), ToggleMode = true, FocusMode = FocusModeEnum.None,
+                    CustomMinimumSize = new Vector2(132, 34),
+                };
+                tab.AddThemeFontSizeOverride("font_size", 17);
+                var stripe = new ColorRect { Color = CategoryColor(category), MouseFilter = MouseFilterEnum.Ignore };
+                stripe.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
+                stripe.OffsetLeft = 8; stripe.OffsetRight = -8; stripe.OffsetTop = -5; stripe.OffsetBottom = -2;
+                tab.AddChild(stripe);
+                tab.Pressed += () => ShowCategory(category);
+                _tabs.AddChild(tab);
+                _tabButtons[category] = tab;
+            }
+            var hint = new Label { Text = Loc.T("menu.tab.hint"), ThemeTypeVariation = "DimLabel", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            hint.AddThemeFontSizeOverride("font_size", 15);
+            _tabs.AddChild(hint);
+        }
+        ShowCategory(_categories.Count > 0 ? _categories[0] : "");
+    }
+
+    /// <summary>Opens a category's tab (no effect on a menu without tabs, where everything is shown).</summary>
+    public void ShowCategory(string category)
+    {
+        Category = category;
+        var position = 0;
+        foreach (var e in _entries)
+        {
+            var shown = !Tabbed || e.Category == category;
+            e.Button.Visible = shown;
+            if (shown) e.Key.Text = _hotkeyLabel(position++);
+        }
+        foreach (var (id, tab) in _tabButtons) tab.SetPressedNoSignal(id == category);
+        Reanchor();
+    }
+
+    /// <summary>Keeps the panel centred on the bottom edge when the number of buttons shown changes.</summary>
+    private void Reanchor()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.Minsize);
+        OffsetTop -= BottomGap;
+        OffsetBottom -= BottomGap;
+    }
+
+    private const float BottomGap = 14f;
+
+    /// <summary>The next (or previous) tab, round and round.</summary>
+    public void NextCategory(int step = 1)
+    {
+        if (!Tabbed || _categories.Count == 0) return;
+        var index = (_categories.IndexOf(Category) + step + _categories.Count) % _categories.Count;
+        ShowCategory(_categories[index]);
+    }
+
+    public override void _UnhandledKeyInput(InputEvent e)
+    {
+        if (!Tabbed || !IsVisibleInTree() || e is not InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Godot.Key.Tab } key) return;
+        NextCategory(key.ShiftPressed ? -1 : 1);
+        GetViewport().SetInputAsHandled();
     }
 
     /// <summary>Updates prices, the dimming of what cannot be paid, and which button is "in hand".</summary>
@@ -257,7 +364,23 @@ public sealed partial class BuildMenu : PanelContainer
     }
 
     public int Count => _entries.Count;
-    public BuildingDef? DefAt(int index) => index >= 0 && index < _entries.Count ? _entries[index].Def : null;
+
+    /// <summary>The building on the button at this place among the buttons that are shown (what a number key means).</summary>
+    public BuildingDef? DefAt(int index)
+    {
+        foreach (var e in _entries)
+        {
+            if (Tabbed && e.Category != Category) continue;
+            if (index-- == 0) return e.Def;
+        }
+        return null;
+    }
+
+    /// <summary>Whether a building's button is on the open tab.</summary>
+    public bool IsShown(BuildingDef def) => !Tabbed || CategoryId(def) == Category;
+
+    /// <summary>The tab that holds a building's button; null when the menu has no tabs.</summary>
+    public Control? TabOf(BuildingDef def) => Tabbed && _tabButtons.TryGetValue(CategoryId(def), out var tab) ? tab : null;
 
     /// <summary>The button of a building (for the hover card's position and for the playtest bot's clicks).</summary>
     public Control? ButtonOf(BuildingDef def)

@@ -6,6 +6,8 @@
     "glow_energy: emission energy given to materials named Glow, per model folder. The files carry 1.0.",
     "glow_energy_by_id: exceptions for single models.",
     "default_races: the race of player 0 and player 1 until the match setup says otherwise (switch --races=a,b).",
+    "hotkeys: the key that demolishes the selected building and the key of the Last Resort power. screen_shake: the default of the pause menu's switch.",
+    "build_menu: a race with more than tabs_above buildings gets one tab per category, in category_order (unknown ones follow); category_colors colours the stripe on buttons and tabs.",
     "match.speeds: the game speeds offered by the speed buttons and the , and . keys.",
     "match.quiet_above_speed: faster than this, effects, sounds and numbers are skipped (fast-forward).",
     "build_hotkeys: key names (as Godot writes them) for the 1st, 2nd, ... entry of the build menu.",
@@ -40,6 +42,21 @@
   },
 
   "build_hotkeys": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+
+  "hotkeys": { "demolish": "Delete", "last_resort": "R" },
+  "screen_shake": true,
+
+  "build_menu": {
+    "tabs_above": 10,
+    "category_order": ["economy", "military", "defence", "support", "special"],
+    "category_colors": {
+      "military": "#c8584a",
+      "economy": "#e0b84e",
+      "support": "#7fb86a",
+      "defence": "#6f93c9",
+      "special": "#b07fd0"
+    }
+  },
 
   "numbers": {
     "damage": true,

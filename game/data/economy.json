@@ -4,5 +4,10 @@
   "goldTickMs": 10000,
   "incomeByTier": [2, 4, 6],
   "unitBountyByTier": [3, 6, 10],
-  "buildingBountyPct": 20
+  "buildingBountyPct": 20,
+  "demolish": {
+    "refundPct": 50,
+    "constructionRefundPct": 75,
+    "specialRefundPct": 0
+  }
 }

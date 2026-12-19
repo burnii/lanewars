@@ -426,6 +426,27 @@ Short version of what the simulation does, so that views and effects match it:
 
 Nothing described above was renamed, removed or changed in meaning. Everything in this section is new. A client written against sections 1–12 keeps working; it needs the points below to show the second race.
 
+### Map: bigger build zone, castle in the middle, lane narrower than the bases
+
+`map.json` changed (GAME_DESIGN §9.1). No member was renamed; only the numbers the members return are different. A client that reads sizes from `data.Map` needs no change; anything hard-coded to the old 18 x 12 zone does.
+
+| | Stage 1 | Now |
+|---|---|---|
+| Build zone (`ZoneCols` x `ZoneRows`) | 18 x 12 cells (36 m x 24 m) | **28 x 20 cells (56 m x 40 m)** |
+| Castle (`CastleCell`, 4 x 4) | (0, 4), at the back edge | **(12, 8): the exact middle of the zone**, cells 12-15 x 8-11, centre at local (28 m, 20 m) |
+| Lane between the zones (`LaneLengthMm`) | 68 m | 68 m (unchanged) |
+| Field (`LengthMm` x `WidthMm`) | 140 m x 24 m | **180 m x 40 m** |
+| Lane band (`LaneHalfWidthMm`) | 6 m to either side of the centre line | **8 m to either side: the lane is 16 m wide, the bases are 40 m wide** |
+
+- Buildings can be placed in front of the castle, beside it and behind it. Units that spawn behind it walk around it.
+- **The lane is narrower than the bases.** New: `MapDef.LaneRowFirst` / `LaneRowLast` (rows 6 and 13 with the current data) are the grid rows that open onto the lane. A player's units leave the base only through the front column of these rows, the "mouth", so units from the flanks funnel toward it; in the lane they walk inside the band `WidthMm / 2 +- LaneHalfWidthMm`. The ground of the lane outside the band is not forbidden: a unit that chases a target may step onto it and walks back afterwards. Draw it as rough ground rather than as a wall. Nothing leaves the field (`0..LengthMm`, `0..WidthMm`).
+- If a player builds the mouth shut, the units leave through any free cell of the front column; if the whole front is shut they walk through their own buildings (the fallback from stage 1).
+- The castle shoots 17 m from its centre. That covers the middle of the zone (roughly columns 6-22, rows 2-17) and **not** the ground at the front edge, at the back edge or in the corners. The defensive buildings of §9.2 are for those.
+
+### Units never block their own side (GAME_DESIGN §9.5)
+
+Movement rule change, no API change. Units of one player walk through and past each other; overlapping allies only nudge each other sideways. Enemies still push each other apart in every direction, so a front line holds. For the client this means: bodies of one side may overlap for a moment in a crowd (a narrow gap, the first second after a spawn, many attackers on one target), and a unit whose `Action` is `Moving` really moves (measured: at most 0.9 s on one spot in crowds of 300; before the change up to 53 s). Interpolation and animation rules are unchanged.
+
 ### Choosing the race
 
 `races.json` now has two races: `highmark` and `verdant`. Pass the id in `PlayerConfig.RaceId`; either side can be either race. `data.Races` lists them in file order (Highmark first), `race.BuildMenu` is the build menu, `race.Upgrades` the research list. The AI plays both (`AiDifficultyId` as before).

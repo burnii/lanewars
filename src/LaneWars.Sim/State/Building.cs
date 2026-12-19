@@ -22,6 +22,11 @@ public sealed class Building : IEntity
     public int MaxHp { get; internal set; }
     public bool IsAlive { get; internal set; }
 
+    /// <summary>Gold the owner has put into this building: its price plus every upgrade bought at it. The demolish refund is a share of this.</summary>
+    public int GoldSpent { get; internal set; }
+    /// <summary>Special resource (Stone, Sap) the owner has put into this building.</summary>
+    public int SpecialSpent { get; internal set; }
+
     /// <summary>False while under construction.</summary>
     public bool IsComplete { get; internal set; }
     public int BuildProgressTicks { get; internal set; }

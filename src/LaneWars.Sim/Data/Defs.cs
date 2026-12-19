@@ -50,6 +50,12 @@ public sealed class EconomyDef
     public int BuildingBountyPct { get; }
     /// <summary>Whether a unit killed by a building (the castle's own attack) pays its bounty to that building's owner.</summary>
     public bool BuildingKillsPayBounty { get; }
+    /// <summary>Demolishing a finished building pays back this share of the gold spent on it, times its health share.</summary>
+    public int DemolishRefundPct { get; internal init; }
+    /// <summary>Share paid back for a building that is still under construction (times its health share if it was damaged).</summary>
+    public int DemolishConstructionRefundPct { get; internal init; }
+    /// <summary>Share of the special resource spent on the building that comes back. 0 = none.</summary>
+    public int DemolishSpecialRefundPct { get; internal init; }
     public int MaxTier => _incomeByTier.Length;
 
     internal EconomyDef(int startingGold, int baseIncome, int goldTickInterval, int[] incomeByTier, int[] unitBountyByTier, int buildingBountyPct, bool buildingKillsPayBounty)
@@ -67,6 +73,23 @@ public sealed class EconomyDef
     public int IncomeForTier(int tier) => tier >= 1 && tier <= _incomeByTier.Length ? _incomeByTier[tier - 1] : 0;
 
     public int UnitBountyForTier(int tier) => tier >= 1 && tier <= _unitBountyByTier.Length ? _unitBountyByTier[tier - 1] : 0;
+}
+
+/// <summary>The emergency power every player has (map.json, <c>lastResort</c>).</summary>
+public sealed class LastResortDef
+{
+    /// <summary>Uses per round, or per match if <see cref="ChargesPerMatch"/>. 0 switches the power off.</summary>
+    public int Charges { get; internal init; }
+    /// <summary>False: the charges come back at every round start. True: they have to last for the whole match.</summary>
+    public bool ChargesPerMatch { get; internal init; }
+    /// <summary>Ticks between two uses.</summary>
+    public int CooldownTicks { get; internal init; }
+    /// <summary>Ticks between the call and the strike.</summary>
+    public int WarningTicks { get; internal init; }
+    public int RadiusMm { get; internal init; }
+    /// <summary>Units of this tier and above are not destroyed but lose <see cref="SparedDamagePct"/> of their full health. 0 = everything dies.</summary>
+    public int SpareFromTier { get; internal init; }
+    public int SparedDamagePct { get; internal init; }
 }
 
 /// <summary>Geometry of the battlefield and the match rules (map.json). All lengths in millimetres.</summary>
@@ -87,9 +110,13 @@ public sealed class MapDef
     public int RoundTimeLimitTicks { get; internal init; }
     /// <summary>Health of a building when its construction starts, in percent of full health.</summary>
     public int ConstructionStartHpPct { get; internal init; }
+    /// <summary>Rules of the emergency power.</summary>
+    public LastResortDef LastResort { get; internal init; } = new();
 
     internal int RetargetTicks { get; init; }
     internal int SeparationPct { get; init; }
+    internal int AllySeparationPct { get; init; }
+    internal int AllySidestepPct { get; init; }
     internal int StuckTicks { get; init; }
     internal int PassThroughTicks { get; init; }
     internal int SpawnJitterMm { get; init; }
@@ -101,6 +128,21 @@ public sealed class MapDef
     /// so the two armies meet instead of passing each other along opposite edges. 0 = no drift.
     /// </summary>
     public int LaneHalfWidthMm { get; internal init; }
+    /// <summary>How steeply a unit outside the band walks toward it: sideways speed in percent of forward speed.</summary>
+    internal int LaneDriftPct { get; init; }
+    /// <summary>
+    /// Inside the lane band, units without a target still drift gently toward this narrower band around the
+    /// centre line, so that two armies walking along opposite edges of the lane come within sight of each other.
+    /// </summary>
+    internal int LaneMeetHalfWidthMm { get; init; }
+    internal int LaneMeetDriftPct { get; init; }
+
+    /// <summary>
+    /// First and last grid row that open onto the lane band. A player's units leave the base through the front
+    /// column of these rows; the base is wider than the lane, so they funnel toward it. All rows if there is no band.
+    /// </summary>
+    public int LaneRowFirst => LaneHalfWidthMm <= 0 ? 0 : Math.Max(0, (WidthMm / 2 - LaneHalfWidthMm) / CellSizeMm);
+    public int LaneRowLast => LaneHalfWidthMm <= 0 ? ZoneRows - 1 : Math.Min(ZoneRows - 1, (WidthMm / 2 + LaneHalfWidthMm - 1) / CellSizeMm);
 
     public int ZoneDepthMm => ZoneCols * CellSizeMm;
     /// <summary>Total size along X.</summary>
@@ -174,6 +216,9 @@ public sealed class RaceDef
     public string SpecialResourceName { get; internal init; } = "";
     /// <summary>Storage the player has without any building, on top of what producers add. 0 = none.</summary>
     public int SpecialResourceCap { get; internal init; }
+    /// <summary>Presentation id and display name of the race's Last Resort (<c>signal_fire</c> / Signal Fire).</summary>
+    public string LastResortId { get; internal init; } = "";
+    public string LastResortName { get; internal init; } = "";
     public GrowthDef? Growth { get; internal init; }
     /// <summary>Buildings a player of this race can place, in build-menu order.</summary>
     public IReadOnlyList<BuildingDef> BuildMenu { get; internal set; } = Array.Empty<BuildingDef>();

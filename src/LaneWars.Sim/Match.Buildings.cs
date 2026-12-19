@@ -261,7 +261,9 @@ public sealed partial class Match
         player.Stats.BuildingsPlaced++;
         player.Stats.PlacedByBuilding[def.Index]++;
         player.Stats.GoldSpentByBuilding[def.Index] += gold;
-        CreateBuilding(player, def, cell, complete: def.BuildTicks == 0);
+        var b = CreateBuilding(player, def, cell, complete: def.BuildTicks == 0);
+        b.GoldSpent = gold;
+        b.SpecialSpent = def.SpecialCost;
     }
 
     private Building CreateBuilding(PlayerState player, BuildingDef def, Cell cell, bool complete)
@@ -318,6 +320,8 @@ public sealed partial class Match
             player.Stats.PlacedByBuilding[upgrade.MorphTo.Index]++;
             player.Stats.GoldSpentByBuilding[upgrade.MorphTo.Index] += upgrade.GoldCost;
         }
+        b.GoldSpent += upgrade.GoldCost;
+        b.SpecialSpent += upgrade.SpecialCost;
         b.ActiveUpgrade = upgrade;
         b.UpgradeProgressTicks = 0;
         Events.UpgradeStarted.Add(new UpgradeStartedEvent(b.Id, b.Player, upgrade, b.X, b.Y, upgrade.Ticks));

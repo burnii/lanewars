@@ -23,12 +23,18 @@ internal sealed class Zone
     private readonly sbyte[] _castleDirX;
     private readonly sbyte[] _castleDirY;
     private readonly int[] _queue;
+    private readonly int _exitRowFirst;
+    private readonly int _exitRowLast;
 
-    public Zone(int owner, int cols, int rows)
+    /// <param name="exitRowFirst">First row of the lane mouth: the rows of the front column through which the owner's units leave.</param>
+    /// <param name="exitRowLast">Last row of the lane mouth.</param>
+    public Zone(int owner, int cols, int rows, int exitRowFirst, int exitRowLast)
     {
         Owner = owner;
         Cols = cols;
         Rows = rows;
+        _exitRowFirst = exitRowFirst;
+        _exitRowLast = exitRowLast;
         int n = cols * rows;
         Cells = new Building?[n];
         _exitDist = new int[n];
@@ -100,15 +106,15 @@ internal sealed class Zone
     {
         Dirty = false;
 
-        // Exit field: every free cell of the front column is a goal.
+        // Exit field: the free cells of the front column that open onto the lane are the goals. The base is wider
+        // than the lane, so units from the flanks funnel toward that mouth. If the mouth is built shut, any free
+        // cell of the front column will do.
         Array.Fill(_exitDist, Unreachable);
         int tail = 0;
-        for (int y = 0; y < Rows; y++)
+        for (int y = _exitRowFirst; y <= _exitRowLast; y++) AddExitGoal(y, ref tail);
+        if (tail == 0)
         {
-            int i = y * Cols + Cols - 1;
-            if (Cells[i] != null) continue;
-            _exitDist[i] = 0;
-            _queue[tail++] = i;
+            for (int y = 0; y < Rows; y++) AddExitGoal(y, ref tail);
         }
         Flood(_exitDist, tail);
         Directions(_exitDist, _exitDirX, _exitDirY, goalDx: 1);
@@ -134,6 +140,14 @@ internal sealed class Zone
         }
         Flood(_castleDist, tail);
         Directions(_castleDist, _castleDirX, _castleDirY, goalDx: 0);
+    }
+
+    private void AddExitGoal(int row, ref int tail)
+    {
+        int i = row * Cols + Cols - 1;
+        if (Cells[i] != null) return;
+        _exitDist[i] = 0;
+        _queue[tail++] = i;
     }
 
     private void Flood(int[] dist, int tail)
