@@ -144,7 +144,7 @@ public sealed partial class Match
         var growth = _players[b.Player].Race.Growth;
         if (growth != null && b.Def.Spawns != null)
             rate = b.IsMature ? rate * growth.MatureSpeedPct / 100 : rate * 100 / growth.YoungIntervalPct;
-        rate = rate * b.AuraSpeedPct / 100;
+        rate = rate * b.AuraSpeedPct / 100 * b.UpgradeSpawnSpeedPct / 100;
         b.SpawnRate = rate;
     }
 
@@ -154,92 +154,108 @@ public sealed partial class Match
             b.Id, b.Player, b.Def, b.X, b.Y, b.IsLinked, b.SupplierId, b.IsBoosted, b.IsMature, b.SpawnPauseTicks > 0, b.SpawnSpeedPct));
     }
 
-    /// <summary>Recomputes a player's unit and building stats from the upgrades they own.</summary>
-    private void RecomputeMods(PlayerState player)
+    /// <summary>The stats of a unit type at the given percentages (100 everywhere = the type's base stats).</summary>
+    private static UnitMods MakeMods(UnitDef unit, int hpPct, int damagePct, int takenPct, int speedPct, int rangePct)
     {
-        Array.Fill(player.BuildingHpPct, 100);
-        Array.Fill(player.BuildingDamageTakenPct, 100);
-        Array.Fill(player.BuildingDamagePct, 100);
-        Span<int> hp = stackalloc int[Data.Units.Count];
-        Span<int> damage = stackalloc int[Data.Units.Count];
-        Span<int> taken = stackalloc int[Data.Units.Count];
-        Span<int> speed = stackalloc int[Data.Units.Count];
-        Span<int> range = stackalloc int[Data.Units.Count];
-        hp.Fill(100);
-        damage.Fill(100);
-        taken.Fill(100);
-        speed.Fill(100);
-        range.Fill(100);
-
-        foreach (var upgrade in Data.Upgrades)
+        var mods = new UnitMods
         {
-            int level = player.UpgradeLevels[upgrade.Index];
-            if (level == 0) continue;
-            foreach (var effect in upgrade.Effects)
-            {
-                int value = effect.Value * level;
-                if (effect.Unit != null)
-                {
-                    int i = effect.Unit.Index;
-                    switch (effect.Stat)
-                    {
-                        case UpgradeStat.HpPct: hp[i] += value; break;
-                        case UpgradeStat.DamagePct: damage[i] += value; break;
-                        case UpgradeStat.DamageTakenPct: taken[i] += value; break;
-                        case UpgradeStat.MoveSpeedPct: speed[i] += value; break;
-                        case UpgradeStat.RangePct: range[i] += value; break;
-                    }
-                    continue;
-                }
-                foreach (var building in Data.Buildings)
-                {
-                    if (!effect.AllBuildings && !ReferenceEquals(building, effect.Building)) continue;
-                    switch (effect.Stat)
-                    {
-                        case UpgradeStat.HpPct: player.BuildingHpPct[building.Index] += value; break;
-                        case UpgradeStat.DamagePct: player.BuildingDamagePct[building.Index] += value; break;
-                        case UpgradeStat.DamageTakenPct: player.BuildingDamageTakenPct[building.Index] += value; break;
-                    }
-                }
-            }
-        }
-
-        foreach (var unit in Data.Units)
+            MaxHp = Math.Max(1, IntMath.Pct(unit.Hp, hpPct)),
+            DamagePct = Math.Max(1, damagePct),
+            DamageTakenPct = Math.Max(10, takenPct),
+            MoveSpeed = unit.MoveSpeed <= 0 ? 0 : Math.Max(1, IntMath.Pct(unit.MoveSpeed, speedPct)),
+        };
+        if (unit.Attack != null)
         {
-            int i = unit.Index;
-            var mods = player.UnitMods[i];
-            mods.MaxHp = Math.Max(1, IntMath.Pct(unit.Hp, hp[i]));
-            mods.DamageTakenPct = Math.Max(10, taken[i]);
-            mods.MoveSpeed = Math.Max(1, IntMath.Pct(unit.MoveSpeed, speed[i]));
-            if (unit.Attack != null)
-            {
-                mods.Damage = Math.Max(1, IntMath.Pct(unit.Attack.Damage, damage[i]));
-                mods.RangeMm = IntMath.Pct(unit.Attack.RangeMm, range[i]);
-                mods.RangeVsBuildingsMm = IntMath.Pct(unit.Attack.RangeVsBuildingsMm, range[i]);
-            }
+            mods.Damage = Math.Max(1, IntMath.Pct(unit.Attack.Damage, damagePct));
+            mods.RangeMm = IntMath.Pct(unit.Attack.RangeMm, rangePct);
+            mods.RangeVsBuildingsMm = IntMath.Pct(unit.Attack.RangeVsBuildingsMm, rangePct);
         }
-        for (int i = 0; i < player.BuildingDamageTakenPct.Length; i++)
-            if (player.BuildingDamageTakenPct[i] < 10) player.BuildingDamageTakenPct[i] = 10;
+        return mods;
     }
 
-    /// <summary>Brings units and buildings that already stand in line with freshly bought upgrades.</summary>
-    private void ApplyModsToExisting(PlayerState player)
+    /// <summary>
+    /// Applies a building's own upgrade levels: its health, its attack, its spawn speed and the stats of the units
+    /// it spawns from now on. Units already on the field keep the stats they were spawned with.
+    /// </summary>
+    private void ApplyUpgradeLevels(Building b)
     {
-        foreach (var u in Units)
+        int hp = 100, damage = 100, taken = 100, spawnSpeed = 100;
+        int unitHp = 100, unitDamage = 100, unitTaken = 100, unitSpeed = 100, unitRange = 100;
+        if (b.Levels != null)
         {
-            if (u.Player != player.Index || !u.IsAlive) continue;
-            int newMax = u.Mods.MaxHp;
-            if (newMax == u.MaxHp) continue;
-            if (newMax > u.MaxHp) u.Hp += newMax - u.MaxHp;
-            u.MaxHp = newMax;
-            if (u.Hp > newMax) u.Hp = newMax;
+            foreach (var upgrade in b.Def.Upgrades)
+            {
+                int level = b.Levels[upgrade.Index];
+                if (level == 0) continue;
+                foreach (var effect in upgrade.Effects)
+                {
+                    int value = effect.Value * level;
+                    if (effect.SpawnedUnits)
+                    {
+                        switch (effect.Stat)
+                        {
+                            case UpgradeStat.HpPct: unitHp += value; break;
+                            case UpgradeStat.DamagePct: unitDamage += value; break;
+                            case UpgradeStat.DamageTakenPct: unitTaken += value; break;
+                            case UpgradeStat.MoveSpeedPct: unitSpeed += value; break;
+                            case UpgradeStat.RangePct: unitRange += value; break;
+                        }
+                    }
+                    else if (effect.ThisBuilding)
+                    {
+                        switch (effect.Stat)
+                        {
+                            case UpgradeStat.HpPct: hp += value; break;
+                            case UpgradeStat.DamagePct: damage += value; break;
+                            case UpgradeStat.DamageTakenPct: taken += value; break;
+                            case UpgradeStat.SpawnSpeedPct: spawnSpeed += value; break;
+                        }
+                    }
+                }
+            }
         }
-        foreach (var b in Buildings)
+
+        b.HpPct = Math.Max(1, hp);
+        b.DamagePct = Math.Max(1, damage);
+        b.DamageTakenPct = Math.Max(10, taken);
+        b.UpgradeSpawnSpeedPct = Math.Max(1, spawnSpeed);
+        SetBuildingMaxHp(b, Math.Max(1, IntMath.Pct(b.Def.Hp, b.HpPct)));
+        UpdateSpawnRate(b);
+
+        var spawns = b.Def.Spawns;
+        bool plain = unitHp == 100 && unitDamage == 100 && unitTaken == 100 && unitSpeed == 100 && unitRange == 100;
+        b.SpawnMods = spawns == null || plain ? null : MakeMods(spawns, unitHp, unitDamage, unitTaken, unitSpeed, unitRange);
+    }
+
+    /// <summary>
+    /// What the next level of an upgrade costs at a building, how long it takes, and whether the player could buy
+    /// it right now. For the upgrade buttons of a selected building: one call per entry of
+    /// <c>building.Def.Upgrades</c>.
+    /// </summary>
+    public UpgradeOffer GetUpgradeOffer(int player, int buildingId, UpgradeDef upgrade)
+    {
+        if (upgrade == null) return new UpgradeOffer(null!, 0, 0, 0, 0, 0, CommandResult.UnknownUpgrade);
+        if (!Buildings.TryGet(buildingId, out var b) || !b.IsAlive)
+            return new UpgradeOffer(upgrade, 0, upgrade.MaxLevel, 0, 0, 0, CommandResult.UnknownBuilding);
+        int level = b.GetUpgradeLevel(upgrade);
+        UpgradeCost(b, upgrade, out int gold, out int special, out int ticks);
+        return new UpgradeOffer(upgrade, level, upgrade.MaxLevel, gold, special, ticks, CanUpgrade(player, buildingId, upgrade.Id));
+    }
+
+    /// <summary>Price and duration of the next level of an upgrade at this building; zeros once it is at its top level.</summary>
+    private static void UpgradeCost(Building b, UpgradeDef upgrade, out int gold, out int special, out int ticks)
+    {
+        int level = b.GetUpgradeLevel(upgrade);
+        if (level >= upgrade.Levels.Count)
         {
-            if (b.Player != player.Index || !b.IsAlive) continue;
-            b.DamageTakenPct = player.BuildingDamageTakenPct[b.Def.Index];
-            SetBuildingMaxHp(b, IntMath.Pct(b.Def.Hp, player.BuildingHpPct[b.Def.Index]));
+            gold = special = ticks = 0;
+            return;
         }
+        var next = upgrade.Levels[level];
+        // Percent prices follow the building as it was placed, so a track costs the same before and after a specialisation.
+        gold = next.GoldCost + IntMath.Pct(b.PlacedAs.GoldCost, next.GoldCostPct);
+        special = next.SpecialCost;
+        ticks = next.Ticks;
     }
 
     private static void SetBuildingMaxHp(Building b, int newMax)
@@ -269,7 +285,7 @@ public sealed partial class Match
     private Building CreateBuilding(PlayerState player, BuildingDef def, Cell cell, bool complete)
     {
         var map = Data.Map;
-        int maxHp = IntMath.Pct(def.Hp, player.BuildingHpPct[def.Index]);
+        int maxHp = def.Hp;
         var b = new Building
         {
             Id = NextId(),
@@ -285,7 +301,7 @@ public sealed partial class Match
             Hp = complete ? maxHp : Math.Max(1, IntMath.Pct(maxHp, map.ConstructionStartHpPct)),
             IsAlive = true,
             BuildTicks = def.BuildTicks,
-            DamageTakenPct = player.BuildingDamageTakenPct[def.Index],
+            DamageTakenPct = 100,
             IsLinked = def.Link == null,
             MatureAfterTicks = def.Category == BuildingCategory.Castle ? 0 : player.Race.Growth?.MatureAfterTicks ?? 0,
         };
@@ -311,21 +327,24 @@ public sealed partial class Match
     private void StartUpgrade(Building b, UpgradeDef upgrade)
     {
         var player = _players[b.Player];
-        player.Gold -= upgrade.GoldCost;
-        player.Special -= upgrade.SpecialCost;
-        player.Stats.GoldSpent += upgrade.GoldCost;
+        UpgradeCost(b, upgrade, out int gold, out int special, out int ticks);
+        player.Gold -= gold;
+        player.Special -= special;
+        player.Stats.GoldSpent += gold;
+        player.Stats.GoldSpentOnUpgrades += gold;
         player.Stats.UpgradesBought[upgrade.Index]++;
         if (upgrade.MorphTo != null)
         {
             player.Stats.PlacedByBuilding[upgrade.MorphTo.Index]++;
-            player.Stats.GoldSpentByBuilding[upgrade.MorphTo.Index] += upgrade.GoldCost;
+            player.Stats.GoldSpentByBuilding[upgrade.MorphTo.Index] += gold;
         }
-        b.GoldSpent += upgrade.GoldCost;
-        b.SpecialSpent += upgrade.SpecialCost;
+        b.GoldSpent += gold;
+        b.SpecialSpent += special;
         b.ActiveUpgrade = upgrade;
         b.UpgradeProgressTicks = 0;
-        Events.UpgradeStarted.Add(new UpgradeStartedEvent(b.Id, b.Player, upgrade, b.X, b.Y, upgrade.Ticks));
-        if (upgrade.Ticks == 0) CompleteUpgrade(b);
+        b.UpgradeTicks = ticks;
+        Events.UpgradeStarted.Add(new UpgradeStartedEvent(b.Id, b.Player, upgrade, b.X, b.Y, ticks));
+        if (ticks == 0) CompleteUpgrade(b);
     }
 
     private void CompleteUpgrade(Building b)
@@ -335,14 +354,15 @@ public sealed partial class Match
         var oldType = b.Def;
         b.ActiveUpgrade = null;
         b.UpgradeProgressTicks = 0;
-        int level = 1;
+        b.UpgradeTicks = 0;
+        b.Levels ??= new int[Data.Upgrades.Count];
+        int level = ++b.Levels[upgrade.Index];
+        if (level > player.UpgradeLevels[upgrade.Index]) player.UpgradeLevels[upgrade.Index] = level;
 
         if (upgrade.Kind == UpgradeKind.Morph)
         {
             var to = upgrade.MorphTo!;
             b.Def = to;
-            b.DamageTakenPct = player.BuildingDamageTakenPct[to.Index];
-            SetBuildingMaxHp(b, IntMath.Pct(to.Hp, player.BuildingHpPct[to.Index]));
             b.SpawnProgress = 0;
             b.SpawnTarget = to.Spawns != null ? (long)to.SpawnIntervalTicks * 1000 : 0;
             b.ProductionProgress = 0;
@@ -352,12 +372,8 @@ public sealed partial class Match
                 b.Windup = 0;
             }
         }
-        else
-        {
-            level = ++player.UpgradeLevels[upgrade.Index];
-            RecomputeMods(player);
-            ApplyModsToExisting(player);
-        }
+        // The levels of the tracks stay with the building through a morph; they now apply to the new type.
+        ApplyUpgradeLevels(b);
 
         player.SupportDirty = true;
         Events.UpgradeCompleted.Add(new UpgradeCompletedEvent(b.Id, b.Player, upgrade, b.X, b.Y, level, oldType, b.Def));
@@ -390,7 +406,7 @@ public sealed partial class Match
                 Events.BuildingMatured.Add(new BuildingMaturedEvent(b.Id, b.Player, b.Def, b.X, b.Y));
             }
 
-            if (b.ActiveUpgrade != null && ++b.UpgradeProgressTicks >= b.ActiveUpgrade.Ticks)
+            if (b.ActiveUpgrade != null && ++b.UpgradeProgressTicks >= b.UpgradeTicks)
             {
                 CompleteUpgrade(b);
                 def = b.Def;
@@ -505,14 +521,14 @@ public sealed partial class Match
         }
 
         b.SpawnCount++;
-        SpawnUnit(b.Player, b.Def.Spawns!, map.MirrorX(b.Player, localX), y, b.Id);
+        SpawnUnit(b.Player, b.Def.Spawns!, map.MirrorX(b.Player, localX), y, b.Id, b.SpawnMods);
     }
 
-    internal Unit SpawnUnit(int player, UnitDef def, int x, int y, int buildingId)
+    internal Unit SpawnUnit(int player, UnitDef def, int x, int y, int buildingId, UnitMods? mods = null)
     {
         var map = Data.Map;
         var state = _players[player];
-        var mods = state.UnitMods[def.Index];
+        mods ??= _baseMods[def.Index];
         x = IntMath.Clamp(x, def.RadiusMm, map.LengthMm - def.RadiusMm);
         y = IntMath.Clamp(y, def.RadiusMm, map.WidthMm - def.RadiusMm);
         var u = new Unit
@@ -527,6 +543,7 @@ public sealed partial class Match
             FacingX = MapDef.Forward(player),
             FacingY = 0,
             Mods = mods,
+            SourceBuildingId = buildingId,
             MaxHp = mods.MaxHp,
             Hp = mods.MaxHp,
             IsAlive = true,
@@ -558,7 +575,7 @@ public sealed partial class Match
                 var target = b.TargetUnit;
                 if (target != null && target.IsAlive)
                 {
-                    int damage = IntMath.Pct(attack.Damage, _players[b.Player].BuildingDamagePct[b.Def.Index]);
+                    int damage = IntMath.Pct(attack.Damage, b.DamagePct);
                     FireProjectile(b.Player, attack, damage, DamageFlags.None, b.X, b.Y, null, b, target, null);
                 }
                 else b.AttackCooldown = 0;
@@ -577,7 +594,7 @@ public sealed partial class Match
         Events.AttackStarted.Add(new AttackStartedEvent(b.Id, true, b.Player, b.X, b.Y, current.Id, false, current.X, current.Y, attack.WindupTicks, true));
         if (b.Windup == 0)
         {
-            int damage = IntMath.Pct(attack.Damage, _players[b.Player].BuildingDamagePct[b.Def.Index]);
+            int damage = IntMath.Pct(attack.Damage, b.DamagePct);
             FireProjectile(b.Player, attack, damage, DamageFlags.None, b.X, b.Y, null, b, current, null);
         }
     }

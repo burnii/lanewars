@@ -136,7 +136,8 @@ public class AiTests
         Assert.True(placed.Count(id => data.GetBuilding(id).Spawns != null) >= 2);
         foreach (string id in new[] { "market", "farm", "mill", "bakery", "quarry" })
             Assert.Contains(id, placed);
-        Assert.Contains(upgrades, u => data.GetUpgrade(u).SpecialCost > 0 || placed.Contains("siege_workshop")); // Stone gets spent
+        Assert.Contains(upgrades, u => data.GetUpgrade(u).Kind == UpgradeKind.Track); // it develops single buildings
+        Assert.True(placed.Contains("siege_workshop") || upgrades.Contains("castle_walls") || data.Upgrades.Any(u => upgrades.Contains(u.Id) && u.Levels[^1].SpecialCost > 0), "Stone has a use");
 
         var (easyPlaced, easyUpgrades, _) = PlayRounds("easy", "easy", rounds: 4, firstSeed: 200);
         Assert.DoesNotContain("bakery", easyPlaced);
@@ -307,5 +308,90 @@ public class AiTests
         Assert.Equal(MatchPhase.Playing, match.Phase);
         Assert.Equal(thoughts, controller.Thoughts);
         Assert.Equal(2, controller.RoundsStarted);
+    }
+
+    // ---------------------------------------------------------------- last resort
+
+    private static List<Unit> Invade(Match match, int defender, string unitId, int count)
+    {
+        var map = match.Data.Map;
+        var units = new List<Unit>();
+        for (int i = 0; i < count; i++)
+            units.Add(match.Spawn(1 - defender, unitId, map.MirrorX(defender, map.ZoneDepthMm - 6000 - i % 6 * 700), map.WidthMm / 2 - 2000 + i / 6 * 700));
+        return units;
+    }
+
+    [Theory]
+    [InlineData("medium", 0)]
+    [InlineData("hard", 1)]
+    public void The_ai_calls_its_last_resort_on_a_big_crowd_in_its_base(string difficulty, int defender)
+    {
+        var data = TestData.WithoutCastleAttack();
+        var rules = data.Ai.Rules;
+        var match = defender == 0 ? NewMatch(data, ai0: difficulty) : NewMatch(data, ai1: difficulty);
+        var militia = data.GetUnit("militia");
+        int enough = rules.LastResortMinBounty / militia.Bounty + 5;
+        var crowd = Invade(match, defender, "militia", enough);
+        var log = new EventLog();
+        log.RunUntil(match, () => log.LastResortStruck.Count > 0, 25 * Tps);
+        var called = Assert.Single(log.LastResortCalled).E;
+        Assert.Equal(defender, called.Player);
+        var struck = Assert.Single(log.LastResortStruck).E;
+        Assert.True(struck.UnitsKilled >= enough * 8 / 10, $"the strike caught only {struck.UnitsKilled} of {enough}");
+        Assert.Equal(1, match.Players[defender].LastResortCharges);
+    }
+
+    [Fact]
+    public void The_ai_does_not_waste_its_last_resort_on_a_handful_of_units_and_easy_never_uses_it()
+    {
+        var data = TestData.WithoutCastleAttack();
+        var militia = data.GetUnit("militia");
+        int few = data.Ai.Rules.LastResortMinBounty / militia.Bounty / 2;
+
+        var match = NewMatch(data, ai0: "hard");
+        Invade(match, 0, "militia", few);
+        var log = new EventLog().Run(match, 10 * Tps);
+        Assert.Empty(log.LastResortCalled);
+        Assert.Equal(2, match.Players[0].LastResortCharges);
+
+        var easy = NewMatch(data, ai0: "easy");
+        Invade(easy, 0, "militia", few * 6);
+        log = new EventLog().Run(easy, 30 * Tps);
+        Assert.Empty(log.LastResortCalled);
+    }
+
+    [Fact]
+    public void The_ai_keeps_its_last_charge_for_a_bigger_attack_unless_the_castle_is_about_to_fall()
+    {
+        var data = TestData.WithoutCastleAttack();
+        var rules = data.Ai.Rules;
+        var militia = data.GetUnit("militia");
+        int enough = rules.LastResortMinBounty / militia.Bounty + 2;
+        Assert.True(rules.LastResortLastChargePct > 100);
+        var match = NewMatch(data, ai0: "hard");
+        var castle = match.Players[0].Castle;
+
+        Invade(match, 0, "militia", enough);
+        var log = new EventLog();
+        log.RunUntil(match, () => log.LastResortStruck.Count > 0, 10 * Tps);
+        Assert.Single(log.LastResortStruck);
+
+        // The same attack again, right away and after the cooldown: one charge is left and the castle is healthy.
+        Invade(match, 0, "militia", enough);
+        for (int t = 0; t < data.Map.LastResort.CooldownTicks + 10 * Tps; t++)
+        {
+            match.Step();
+            log.Read(match);
+            match.Debug.RestoreHealth(castle.Id);
+        }
+        Assert.Single(log.LastResortCalled);
+        Assert.Equal(1, match.Players[0].LastResortCharges);
+
+        // With the castle badly damaged it does not wait any longer.
+        match.Debug.Damage(castle.Id, castle.MaxHp * (100 - rules.LastResortCastlePct + 10) / 100);
+        Assert.True(match.Units.Count(1) * militia.Bounty >= rules.LastResortMinBounty / 2);
+        log.RunUntil(match, () => log.LastResortStruck.Count > 1, 10 * Tps);
+        Assert.Equal(2, log.LastResortStruck.Count);
+        Assert.Equal(0, match.Players[0].LastResortCharges);
     }
 }

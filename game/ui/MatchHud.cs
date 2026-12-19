@@ -60,7 +60,7 @@ public sealed partial class MatchHud : Control
         Info.DemolishConfirmed += id =>
         {
             if (_runner is not { Running: true } || _view == null || _placement == null) return;
-            var result = SimPowers.Demolish(_runner, _view, _placement.Player, id);
+            var result = SimPowers.Demolish(_runner, _placement.Player, id);
             if (result == CommandResult.Ok) PlacementController.Sfx("purchase");
             else OnRefused(result);
         };
@@ -101,6 +101,13 @@ public sealed partial class MatchHud : Control
             // The hint stays as long as a building is in hand.
             if (def != null) Message.Hold(Loc.T("build.hint.place"));
             else Message.Release();
+        };
+        placement.PlacementNoteChanged += () =>
+        {
+            // While a building is in hand the line says what this spot would mean for it (supply, bread), else the key hint.
+            if (placement.Placing == null) return;
+            if (placement.PlacementNote.Length > 0) Message.Hold(placement.PlacementNote + "\n" + Loc.T("build.hint.place"), placement.PlacementNoteBad);
+            else Message.Hold(Loc.T("build.hint.place"));
         };
         view.CommandRejected += reason => OnRefused(reason);
         placement.DemolishPressed += Info.PressDemolish;
@@ -220,9 +227,9 @@ public sealed partial class MatchHud : Control
         SpeedBar.SetState(_runner.Paused, _runner.Speed);
         // The message line sits just above the build menu, however tall that is (tabs or not).
         if (BuildMenu.Visible) Message.OffsetBottom = Message.OffsetTop = BuildMenu.Position.Y - GetViewportRect().Size.Y - 12f;
-        Power.Visible = _placement.Enabled;
+        Power.Visible = _placement.Enabled && SimPowers.MaxCharges(match) > 0;
         if (Power.Visible)
-            Power.Refresh(Loc.Named("power", race.Id), _placement.PowerKeyLabel, SimPowers.Charges(match, me), SimPowers.MaxCharges(match),
+            Power.Refresh(SimPowers.Name(race), _placement.PowerKeyLabel, SimPowers.Charges(match, me), SimPowers.MaxCharges(match),
                 SimPowers.CooldownTicksLeft(match, me) * tick, SimPowers.CooldownTicks(match) * tick, SimPowers.Usable && playing, _placement.Targeting);
 
         // The card follows prices and "not enough gold" while the mouse rests on a button.

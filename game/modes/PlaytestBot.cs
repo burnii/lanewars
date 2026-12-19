@@ -198,8 +198,44 @@ public sealed partial class PlaytestBot : Node
         return Rig.Camera.UnprojectPosition(point + new Vector3(0f, height, 0f));
     }
 
+    /// <summary>
+    /// Where a person would click to select a building: a part of it that is not hidden behind a
+    /// taller neighbour (the castle in the middle of the yard hides the roofs right behind it).
+    /// Tries the roof, the top and the sides, and takes the first point where the view's own
+    /// picking answers with this building; the roof if none does.
+    /// </summary>
+    private async Task<Vector2> AimAt(Building b)
+    {
+        var centre = MatchView.W(b.X, b.Y);
+        var roof = await LookAt(centre, RoofHeight(b));
+        var height = _game.View!.Buildings.TryGetValue(b.Id, out var slot) ? slot.Height : 2f;
+        var hw = b.HalfWidth * 0.001f * 0.8f;
+        var hh = b.HalfHeight * 0.001f * 0.8f;
+        var tries = new[]
+        {
+            new Vector3(0f, height * 0.55f, 0f), new Vector3(0f, height * 0.9f, 0f),
+            new Vector3(0f, height * 0.4f, hh), new Vector3(-hw, height * 0.4f, 0f), new Vector3(hw, height * 0.4f, 0f),
+            new Vector3(-hw, height * 0.5f, hh), new Vector3(hw, height * 0.5f, hh), new Vector3(0f, height * 0.4f, -hh),
+        };
+        foreach (var offset in tries)
+        {
+            var screen = Rig.Camera.UnprojectPosition(centre + offset);
+            if (_game.View.PickBuilding(Rig.Camera.ProjectRayOrigin(screen), Rig.Camera.ProjectRayNormal(screen))?.Id == b.Id) return screen;
+        }
+        GD.Print($"[bot] no visible part of the {b.Def.Name} (id {b.Id}, cell {b.Cell.X},{b.Cell.Y}) found to click on from the default view");
+        return roof;
+    }
+
     /// <summary>A height on the building that the camera sees even with neighbours in front.</summary>
     private float RoofHeight(Building b) => _game.View!.Buildings.TryGetValue(b.Id, out var slot) ? slot.Height * 0.55f : 1.2f;
+
+    private int EnemiesNear(Vector3 point, int radiusMm)
+    {
+        var n = 0;
+        foreach (var u in Match.Units)
+            if (u.Player != Me && u.IsAlive && Supply.Within(u.X, u.Y, Mathf.RoundToInt(point.X * 1000f), Mathf.RoundToInt(point.Z * 1000f), radiusMm)) n++;
+        return n;
+    }
 
     private int IndexOf(BuildingDef def)
     {
@@ -338,7 +374,7 @@ public sealed partial class PlaytestBot : Node
         // ---- selection, info panel
         Step("select a building");
         var mine = BuildingAt(first, cellA)!;
-        at = await LookAt(MatchView.W(mine.X, mine.Y), RoofHeight(mine));
+        at = await AimAt(mine);
         await Click(at);
         Check(Placement.SelectedId == mine.Id, $"a click on a building's roof selects it (selected id {Placement.SelectedId}, wanted {mine.Id})");
         await Screenshot.Frames(this, 2);
@@ -347,24 +383,27 @@ public sealed partial class PlaytestBot : Node
         await Tap(Key.Escape);
         Check(Placement.SelectedId == 0 && !_game.PauseMenu.Visible, "Escape clears the selection");
 
-        // ---- demolish and Last Resort (once the simulation has them, or with --preview-powers)
+        // ---- demolish and Last Resort
         if (SimPowers.Usable)
         {
             Step("demolish");
-            at = await LookAt(MatchView.W(mine.X, mine.Y), RoofHeight(mine));
+            at = await AimAt(mine);
             await Click(at);
             Check(Placement.SelectedId == mine.Id && _game.Hud.Info.DemolishButton.IsVisibleInTree(), "a selected building of mine offers demolish");
             await Click(_game.Hud.Info.DemolishButton);
             Check(_game.Hud.Info.DemolishArmed && Match.Buildings.TryGet(mine.Id, out _), "the first click on demolish only asks again");
             await Screenshot.Seconds(this, 2.8);
             Check(!_game.Hud.Info.DemolishArmed, "the question goes away by itself after a moment");
+            var goldBefore = Match.Players[Me].Gold;
+            var refund = SimPowers.DemolishRefund(Match, mine);
             await Tap(Key.Delete);
             await Tap(Key.Delete);
-            Check(SimPowers.Wired ? !Match.Buildings.TryGet(mine.Id, out _) || await Until(() => !Match.Buildings.TryGet(mine.Id, out _), 2) : SimPowers.LastDemolished == mine.Id,
-                "the demolish key pressed twice takes the building down");
+            var gone = await Until(() => !(Match.Buildings.TryGet(mine.Id, out var left) && left.IsAlive), 2);
+            Check(gone && !_game.View!.HasBuilding(mine.Id), "the demolish key pressed twice takes the building down, in the match and in the view");
+            Check(refund > 0 && Match.Players[Me].Gold >= goldBefore + refund, $"the refund shown on the button ({refund} gold) is paid");
             if (Placement.SelectedId != 0) await Tap(Key.Escape);
             var keep = Match.Players[Me].Castle!;
-            await Click(await LookAt(MatchView.W(keep.X, keep.Y), RoofHeight(keep)));
+            await Click(await AimAt(keep));
             Check(Placement.SelectedId == keep.Id && !_game.Hud.Info.DemolishButton.IsVisibleInTree(), "the castle has no demolish button");
             await Tap(Key.Escape);
 
@@ -387,12 +426,15 @@ public sealed partial class PlaytestBot : Node
             at = await LookAt(inside);
             await Move(at);
             await Click(at);
-            Check(!Placement.Targeting && SimPowers.Charges(Match, Me) == chargesBefore - 1 && _game.View!.Strikes.Count > 0,
+            var called = await Until(() => SimPowers.Charges(Match, Me) == chargesBefore - 1 && _game.View!.Strikes.Count > 0, 2);
+            Check(!Placement.Targeting && called,
                 $"a left click calls the strike: a charge is used ({SimPowers.Charges(Match, Me)} left) and the warning ring is on the ground");
             await Screenshot.Seconds(this, 0.5);
             if (args.Has("out")) await Screenshot.Save(this, args.GetString("out").TrimEnd('/', '\\') + "/bot_07_last_resort_warning.png");
-            await Until(() => _game.View!.Strikes.Count == 0, 4);
+            var enemiesBefore = EnemiesNear(inside, SimPowers.RadiusMm(Match));
+            Check(await Until(() => _game.View!.Strikes.Count == 0, 4), "the strike lands after the warning and the ring goes away");
             await Screenshot.Seconds(this, 0.25);
+            GD.Print($"[bot] the strike found {enemiesBefore} enemy units in its circle; {EnemiesNear(inside, SimPowers.RadiusMm(Match))} are left there");
             if (args.Has("out")) await Screenshot.Save(this, args.GetString("out").TrimEnd('/', '\\') + "/bot_08_last_resort_strike.png");
             await Click(_game.Hud.Power.Button);
             Check(!Placement.Targeting && _game.Hud.LastRefusal.Length > 0, $"during the cooldown the button refuses (\"{_game.Hud.LastRefusal}\")");
@@ -467,6 +509,9 @@ public sealed partial class PlaytestBot : Node
         var limitMs = (ulong)(args.GetFloat("duration", 900f) * 1000f);
         var upgradeTried = new HashSet<string>();
         var chainSeen = false;
+        var explained = new HashSet<string>();
+        var hintSeen = false;
+        var bonusSeen = false;
         while (_game.Current == GameMode.Stage.Match)
         {
             await Screenshot.Seconds(this, 0.15);
@@ -501,6 +546,36 @@ public sealed partial class PlaytestBot : Node
                 }
             }
 
+            // Once each: the marker that says what a lonely chain building is waiting for, and the bonus marker.
+            if (!hintSeen || !bonusSeen)
+            {
+                Building? waiting = null, boosted = null;
+                foreach (var b in match.Buildings)
+                {
+                    if (b.Player != Me || !b.IsComplete) continue;
+                    var tag = _game.View!.TagOf(b.Id);
+                    if (tag.Length == 0) continue;
+                    if (b.Def.Spawns != null && b.IsBoosted) boosted = b;
+                    else if (b.Def.Spawns == null) waiting = b;
+                }
+                var show = !hintSeen && waiting != null ? waiting : !bonusSeen && boosted != null ? boosted : null;
+                if (show != null)
+                {
+                    var isBonus = show == boosted && !(!hintSeen && waiting != null);
+                    if (isBonus) bonusSeen = true; else hintSeen = true;
+                    var speed = _game.Runner.Speed;
+                    _game.Runner.Speed = 1f;
+                    await LookAt(MatchView.W(show.X, show.Y));
+                    await Screenshot.Seconds(this, 0.5);
+                    Check(_game.View!.Numbers.TagCount > 0, isBonus
+                        ? $"a {show.Def.Name} that gets bread carries the marker \"{_game.View.TagOf(show.Id)}\""
+                        : $"a {show.Def.Name} that is waiting for the rest of its chain carries the marker \"{_game.View.TagOf(show.Id)}\"");
+                    if (args.Has("out")) await Screenshot.Save(this, args.GetString("out").TrimEnd('/', '\\') + (isBonus ? "/bot_12_bread_bonus.png" : "/bot_11_chain_hint.png"));
+                    _game.Runner.Speed = speed;
+                    continue;
+                }
+            }
+
             // An upgrade, once per kind, through a click on the building and on the upgrade button.
             Building? upgradeAt = null;
             UpgradeDef? upgrade = null;
@@ -513,7 +588,7 @@ public sealed partial class PlaytestBot : Node
             if (upgradeAt != null && upgrade != null)
             {
                 upgradeTried.Add(upgrade.Id);
-                at = await LookAt(MatchView.W(upgradeAt.X, upgradeAt.Y), RoofHeight(upgradeAt));
+                at = await AimAt(upgradeAt);
                 await Click(at);
                 await Screenshot.Frames(this, 3);
                 var upgradeButton = Placement.SelectedId == upgradeAt.Id ? _game.Hud.Info.ButtonOf(upgrade) : null;
@@ -538,6 +613,18 @@ public sealed partial class PlaytestBot : Node
                 foreach (var b in match.Buildings)
                     if (b.Player == Me && b.Def == next.Link.Requires) near = MatchView.W(b.X, b.Y);
             if (!FreeCell(match, next, near, out var spot)) continue;
+            var inChain = next.Link != null || Supply.Next(match.Data, next) != null;
+            var explain = inChain && explained.Add(next.Id);
+            if (explain)
+            {
+                // Once per chain building: its card has to say what it is for, at normal speed for the picture.
+                var chainButton = await BuildButton(next);
+                await Move(chainButton.GetGlobalRect().GetCenter());
+                await Screenshot.Seconds(this, 0.4);
+                Check(_game.Hud.Card.ShownFor == next && Describe.Purpose(match.Data, next, match.Players[Me].Race, next.GoldCost).Count > 0,
+                    $"the {next.Name} card explains what it is for: \"{string.Join(" ", Describe.Purpose(match.Data, next, match.Players[Me].Race, next.GoldCost))}\"");
+                if (args.Has("out")) await Screenshot.Save(this, args.GetString("out").TrimEnd('/', '\\') + $"/bot_09_card_{next.Id}.png");
+            }
             await Click(await BuildButton(next));
             if (Placement.Placing != next)
             {
@@ -547,6 +634,14 @@ public sealed partial class PlaytestBot : Node
                 continue;
             }
             at = await LookAt(CellCentre(match, next, spot));
+            if (explain)
+            {
+                await Move(at);
+                await Screenshot.Frames(this, 3);
+                Check(Placement.PlacementNote.Length > 0 && (near == null || next.Link == null || !Placement.PlacementNoteBad),
+                    $"with the {next.Name} in hand the message line says what this spot means: \"{Placement.PlacementNote}\"");
+                if (args.Has("out")) await Screenshot.Save(this, args.GetString("out").TrimEnd('/', '\\') + $"/bot_10_place_{next.Id}.png");
+            }
             await Click(at);
             if (await Until(() => BuildingAt(next, spot) != null || _game.Current != GameMode.Stage.Match || Match.Phase != MatchPhase.Playing, 3)
                 && _game.Current == GameMode.Stage.Match && BuildingAt(next, spot) != null) _placed++;
@@ -600,6 +695,12 @@ public sealed partial class PlaytestBot : Node
             }
             var wantMilitary = military < 2 || other * 2 >= military;
             var candidates = new List<BuildingDef>();
+            // A chain that has been started is finished first (Farm, then Mill, then Bakery): half a chain is worth nothing.
+            if (military >= 2)
+                foreach (var b in match.Buildings)
+                    if (b.Player == Me && b.IsAlive && Supply.Next(match.Data, b.Def) is { Placeable: true } link && player.GetOwnedCount(link) == 0
+                        && _game.Hud.BuildMenu.ButtonOf(link) != null) { candidates.Add(link); break; }
+            if (candidates.Count == 0)
             foreach (var def in player.Race.BuildMenu)
             {
                 if ((def.Category == BuildingCategory.Military) != wantMilitary) continue;

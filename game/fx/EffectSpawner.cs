@@ -124,6 +124,7 @@ public sealed partial class EffectSpawner : Node3D
         {
             if (n is GpuParticles3D gp) gp.Restart();
             else if (n is CpuParticles3D cp) cp.Restart();
+            else if (n is IEffectPart part) part.Restart();
             else if (n is AnimationPlayer ap && !string.IsNullOrEmpty(ap.Autoplay))
             {
                 ap.Stop();

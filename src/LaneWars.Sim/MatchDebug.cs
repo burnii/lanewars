@@ -51,7 +51,7 @@ public sealed class MatchDebug
     public void FinishUpgrades()
     {
         foreach (var b in _match.Buildings)
-            if (b.ActiveUpgrade != null) b.UpgradeProgressTicks = Math.Max(b.UpgradeProgressTicks, b.ActiveUpgrade.Ticks - 1);
+            if (b.ActiveUpgrade != null) b.UpgradeProgressTicks = Math.Max(b.UpgradeProgressTicks, b.UpgradeTicks - 1);
     }
 
     /// <summary>Damages a unit or building directly, ignoring the combat matrix. Returns false if the id is unknown.</summary>

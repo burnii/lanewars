@@ -54,6 +54,15 @@ internal sealed class AiRulesDef
     /// it can pay for now instead of saving, because a sapling planted earlier matures earlier.
     /// </summary>
     public int GrowthSaveHorizonPct { get; private init; }
+    /// <summary>
+    /// The AI calls its Last Resort when the enemy units one strike would destroy inside its base are worth at
+    /// least this much, counted in bounty gold (a tier 1 unit is worth 3 with the shipped data).
+    /// </summary>
+    public int LastResortMinBounty { get; private init; }
+    /// <summary>Castle health in percent below which half of that is enough: the base is about to fall.</summary>
+    public int LastResortCastlePct { get; private init; }
+    /// <summary>The last charge is kept for a bigger catch: the threshold in percent of the usual one while the castle is healthy.</summary>
+    public int LastResortLastChargePct { get; private init; }
 
     internal static AiRulesDef Read(JObj o) => new()
     {
@@ -67,6 +76,9 @@ internal sealed class AiRulesDef
         UpgradeMinReturnPct = o.Int("upgradeMinReturnPct", 0),
         CastleDamagedPct = o.Int("castleDamagedPct", 0, 100),
         GrowthSaveHorizonPct = o.Int("growthSaveHorizonPct", 0, 100),
+        LastResortMinBounty = o.Int("lastResortMinBounty", 1),
+        LastResortCastlePct = o.Int("lastResortCastlePct", 0, 100),
+        LastResortLastChargePct = o.Int("lastResortLastChargePct", 100, 1000),
     };
 }
 

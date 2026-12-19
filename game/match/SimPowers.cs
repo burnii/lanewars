@@ -6,51 +6,23 @@ namespace LaneWars.Game;
 /// <summary>
 /// The two player powers of docs/GAME_DESIGN.md 9.4 and 9.6: demolishing an own building and
 /// the Last Resort strike. <b>This file is the only place that talks to the simulation about
-/// them.</b> The HUD, the placement controller, the view and the playtest bot only call what is
-/// here, so wiring the real commands is a change to this file and to the event loop in
-/// MatchView.HandleEvents (which calls ShowDemolished / ShowLastResortCalled / ShowLastResortStruck).
-///
-/// Until the simulation has the commands, <see cref="Wired"/> is false: the buttons are shown
-/// but refuse with "not available yet". The switch --preview-powers makes them work on the
-/// client only (nothing in the match changes: no unit dies, no building goes), to look at the
-/// targeting circle, the warning ring and the strike effect and to drive them with the bot.
+/// them.</b> The HUD, the placement controller and the playtest bot only call what is here;
+/// what the player sees comes from the simulation's events (MatchView.HandleEvents calls
+/// ShowDemolished / ShowLastResortCalled / ShowLastResortStruck in MatchView.Powers.cs), so the
+/// opponent's and the AI's use looks the same as the player's own.
 /// </summary>
 public static class SimPowers
 {
-    /// <summary>Set to true when the bodies below call the simulation (DemolishBuilding, UseLastResort, CanUseLastResort, the refund query, charges and cooldown).</summary>
-    public static readonly bool Wired = false;
+    /// <summary>The bodies below call the simulation (they were stand-ins until it had the commands).</summary>
+    public static readonly bool Wired = true;
 
-    /// <summary>Client-side stand-in (--preview-powers).</summary>
+    /// <summary>Kept so that the old switch --preview-powers still parses; it changes nothing any more.</summary>
     public static bool Preview;
 
-    public static bool Usable => Wired || Preview;
+    public static bool Usable => Wired;
 
-    // ---- stand-in values and state; the wired version reads all of this from the match
-    private const int PreviewCharges = 2;
-    private const int PreviewCooldownTicks = 30 * SimTime.TicksPerSecond;
-    private const int PreviewRadiusMm = 10_000;
-    private const int PreviewWarningTicks = SimTime.TicksPerSecond;
-    private static readonly int[] Used = new int[2];
-    private static readonly int[] ReadyTick = new int[2];
-    private static int _round = -1;
-
-    /// <summary>The id of the building the stand-in demolished last (for the bot's check).</summary>
-    public static int LastDemolished { get; private set; }
-
-    private static void Sync(Match match)
-    {
-        if (match.Round == _round && match.Tick >= ReadyTick[0] - PreviewCooldownTicks) return;
-        _round = match.Round;
-        Used[0] = Used[1] = 0;
-        ReadyTick[0] = ReadyTick[1] = 0;
-    }
-
-    /// <summary>Forget the stand-in state (new match).</summary>
-    public static void Reset()
-    {
-        _round = -1;
-        LastDemolished = 0;
-    }
+    /// <summary>Nothing to forget: all state is in the match.</summary>
+    public static void Reset() { }
 
     // ------------------------------------------------------------------ demolish
 
@@ -58,46 +30,28 @@ public static class SimPowers
     public static bool DemolishOffered(Building b) => b.IsAlive && b.Def.Category != BuildingCategory.Castle;
 
     /// <summary>The gold the player gets back for demolishing the building now.</summary>
-    public static int DemolishRefund(Match match, Building b)
-    {
-        // Stand-in for the simulation's refund query: half the price by health, three quarters while under construction.
-        var price = b.Def.GoldCost;
-        if (!b.IsComplete) return price * 3 / 4;
-        return b.MaxHp > 0 ? (int)((long)price * b.Hp / b.MaxHp / 2) : 0;
-    }
+    public static int DemolishRefund(Match match, Building b) => match.GetDemolishRefund(b.Id);
 
-    public static CommandResult Demolish(MatchRunner runner, MatchView view, int player, int buildingId)
-    {
-        var match = runner.Match;
-        if (!match.Buildings.TryGet(buildingId, out var b)) return CommandResult.UnknownBuilding;
-        if (b.Player != player) return CommandResult.NotYourBuilding;
-        if (match.Phase != MatchPhase.Playing) return CommandResult.RoundNotRunning;
-        if (!Usable) return CommandResult.UnknownCommand;
-        // Wired: return runner.Submit(new DemolishBuildingCommand(player, buildingId)); the view removes it on BuildingDemolished.
-        LastDemolished = buildingId;
-        view.ShowDemolished(buildingId, player, DemolishRefund(match, b), remove: false);
-        return CommandResult.Ok;
-    }
+    /// <summary>The building is gone in the next tick; the view removes it on BuildingDemolished.</summary>
+    public static CommandResult Demolish(MatchRunner runner, int player, int buildingId)
+        => runner.Submit(new DemolishBuildingCommand(player, buildingId));
 
     // ------------------------------------------------------------------ last resort
 
-    public static int MaxCharges(Match match) => PreviewCharges;
+    /// <summary>0 means the power is switched off in map.json; the HUD hides the button then.</summary>
+    public static int MaxCharges(Match match) => match.Data.Map.LastResort.Charges;
 
-    public static int Charges(Match match, int player)
-    {
-        Sync(match);
-        return Usable ? PreviewCharges - Used[player] : 0;
-    }
+    public static int Charges(Match match, int player) => match.Players[player].LastResortCharges;
 
-    public static int CooldownTicks(Match match) => PreviewCooldownTicks;
+    public static int CooldownTicks(Match match) => match.Data.Map.LastResort.CooldownTicks;
 
-    public static int CooldownTicksLeft(Match match, int player)
-    {
-        Sync(match);
-        return Mathf.Max(0, ReadyTick[player] - match.Tick);
-    }
+    public static int CooldownTicksLeft(Match match, int player) => match.Players[player].LastResortCooldownTicks;
 
-    public static int RadiusMm(Match match) => PreviewRadiusMm;
+    public static int RadiusMm(Match match) => match.Data.Map.LastResort.RadiusMm;
+
+    /// <summary>The name of the player's power: from races.json, else from text.json, else the id.</summary>
+    public static string Name(RaceDef race)
+        => race.LastResortName.Length > 0 ? race.LastResortName : Ui.Loc.Named("power", race.Id);
 
     /// <summary>The player's build zone on the ground, in metres (X along the lane, Y = world Z).</summary>
     public static Rect2 ZoneRect(Match match, int player)
@@ -111,26 +65,30 @@ public static class SimPowers
         return new Rect2(min, max - min);
     }
 
+    private static (int X, int Y) Mm(Vector3 point) => (Mathf.RoundToInt(point.X * 1000f), Mathf.RoundToInt(point.Z * 1000f));
+
+    private static string ReasonKey(CommandResult result) => result switch
+    {
+        CommandResult.Ok => "",
+        CommandResult.LastResortNoCharges => "power.no.charges",
+        CommandResult.LastResortOnCooldown => "power.cooling",
+        CommandResult.LastResortOutsideOwnZone => "power.outside",
+        _ => "reason." + result,
+    };
+
     /// <summary>Whether the strike may be called on this point now; the reason as a text key if not.</summary>
     public static bool CanTarget(Match match, int player, Vector3 point, out string reason)
     {
-        reason = "";
-        if (!Usable) reason = "power.unavailable";
-        else if (match.Phase != MatchPhase.Playing) reason = "reason.RoundNotRunning";
-        else if (Charges(match, player) <= 0) reason = "power.no.charges";
-        else if (CooldownTicksLeft(match, player) > 0) reason = "power.cooling";
-        else if (!ZoneRect(match, player).HasPoint(new Vector2(point.X, point.Z))) reason = "power.outside";
+        var (x, y) = Mm(point);
+        reason = ReasonKey(match.CanUseLastResort(player, x, y));
         return reason.Length == 0;
     }
 
-    public static bool UseLastResort(MatchRunner runner, MatchView view, int player, Vector3 point, out string reason)
+    /// <summary>Calls the strike; the warning ring and the strike itself follow from the simulation's events.</summary>
+    public static bool UseLastResort(MatchRunner runner, int player, Vector3 point, out string reason)
     {
-        var match = runner.Match;
-        if (!CanTarget(match, player, point, out reason)) return false;
-        // Wired: runner.Submit(new UseLastResortCommand(player, xMm, yMm)); the view shows it on LastResortCalled / LastResortStruck.
-        Used[player]++;
-        ReadyTick[player] = match.Tick + PreviewCooldownTicks;
-        view.ShowLastResortCalled(player, point, PreviewRadiusMm * 0.001f, PreviewWarningTicks * MatchRunner.TickSeconds, standIn: true);
-        return true;
+        var (x, y) = Mm(point);
+        reason = ReasonKey(runner.Submit(new UseLastResortCommand(player, x, y)));
+        return reason.Length == 0;
     }
 }

@@ -140,7 +140,11 @@ public sealed partial class MatchView : Node3D
     {
         if (match != _match) return;
         HandleEvents(match);
-        if ((match.Tick & 7) == 0) SyncCarts(match);
+        if ((match.Tick & 7) == 0)
+        {
+            SyncCarts(match);
+            SyncTags(match);
+        }
     }
 
     private void HandleEvents(Match match)
@@ -168,6 +172,10 @@ public sealed partial class MatchView : Node3D
         foreach (var e in ev.ProjectileHit) OnProjectileHit(e);
         foreach (var e in ev.UnitDied) OnUnitDied(e);
         foreach (var e in ev.BuildingDestroyed) OnBuildingDestroyed(e);
+        foreach (var e in ev.BuildingDemolished) ShowDemolished(e.BuildingId, e.Player, e.Refund);
+        foreach (var e in ev.LastResortCalled)
+            ShowLastResortCalled(e.Player, e.EffectId, W(e.X, e.Y), e.RadiusMm * 0.001f, e.WarningTicks * MatchRunner.TickSeconds);
+        foreach (var e in ev.LastResortStruck) ShowLastResortStruck(e.Player, e.EffectId, W(e.X, e.Y), e.RadiusMm * 0.001f);
         foreach (var e in ev.Bounty)
         {
             if (e.Player != ViewPlayer || Quiet) continue;

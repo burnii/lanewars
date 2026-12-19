@@ -41,6 +41,7 @@ public sealed class AiDifficultyDef
     internal int ProducerAtMilitary { get; private init; }
     internal bool UsesUpgrades { get; private init; }
     internal bool UsesMorphs { get; private init; }
+    internal bool UsesLastResort { get; private init; }
     internal IReadOnlyList<(string Id, int Weight)> Openings { get; private init; } = Array.Empty<(string, int)>();
 
     internal static AiDifficultyDef Read(JObj o, string id, IReadOnlyList<(string, int)> openings) => new()
@@ -65,6 +66,7 @@ public sealed class AiDifficultyDef
         ProducerAtMilitary = o.IntOr("producerAtMilitary", 5, 0),
         UsesUpgrades = o.BoolOr("usesUpgrades", false),
         UsesMorphs = o.BoolOr("usesMorphs", false),
+        UsesLastResort = o.BoolOr("usesLastResort", false),
         Openings = openings,
     };
 }

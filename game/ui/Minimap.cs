@@ -16,7 +16,7 @@ public sealed partial class Minimap : Control
     private StrategyCamera _rig = null!;
     private Rect2 _field;
     private double _redraw;
-    private const float MaxWidth = 258f, MaxHeight = 96f, Pad = 5f;
+    private const float MaxWidth = 400f, MaxHeight = 130f, Pad = 5f;
     private static readonly Vector2[] Corners = { new(0f, 0f), new(1f, 0f), new(1f, 1f), new(0f, 1f) };
 
     public override void _Ready()

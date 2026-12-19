@@ -387,8 +387,16 @@ public sealed class BuildingDef
     /// <summary>False for castles and for buildings that only exist as an upgrade of another one.</summary>
     public bool Placeable { get; internal init; }
     public int Bounty { get; internal init; }
-    /// <summary>Upgrades that can be bought at a building of this type.</summary>
+    /// <summary>
+    /// Upgrades that can be bought at a building of this type: its morphs (specialisations) and the tracks of the
+    /// building it descends from.
+    /// </summary>
     public IReadOnlyList<UpgradeDef> Upgrades { get; internal set; } = Array.Empty<UpgradeDef>();
+    /// <summary>
+    /// The placeable building this type is an upgrade of (Barracks for a Pike Hall, Market for a Guild Hall);
+    /// the building itself if it is not the result of a morph.
+    /// </summary>
+    public BuildingDef BaseBuilding { get; internal set; } = null!;
 
     internal string? SpawnsId { get; init; }
     internal string? LinkRequiresId { get; init; }
@@ -400,8 +408,16 @@ public enum UpgradeKind
 {
     /// <summary>Turns the building into another building type (Market → Guild Hall).</summary>
     Morph,
-    /// <summary>A permanent bonus for the player, bought at a building.</summary>
+    /// <summary>
+    /// No longer used. Stage 1 had research that improved every unit of a kind for the player; since GAME_DESIGN
+    /// §9.3 every upgrade belongs to one building (<see cref="Track"/>).
+    /// </summary>
     Research,
+    /// <summary>
+    /// Levels bought at one building. They change only that building and the units it spawns from then on
+    /// (Weapons, Armor, Drill, Castle Walls).
+    /// </summary>
+    Track,
 }
 
 public enum UpgradeStat
@@ -411,17 +427,38 @@ public enum UpgradeStat
     DamageTakenPct,
     MoveSpeedPct,
     RangePct,
+    /// <summary>The building spawns faster (Drill). Only for the building itself.</summary>
+    SpawnSpeedPct,
 }
 
 public sealed class UpgradeEffect
 {
-    /// <summary>Exactly one of the three targets is set.</summary>
+    /// <summary>
+    /// Who the effect changes. Every upgrade in the shipped data belongs to one building, so exactly one of
+    /// <see cref="SpawnedUnits"/> and <see cref="ThisBuilding"/> is set; <see cref="Unit"/>, <see cref="Building"/>
+    /// and <see cref="AllBuildings"/> are leftovers of the player-wide research of stage 1 and are never set.
+    /// </summary>
     public UnitDef? Unit { get; internal init; }
     public BuildingDef? Building { get; internal init; }
     public bool AllBuildings { get; internal init; }
+    /// <summary>The units the upgraded building spawns from now on. Units already on the field keep what they had.</summary>
+    public bool SpawnedUnits { get; internal init; }
+    /// <summary>The upgraded building itself.</summary>
+    public bool ThisBuilding { get; internal init; }
     public UpgradeStat Stat { get; internal init; }
     /// <summary>Change in percentage points per level (20 = +20%, −15 = −15%).</summary>
     public int Value { get; internal init; }
+}
+
+/// <summary>One level of a track upgrade: what it costs and how long it takes.</summary>
+public sealed class UpgradeLevelDef
+{
+    /// <summary>Fixed gold part of the price.</summary>
+    public int GoldCost { get; internal init; }
+    /// <summary>Further gold in percent of the price of the building the upgrade is bought at (the type it was placed as).</summary>
+    public int GoldCostPct { get; internal init; }
+    public int SpecialCost { get; internal init; }
+    public int Ticks { get; internal init; }
 }
 
 public sealed class UpgradeDef
@@ -439,6 +476,23 @@ public sealed class UpgradeDef
     public int Ticks { get; internal init; }
     public int MaxLevel { get; internal init; }
     public IReadOnlyList<UpgradeEffect> Effects { get; internal init; } = Array.Empty<UpgradeEffect>();
+    /// <summary>
+    /// For a <see cref="UpgradeKind.Track"/>: which track it is (<c>weapons</c>, <c>armor</c>, <c>drill</c>,
+    /// <c>walls</c>); the same for every race, so the client can use one icon slot per track. Empty for a morph.
+    /// </summary>
+    public string TrackId { get; internal init; } = "";
+    /// <summary>
+    /// Every building type the upgrade is offered at as placed; a specialised building keeps the tracks of the
+    /// building it was placed as. <see cref="At"/> is the first entry. For what a given building offers, read
+    /// <see cref="BuildingDef.Upgrades"/>.
+    /// </summary>
+    public IReadOnlyList<BuildingDef> AtBuildings { get; internal init; } = Array.Empty<BuildingDef>();
+    /// <summary>
+    /// One entry per level, cheapest first. For a morph a single entry with its price. <see cref="GoldCost"/>,
+    /// <see cref="SpecialCost"/> and <see cref="Ticks"/> are the fixed values of the first level; the real price
+    /// of the next level at a given building comes from <see cref="Match.GetUpgradeOffer"/>.
+    /// </summary>
+    public IReadOnlyList<UpgradeLevelDef> Levels { get; internal init; } = Array.Empty<UpgradeLevelDef>();
 
     public override string ToString() => Id;
 }

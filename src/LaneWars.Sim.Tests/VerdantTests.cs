@@ -421,86 +421,39 @@ public class VerdantTests
     }
 
     [Fact]
-    public void Every_verdant_research_upgrade_costs_sap()
+    public void Verdant_upgrades_are_tracks_of_single_buildings_and_their_last_level_costs_sap()
     {
         var race = TestData.Real.GetRace("verdant");
-        Assert.True(race.Upgrades.Count >= 4);
+        Assert.Equal(new[] { "armor", "drill", "walls", "weapons" }, race.Upgrades.Select(u => u.TrackId).OrderBy(t => t).ToArray());
         foreach (var upgrade in race.Upgrades)
         {
-            Assert.Equal(UpgradeKind.Research, upgrade.Kind);
-            Assert.True(upgrade.SpecialCost > 0, upgrade.Id);
-            Assert.True(upgrade.SpecialCost <= race.SpecialResourceCap, $"{upgrade.Id} could never be paid");
-            Assert.Equal("verdant", upgrade.At.RaceId);
+            Assert.Equal(UpgradeKind.Track, upgrade.Kind);
+            Assert.True(upgrade.Levels[^1].SpecialCost > 0, upgrade.Id);
+            Assert.True(upgrade.Levels.Max(l => l.SpecialCost) <= race.SpecialResourceCap, $"{upgrade.Id} could never be paid");
+            Assert.All(upgrade.AtBuildings, b => Assert.Equal("verdant", b.RaceId));
         }
     }
 
-    private static Building Research(Match match, string upgradeId)
-    {
-        var upgrade = match.Data.GetUpgrade(upgradeId);
-        match.Debug.AddGold(0, 5000);
-        match.Debug.AddSpecial(0, upgrade.SpecialCost);
-        var at = upgrade.At.Category == BuildingCategory.Castle ? match.Players[0].Castle : match.Place(0, upgrade.At.Id, 8, 0);
-        int sap = match.Players[0].Special;
-        Assert.Equal(CommandResult.Ok, match.Enqueue(new UpgradeBuildingCommand(0, at.Id, upgradeId)));
-        match.Step();
-        Assert.Equal(sap - upgrade.SpecialCost, match.Players[0].Special);
-        match.Debug.FinishUpgrades();
-        match.Step();
-        Assert.Equal(1, match.Players[0].GetUpgradeLevel(upgrade));
-        return at;
-    }
-
-    [Theory]
-    [InlineData("barbed_thorns", "thornling")]
-    [InlineData("heavy_pods", "seedcaster")]
-    public void A_verdant_weapon_upgrade_raises_the_damage_of_its_unit(string upgradeId, string unitId)
-    {
-        var match = Quiet();
-        var effect = Assert.Single(match.Data.GetUpgrade(upgradeId).Effects);
-        Assert.Equal((UpgradeStat.DamagePct, unitId), (effect.Stat, effect.Unit!.Id));
-        Research(match, upgradeId);
-        var (x, y) = match.LaneCentre();
-        var unit = match.Spawn(0, unitId, x, y);
-        var target = match.Spawn(1, "dummy_heavy", x + 1500, y);
-        var log = new EventLog().RunUntil(match, () => target.Hp < target.MaxHp, 5 * Tps);
-        var attack = unit.Def.Attack!;
-        int upgraded = attack.Damage * (100 + effect.Value) / 100;
-        Assert.Equal(upgraded * match.Data.Combat.DamagePct(attack.AttackType, target.Def.ArmorType) / 100,
-            log.DamageDealt.First(d => d.E.SourceId == unit.Id && d.E.TargetId == target.Id).E.Amount);
-    }
-
     [Fact]
-    public void Ironbark_makes_treants_take_less_damage()
-    {
-        var match = Quiet();
-        var effect = Assert.Single(match.Data.GetUpgrade("ironbark").Effects);
-        Assert.Equal((UpgradeStat.DamageTakenPct, "mossback_treant"), (effect.Stat, effect.Unit!.Id));
-        Assert.True(effect.Value < 0);
-        Research(match, "ironbark");
-        var (x, y) = match.LaneCentre();
-        var treant = match.Spawn(0, "mossback_treant", x, y);
-        var militia = match.Spawn(1, "militia", x + 1500, y);
-        var log = new EventLog().RunUntil(match, () => treant.Hp < treant.MaxHp, 5 * Tps);
-        int normal = militia.Def.Attack!.Damage * match.Data.Combat.DamagePct(militia.Def.Attack.AttackType, treant.Def.ArmorType) / 100;
-        Assert.Equal(normal * (100 + effect.Value) / 100, log.DamageDealt.First(d => d.E.TargetId == treant.Id).E.Amount);
-    }
-
-    [Fact]
-    public void Living_walls_and_deep_roots_add_health_to_buildings()
+    public void Living_walls_add_health_to_the_castle_only()
     {
         var match = Quiet();
         var castle = match.Players[0].Castle;
         int castleHp = castle.MaxHp;
-        var walls = Assert.Single(match.Data.GetUpgrade("living_walls").Effects);
-        Research(match, "living_walls");
+        var upgrade = match.Data.GetUpgrade("living_walls");
+        var walls = Assert.Single(upgrade.Effects);
+        match.Debug.AddGold(0, 5000);
+        var well = match.Place(0, "sap_well", 8, 0);
+        match.Debug.AddSpecial(0, upgrade.SpecialCost - match.Players[0].Special);
+        Assert.Equal(CommandResult.Ok, match.Enqueue(new UpgradeBuildingCommand(0, castle.Id, upgrade.Id)));
+        match.Step();
+        Assert.Equal(0, match.Players[0].Special);
+        match.Debug.FinishUpgrades();
+        match.Step();
+        Assert.Equal(1, castle.GetUpgradeLevel(upgrade));
         Assert.Equal(castleHp * (100 + walls.Value) / 100, castle.MaxHp);
         Assert.Equal(castle.MaxHp, castle.Hp);
-
-        var roots = Assert.Single(match.Data.GetUpgrade("deep_roots").Effects);
-        Assert.True(roots.AllBuildings);
-        var well = Research(match, "deep_roots");
-        Assert.Equal(well.Def.Hp * (100 + roots.Value) / 100, well.MaxHp);
-        Assert.Equal(castleHp * (100 + walls.Value + roots.Value) / 100, castle.MaxHp);
+        Assert.Equal(well.Def.Hp, well.MaxHp);
         Assert.Equal(match.Players[1].Castle.Def.Hp, match.Players[1].Castle.MaxHp); // not the enemy's
     }
 }

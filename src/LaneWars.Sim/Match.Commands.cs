@@ -64,19 +64,23 @@ public sealed partial class Match
         if (upgrade == null) return CommandResult.UnknownUpgrade;
         if (!Buildings.TryGet(buildingId, out var building) || !building.IsAlive) return CommandResult.UnknownBuilding;
         if (building.Player != player) return CommandResult.NotYourBuilding;
-        if (!ReferenceEquals(upgrade.At, building.Def)) return CommandResult.UpgradeNotAvailableHere;
+        if (!Offers(building.Def, upgrade)) return CommandResult.UpgradeNotAvailableHere;
         if (!building.IsComplete) return CommandResult.BuildingNotComplete;
         if (building.ActiveUpgrade != null) return CommandResult.BuildingBusy;
+        if (building.GetUpgradeLevel(upgrade) >= upgrade.MaxLevel) return CommandResult.UpgradeAtMaxLevel;
         var state = _players[player];
-        if (upgrade.Kind == UpgradeKind.Research)
-        {
-            if (state.UpgradeLevels[upgrade.Index] >= upgrade.MaxLevel) return CommandResult.UpgradeAtMaxLevel;
-            foreach (var other in Buildings)
-                if (other.Player == player && ReferenceEquals(other.ActiveUpgrade, upgrade)) return CommandResult.UpgradeInProgress;
-        }
-        if (state.Gold < upgrade.GoldCost) return CommandResult.NotEnoughGold;
-        if (state.Special < upgrade.SpecialCost) return CommandResult.NotEnoughSpecialResource;
+        UpgradeCost(building, upgrade, out int gold, out int special, out _);
+        if (state.Gold < gold) return CommandResult.NotEnoughGold;
+        if (state.Special < special) return CommandResult.NotEnoughSpecialResource;
         return CommandResult.Ok;
+    }
+
+    private static bool Offers(BuildingDef building, UpgradeDef upgrade)
+    {
+        var offered = building.Upgrades;
+        for (int i = 0; i < offered.Count; i++)
+            if (ReferenceEquals(offered[i], upgrade)) return true;
+        return false;
     }
 
     private CommandResult Check(Command command) => command switch

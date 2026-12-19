@@ -31,6 +31,7 @@ public sealed partial class FloatingNumbers : Control
     private readonly Stack<Entry> _pool = new();
     private Camera3D? _camera;
     private readonly Random _rng = new(7);
+    private const int TagSize = 17;
 
     /// <summary>Switches damage and healing numbers on or off; gold pops stay.</summary>
     public bool ShowDamage = true;
@@ -44,6 +45,22 @@ public sealed partial class FloatingNumbers : Control
     public float TimeScale = 1f;
 
     public int Count => _entries.Count;
+
+    private readonly List<(Vector3 World, string Text, Color Color)> _tags = new();
+    /// <summary>Small standing labels above buildings ("+20%", "needs a Farm"); filled anew every frame.</summary>
+    public int TagCount => _tags.Count;
+
+    public void BeginTags()
+    {
+        if (_tags.Count > 0) QueueRedraw();
+        _tags.Clear();
+    }
+
+    public void Tag(Vector3 world, string text, Color color)
+    {
+        _tags.Add((world, text, color));
+        QueueRedraw();
+    }
 
     public override void _Ready()
     {
@@ -124,8 +141,17 @@ public sealed partial class FloatingNumbers : Control
 
     public override void _Draw()
     {
-        if (_camera == null || _entries.Count == 0) return;
+        if (_camera == null) return;
         var font = UiTheme.BodyBold;
+        foreach (var tag in _tags)
+        {
+            if (_camera.IsPositionBehind(tag.World)) continue;
+            var at = _camera.UnprojectPosition(tag.World);
+            var w = font.GetStringSize(tag.Text, HorizontalAlignment.Left, -1, TagSize).X;
+            var p = new Vector2(at.X - w / 2f, at.Y);
+            DrawStringOutline(font, p, tag.Text, HorizontalAlignment.Left, -1, TagSize, 5, new Color(0.04f, 0.05f, 0.08f, 0.85f * tag.Color.A));
+            DrawString(font, p, tag.Text, HorizontalAlignment.Left, -1, TagSize, tag.Color);
+        }
         foreach (var e in _entries)
         {
             if (_camera.IsPositionBehind(e.World)) continue;

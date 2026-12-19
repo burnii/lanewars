@@ -99,12 +99,12 @@ public class RoundTests
         match.Debug.AddSpecial(0, 9);
         var barracks = match.Place(0, "barracks", 8, 0);
         match.Place(0, "quarry", 10, 0);
-        match.Enqueue(new UpgradeBuildingCommand(0, barracks.Id, "tempered_spears"));
+        match.Enqueue(new UpgradeBuildingCommand(0, barracks.Id, "tempered_arms"));
         match.Step();
         match.Debug.FinishUpgrades();
         match.Run(barracks.Def.SpawnIntervalTicks + 5);
         Assert.NotEmpty(match.Units);
-        var spears = match.Data.GetUpgrade("tempered_spears");
+        var spears = match.Data.GetUpgrade("tempered_arms");
         Assert.Equal(1, match.Players[0].GetUpgradeLevel(spears));
         int highestId = Math.Max(match.Units[^1].Id, match.Buildings[^1].Id);
         var oldCastle = match.Players[0].Castle;

@@ -45,12 +45,12 @@ public sealed class EventPresenter
     /// <param name="source">A name for the individual emitter, e.g. "castle0" or a unit handle, for
     /// sounds that are rate-limited per emitter (config/audio.json "rate_limits").</param>
     public void Raise(string eventName, Vector3 position, string qualifier1 = "", string qualifier2 = "", float yaw = 0f,
-        string attacker = "", string target = "", string source = "", float hitDelaySeconds = -1f)
+        string attacker = "", string target = "", string source = "", float hitDelaySeconds = -1f, float scale = 1f)
     {
         if (!Enabled) return;
         var p = _table.Resolve(eventName, qualifier1, qualifier2);
         if (p == null) return;
-        if (p.Vfx.Length > 0) _effects.Spawn(p.Vfx, position + new Vector3(0, p.Height, 0), yaw, p.VfxScale);
+        if (p.Vfx.Length > 0) _effects.Spawn(p.Vfx, position + new Vector3(0, p.Height, 0), yaw, p.VfxScale * scale);
         foreach (var entry in p.Sfx)
         {
             var sfx = entry;

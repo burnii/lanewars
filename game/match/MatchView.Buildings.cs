@@ -19,6 +19,8 @@ public sealed partial class MatchView
         public BuildingViewState Shown;
         public Rect2 Rect;      // footprint on the ground, metres
         public float Height;    // for picking with the mouse
+        public string Tag = ""; // a standing marker above it ("+20%", "needs a Farm"), see MatchView.Supply.cs
+        public Color TagColor;
     }
 
     private readonly Dictionary<int, BuildingSlot> _buildings = new();
@@ -145,6 +147,7 @@ public sealed partial class MatchView
 
     private void SyncBuildings(Match match, float gameDt)
     {
+        Numbers.BeginTags();
         foreach (var b in match.Buildings)
         {
             if (!_buildings.TryGetValue(b.Id, out var slot)) slot = AddBuilding(b, instant: true);
@@ -193,6 +196,8 @@ public sealed partial class MatchView
                 Bars.Add(top, width, slot.IsCastle ? 0.3f : 0.2f, (float)b.Hp / b.MaxHp, BarColor(b.Player), (slot.DrainHp - b.Hp) / b.MaxHp);
             }
             else slot.DrainHp = b.Hp;
+            if (slot.Tag.Length > 0 && _rig.Distance < TagMaxDistance)
+                Numbers.Tag(top + new Vector3(0f, 0.55f, 0f), slot.Tag, slot.TagColor);
         }
     }
 

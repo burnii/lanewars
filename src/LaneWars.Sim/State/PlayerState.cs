@@ -28,10 +28,6 @@ public sealed class PlayerState
 
     internal readonly int[] UpgradeLevels;
     internal readonly int[] OwnedByPlacedType;
-    internal readonly UnitMods[] UnitMods;
-    internal readonly int[] BuildingHpPct;
-    internal readonly int[] BuildingDamageTakenPct;
-    internal readonly int[] BuildingDamagePct;
     internal bool SupportDirty;
 
     internal PlayerState(int index, RaceDef race, GameData data)
@@ -40,15 +36,14 @@ public sealed class PlayerState
         Race = race;
         UpgradeLevels = new int[data.Upgrades.Count];
         OwnedByPlacedType = new int[data.Buildings.Count];
-        UnitMods = new UnitMods[data.Units.Count];
-        for (int i = 0; i < UnitMods.Length; i++) UnitMods[i] = new UnitMods();
-        BuildingHpPct = new int[data.Buildings.Count];
-        BuildingDamageTakenPct = new int[data.Buildings.Count];
-        BuildingDamagePct = new int[data.Buildings.Count];
         Stats = new PlayerStats(data);
     }
 
-    /// <summary>Completed levels of a research upgrade.</summary>
+    /// <summary>
+    /// The highest level of an upgrade the player has completed at any one building in this round. Upgrades
+    /// belong to single buildings (GAME_DESIGN §9.3): for the level of a given building use
+    /// <see cref="Building.GetUpgradeLevel"/>.
+    /// </summary>
     public int GetUpgradeLevel(UpgradeDef upgrade) => UpgradeLevels[upgrade.Index];
 
     /// <summary>Number of standing buildings (including construction sites) that were placed as the given type.</summary>
@@ -70,6 +65,8 @@ public sealed class PlayerStats
     public int GoldEarned { get; internal set; }
     public int GoldFromBounties { get; internal set; }
     public int GoldSpent { get; internal set; }
+    /// <summary>Part of <see cref="GoldSpent"/> that went into upgrades (tracks and morphs) instead of new buildings.</summary>
+    public int GoldSpentOnUpgrades { get; internal set; }
     public int UnitsSpawned { get; internal set; }
     public int UnitsLost { get; internal set; }
     public int UnitsKilled { get; internal set; }

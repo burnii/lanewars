@@ -15,6 +15,7 @@ public sealed partial class Match
     private readonly List<Command> _pending = new();
     private readonly List<Command> _due = new();
     private readonly List<Command> _aiCommands = new();
+    private readonly UnitMods[] _baseMods;
     private int _nextId = 1;
     private int _roundWinner = -1;
     private RoundEndReason _roundEndReason;
@@ -70,6 +71,8 @@ public sealed partial class Match
         if (RoundsToWin < 1) throw new ArgumentException("RoundsToWin must be at least 1.", nameof(config));
 
         _rng = new SimRng(config.Seed);
+        _baseMods = new UnitMods[data.Units.Count];
+        foreach (var unit in data.Units) _baseMods[unit.Index] = MakeMods(unit, 100, 100, 100, 100, 100);
         var map = data.Map;
         _players = new PlayerState[2];
         _zones = new Zone[2];
@@ -122,11 +125,11 @@ public sealed partial class Match
         }
 
         RoundTick++;
+        UpdateLastResorts();
         RunControllers();
         ApplyDueCommands();
         PayGold();
         RefreshDirty();
-        UpdateLastResorts();
         UpdateBuildings();
         _grid.Build(Units);
         UpdateUnits();
@@ -225,6 +228,7 @@ public sealed partial class Match
             c.Add(b.SpawnRate);
             c.Add(b.ProductionProgress);
             c.Add(b.ActiveUpgrade?.Index ?? -1);
+            if (b.Levels != null) foreach (int level in b.Levels) c.Add(level);
             c.Add(b.UpgradeProgressTicks);
             c.Add(b.TargetId);
             c.Add(b.Windup);
@@ -239,6 +243,10 @@ public sealed partial class Match
             c.Add(u.Y);
             c.Add(u.Hp);
             c.Add(u.MaxHp);
+            c.Add(u.Mods.Damage);
+            c.Add(u.Mods.DamageTakenPct);
+            c.Add(u.Mods.MoveSpeed);
+            c.Add(u.Mods.RangeMm);
             c.Add((int)u.Action);
             c.Add(u.TargetId);
             c.Add(u.Windup);

@@ -5,6 +5,7 @@ using LaneWars.App;
 using LaneWars.Cameras;
 using LaneWars.Render;
 using LaneWars.Sim;
+using LaneWars.Ui;
 using LaneWars.World;
 
 namespace LaneWars.Game;
@@ -40,6 +41,7 @@ public sealed partial class PlacementController : Node
     private static readonly Color AttackRangeColor = new(1f, 0.62f, 0.3f, 0.8f);
     private static readonly Color PowerColor = new(1f, 0.72f, 0.25f, 0.85f);
     private static readonly Color LinkDim = new(0.55f, 0.92f, 0.5f, 0.45f);
+    private static readonly Color LinkFaint = new(0.55f, 0.92f, 0.5f, 0.28f);
 
     /// <summary>The side that gives orders here.</summary>
     public int Player { get; private set; }
@@ -173,6 +175,7 @@ public sealed partial class PlacementController : Node
         _field.SetGridVisible(Player, false);
         _field.SetPlacementPreview(null, Colors.White);
         HideGhost();
+        SetNote("", false);
         PlacingChanged?.Invoke(null);
     }
 
@@ -254,7 +257,7 @@ public sealed partial class PlacementController : Node
         var match = Match;
         if (!Targeting || match == null) return false;
         Aim(match);
-        if (!SimPowers.UseLastResort(_runner, _view, Player, TargetPoint, out var reason))
+        if (!SimPowers.UseLastResort(_runner, Player, TargetPoint, out var reason))
         {
             PowerRefused?.Invoke(reason);
             return false;
@@ -448,6 +451,7 @@ public sealed partial class PlacementController : Node
         var match = Match;
         _marks.Begin();
         if (match != null) DrawStrikes();
+        if (match != null && Placing == null && !(SelectedId != 0 && Enabled)) DrawChainStatus(match);
         if (match != null && Enabled)
         {
             if (Targeting) DrawTargeting(match);
@@ -476,12 +480,19 @@ public sealed partial class PlacementController : Node
 
         DrawChains(match, LinkDim);
         DrawAttackRange(centre, def.Attack, 1f);
+        var x = map.FootprintCenterX(Player, _cell, def.FootprintW);
+        var y = map.FootprintCenterY(_cell, def.FootprintH);
+        var note = "";
+        var noteBad = false;
         if (def.Aura != null)
         {
+            // What the bread would reach from here: the ring, and a frame round every building it speeds up.
             _marks.Ring(centre, def.Aura.RadiusMm * 0.001f, RangeColor);
-            foreach (var b in match.Buildings)
-                if (b.Player == Player && Affects(def.Aura, b.Def) && Within(b, centre, def.Aura.RadiusMm))
-                    _marks.Frame(Centre(b), new Vector2(b.HalfWidth, b.HalfHeight) * 0.002f, RangeColor, 0.12f);
+            _covered.Clear();
+            var count = Supply.Covered(match, Player, def.Aura, x, y, _covered);
+            foreach (var b in _covered)
+                _marks.Frame(Centre(b), new Vector2(b.HalfWidth, b.HalfHeight) * 0.002f + new Vector2(0.3f, 0.3f), RangeColor, 0.16f);
+            note = count > 0 ? Loc.T("place.aura.covers", count, def.Aura.SpawnSpeedPct - 100) : Loc.T("place.aura.none");
         }
         else if (def.Category == BuildingCategory.Military)
         {
@@ -489,30 +500,87 @@ public sealed partial class PlacementController : Node
             foreach (var b in match.Buildings)
                 if (b.Player == Player && b.Def.Aura != null && Affects(b.Def.Aura, def))
                     _marks.Ring(Centre(b), b.Def.Aura.RadiusMm * 0.001f, b.IsWorking ? RangeColor : new Color(RangeColor, 0.35f), 0.12f, fill: b.IsWorking);
+            if (Supply.Booster(match, Player, def, x, y, out var working) is { } booster)
+                note = working ? Loc.T("place.boost.inside", booster.Def.Name, booster.Def.Aura!.SpawnSpeedPct - 100) : Loc.T("place.boost.idle", booster.Def.Name);
+            else if (Supply.AnyBooster(match, Player, def) is { } other)
+                note = Loc.T("place.boost.outside", other.Def.Name);
         }
         if (def.Link != null)
         {
-            // The supplier this building would draw from.
+            // Every building it could draw from gets a frame; the line goes to the one it would use.
             _marks.Ring(centre, def.Link.RangeMm * 0.001f, new Color(LinkColor, 0.55f), 0.08f, fill: false);
-            Building? best = null;
-            var bestDistance = float.MaxValue;
             foreach (var b in match.Buildings)
-            {
-                if (b.Player != Player || b.Def != def.Link.Requires) continue;
-                var d = Centre(b).DistanceTo(centre);
-                if (d < bestDistance) { bestDistance = d; best = b; }
-            }
-            if (best != null)
-            {
-                var inRange = bestDistance * 1000f <= def.Link.RangeMm;
-                _marks.Line(centre, Centre(best), inRange ? LinkColor : Invalid, 0.24f, inRange ? 0f : 0.5f);
-            }
+                if (b.Player == Player && b.IsAlive && b.Def == def.Link.Requires)
+                    _marks.Frame(Centre(b), new Vector2(b.HalfWidth, b.HalfHeight) * 0.002f + new Vector2(0.3f, 0.3f),
+                        Supply.Within(b.X, b.Y, x, y, def.Link.RangeMm) ? LinkColor : new Color(LinkColor, 0.35f), 0.16f);
+            var supplier = Supply.Supplier(match, Player, def.Link, x, y, out var inRange);
+            if (supplier != null) _marks.Line(centre, Centre(supplier), inRange ? LinkColor : Invalid, 0.24f, inRange ? 0f : 0.5f);
+            var range = def.Link.RangeMm / 1000;
+            var link = supplier == null ? Loc.T("place.link.none", def.Link.Requires.Name, range)
+                : inRange ? Loc.T("place.link.ok", supplier.Def.Name)
+                : Loc.T("place.link.far", def.Link.Requires.Name, range);
+            // The link decides whether it works at all, so it comes before what the aura would reach.
+            noteBad = supplier == null || !inRange;
+            note = noteBad || note.Length == 0 ? link : link + "  ·  " + note;
         }
         // The buildings this one would supply.
+        var feeds = 0;
         foreach (var b in match.Buildings)
-            if (b.Player == Player && b.Def.Link != null && b.Def.Link.Requires == def && Within(b, centre, b.Def.Link.RangeMm))
+            if (b.Player == Player && b.IsAlive && b.Def.Link != null && b.Def.Link.Requires == def && !b.IsLinked && Within(b, centre, b.Def.Link.RangeMm))
+            {
                 _marks.Line(centre, Centre(b), LinkColor, 0.24f);
+                feeds++;
+            }
+        if (def.Link == null && def.Aura == null && feeds == 0 && Supply.Next(match.Data, def) is { } next)
+        {
+            // A Farm: show how close the Mill has to come.
+            _marks.Ring(centre, next.Link!.RangeMm * 0.001f, new Color(LinkColor, 0.55f), 0.08f, fill: false);
+            note = Loc.T("place.feeds", next.Name, next.Link.RangeMm / 1000);
+        }
+        SetNote(note, noteBad);
     }
+
+    private readonly System.Collections.Generic.List<Building> _covered = new();
+
+    /// <summary>What placing here would mean for supply and bonuses, in words ("" for nothing to say); the HUD shows it.</summary>
+    public string PlacementNote { get; private set; } = "";
+    public bool PlacementNoteBad { get; private set; }
+    public event System.Action? PlacementNoteChanged;
+
+    private void SetNote(string note, bool bad)
+    {
+        if (note == PlacementNote && bad == PlacementNoteBad) return;
+        PlacementNote = note;
+        PlacementNoteBad = bad;
+        PlacementNoteChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Always on the ground, nothing selected: a faint line along every working supply link of
+    /// the viewing player, and for a chain building without supply a dashed red line to the
+    /// building it is missing (or its empty link range if there is none to point at).
+    /// </summary>
+    private void DrawChainStatus(Match match)
+    {
+        var player = _view.ViewPlayer;
+        foreach (var b in match.Buildings)
+        {
+            if (b.Player != player || !b.IsAlive || b.Def.Link == null) continue;
+            if (b.SupplierId != 0 && b.IsLinked)
+            {
+                if (match.Buildings.TryGet(b.SupplierId, out var supplier)) _marks.Line(Centre(supplier), Centre(b), LinkFaint, 0.14f);
+                continue;
+            }
+            if (!b.IsComplete) continue;
+            _marks.Ring(Centre(b), b.Def.Link.RangeMm * 0.001f, new Color(Invalid, 0.45f), 0.08f, fill: false);
+            var missing = Supply.Supplier(match, player, b.Def.Link, b.X, b.Y, out _, b.Id);
+            if (missing != null && Supply.Within(missing.X, missing.Y, b.X, b.Y, b.Def.Link.RangeMm * MissingLinkReach))
+                _marks.Line(Centre(b), Centre(missing), new Color(Invalid, 0.8f), 0.18f, 0.5f);
+        }
+    }
+
+    /// <summary>A broken link points at a building of the needed type up to this many link ranges away.</summary>
+    private const int MissingLinkReach = 4;
 
     private void DrawSelection(Match match)
     {

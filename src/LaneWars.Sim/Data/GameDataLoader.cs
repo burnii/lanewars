@@ -519,37 +519,74 @@ internal static class GameDataLoader
             string id = o.Id();
             if (!seen.Add(id)) o.Problem("id", $"duplicate upgrade id '{id}'");
             string kindText = o.Str("kind");
-            if (kindText != "morph" && kindText != "research") o.Problem("kind", $"must be 'morph' or 'research', is '{kindText}'");
-            var kind = kindText == "morph" ? UpgradeKind.Morph : UpgradeKind.Research;
+            if (kindText != "morph" && kindText != "track")
+                o.Problem("kind", $"must be 'morph' or 'track', is '{kindText}' (player-wide research no longer exists: every upgrade belongs to one building)");
+            var kind = kindText == "morph" ? UpgradeKind.Morph : UpgradeKind.Track;
             string raceId = o.Id("race");
 
-            string atId = o.Id("at");
-            var at = buildings.Find(b => b.Id == atId);
-            if (at == null) o.Problem("at", $"unknown building '{atId}'");
-            else if (at.RaceId != raceId) o.Problem("at", $"building '{atId}' belongs to race '{at.RaceId}', the upgrade to '{raceId}'");
-
+            var at = new List<BuildingDef>();
             BuildingDef? morphTo = null;
+            string trackId = "";
+            var levels = new List<UpgradeLevelDef>();
             if (kind == UpgradeKind.Morph)
             {
+                string atId = o.Id("at");
+                var from = buildings.Find(b => b.Id == atId);
+                if (from == null) o.Problem("at", $"unknown building '{atId}'");
+                else if (from.RaceId != raceId) o.Problem("at", $"building '{atId}' belongs to race '{from.RaceId}', the upgrade to '{raceId}'");
+                else at.Add(from);
+
                 string toId = o.Id("morphTo");
                 morphTo = buildings.Find(b => b.Id == toId);
                 if (morphTo == null) o.Problem("morphTo", $"unknown building '{toId}'");
-                else if (at != null && (morphTo.FootprintW != at.FootprintW || morphTo.FootprintH != at.FootprintH))
+                else if (from != null && (morphTo.FootprintW != from.FootprintW || morphTo.FootprintH != from.FootprintH))
                     o.Problem("morphTo", $"'{toId}' must have the same footprint as '{atId}'");
                 else if (morphTo.RaceId != raceId) o.Problem("morphTo", $"building '{toId}' belongs to another race");
-            }
+                else if (morphTo.Placeable) o.Problem("morphTo", $"'{toId}' must not be placeable: it only exists as an upgrade");
 
-            int gold = 0, special = 0;
-            var cost = o.Obj("cost", required: true);
-            if (cost != null)
+                int gold = 0, special = 0;
+                var cost = o.Obj("cost", required: true);
+                if (cost != null)
+                {
+                    gold = cost.Int("gold", 0);
+                    special = cost.IntOr("special", 0, 0);
+                    cost.Done();
+                }
+                levels.Add(new UpgradeLevelDef { GoldCost = gold, SpecialCost = special, Ticks = o.Ticks("timeMs") });
+            }
+            else
             {
-                gold = cost.Int("gold", 0);
-                special = cost.IntOr("special", 0, 0);
-                cost.Done();
+                trackId = o.Id("track");
+                var atIds = o.Strs("atBuildings");
+                if (atIds.Count == 0) o.Problem("atBuildings", "needs at least one building");
+                foreach (string atId in atIds)
+                {
+                    var from = buildings.Find(b => b.Id == atId);
+                    if (from == null) o.Problem("atBuildings", $"unknown building '{atId}'");
+                    else if (from.RaceId != raceId) o.Problem("atBuildings", $"building '{atId}' belongs to race '{from.RaceId}', the upgrade to '{raceId}'");
+                    else if (at.Contains(from)) o.Problem("atBuildings", $"'{atId}' is listed twice");
+                    else at.Add(from);
+                }
+                int ticks = o.Ticks("timeMs");
+                foreach (var l in o.Objs("levels"))
+                {
+                    var level = new UpgradeLevelDef
+                    {
+                        GoldCost = l.IntOr("gold", 0, 0),
+                        GoldCostPct = l.IntOr("costPct", 0, 0, 1000),
+                        SpecialCost = l.IntOr("special", 0, 0),
+                        Ticks = ticks,
+                    };
+                    if (level.GoldCost == 0 && level.GoldCostPct == 0) l.ProblemHere("a level needs a price: 'gold', 'costPct' (percent of the building's price) or both");
+                    l.Done();
+                    levels.Add(level);
+                }
+                if (levels.Count == 0) o.Problem("levels", "needs at least one level");
+                if (levels.Count > 10) o.Problem("levels", "at most 10 levels");
             }
 
             var effects = new List<UpgradeEffect>();
-            foreach (var e in o.Objs("effects", required: kind == UpgradeKind.Research))
+            foreach (var e in o.Objs("effects", required: kind == UpgradeKind.Track))
             {
                 string target = e.Str("target");
                 string statText = e.Str("stat");
@@ -561,22 +598,30 @@ internal static class GameDataLoader
                     case "damageTakenPct": stat = UpgradeStat.DamageTakenPct; break;
                     case "moveSpeedPct": stat = UpgradeStat.MoveSpeedPct; break;
                     case "rangePct": stat = UpgradeStat.RangePct; break;
-                    default: e.Problem("stat", $"must be hpPct, damagePct, damageTakenPct, moveSpeedPct or rangePct, is '{statText}'"); break;
+                    case "spawnSpeedPct": stat = UpgradeStat.SpawnSpeedPct; break;
+                    default: e.Problem("stat", $"must be hpPct, damagePct, damageTakenPct, moveSpeedPct, rangePct or spawnSpeedPct, is '{statText}'"); break;
                 }
-                var unit = units.Find(u => u.Id == target);
-                var building = buildings.Find(b => b.Id == target);
-                bool all = target == "all_buildings";
-                if (unit == null && building == null && !all)
-                    e.Problem("target", $"'{target}' is neither a unit, a building nor 'all_buildings'");
-                if ((unit == null) && (stat == UpgradeStat.MoveSpeedPct || stat == UpgradeStat.RangePct))
-                    e.Problem("stat", $"'{statText}' only works on units");
+                bool spawned = target == "spawned_units";
+                bool self = target == "building";
+                if (!spawned && !self)
+                    e.Problem("target", $"must be 'spawned_units' (the units this building spawns) or 'building' (the building itself), is '{target}'");
+                if (self && (stat == UpgradeStat.MoveSpeedPct || stat == UpgradeStat.RangePct))
+                    e.Problem("stat", $"'{statText}' only works on spawned units");
+                if (spawned && stat == UpgradeStat.SpawnSpeedPct)
+                    e.Problem("stat", "'spawnSpeedPct' belongs to the building: use target 'building'");
+                if (spawned || stat == UpgradeStat.SpawnSpeedPct)
+                {
+                    foreach (var b in at)
+                        if (b.SpawnsId == null) e.Problem("target", $"'{b.Id}' spawns no units, so this effect would do nothing there");
+                }
                 int value = e.Int("value", -90, 1000);
                 if (value == 0) e.Problem("value", "must not be 0");
                 e.Done();
-                effects.Add(new UpgradeEffect { Unit = unit, Building = unit == null ? building : null, AllBuildings = unit == null && building == null && all, Stat = stat, Value = value });
+                effects.Add(new UpgradeEffect { SpawnedUnits = spawned, ThisBuilding = self, Stat = stat, Value = value });
             }
             if (kind == UpgradeKind.Morph && effects.Count > 0) o.Problem("effects", "a morph has no effects; the new building type carries the stats");
 
+            var first = levels.Count > 0 ? levels[0] : new UpgradeLevelDef();
             var def = new UpgradeDef
             {
                 Id = id,
@@ -584,12 +629,15 @@ internal static class GameDataLoader
                 Name = o.Str("name"),
                 RaceId = raceId,
                 Kind = kind,
-                At = at ?? (buildings.Count > 0 ? buildings[0] : null!),
+                At = at.Count > 0 ? at[0] : (buildings.Count > 0 ? buildings[0] : null!),
+                AtBuildings = at,
                 MorphTo = morphTo,
-                GoldCost = gold,
-                SpecialCost = special,
-                Ticks = o.Ticks("timeMs"),
-                MaxLevel = kind == UpgradeKind.Research ? o.IntOr("maxLevel", 1, 1, 10) : 1,
+                TrackId = trackId,
+                Levels = levels,
+                GoldCost = first.GoldCost,
+                SpecialCost = first.SpecialCost,
+                Ticks = first.Ticks,
+                MaxLevel = Math.Max(1, levels.Count),
                 Effects = effects,
             };
             o.Done();
@@ -597,10 +645,29 @@ internal static class GameDataLoader
         }
         root.Done();
 
+        // A building that is the result of a morph descends from the building the morph starts at, and keeps the
+        // tracks of the building it was placed as. A building reached by two different morphs would be ambiguous.
+        foreach (var b in buildings) b.BaseBuilding = b;
+        var morphs = list.Where(u => u.Kind == UpgradeKind.Morph && u.MorphTo != null && u.AtBuildings.Count > 0).ToList();
+        for (int pass = 0; pass <= morphs.Count; pass++)
+        {
+            bool changed = false;
+            foreach (var m in morphs)
+            {
+                var root0 = m.At.BaseBuilding;
+                if (ReferenceEquals(m.MorphTo!.BaseBuilding, root0)) continue;
+                m.MorphTo.BaseBuilding = root0;
+                changed = true;
+            }
+            if (!changed) break;
+            if (pass == morphs.Count) root.Problem("upgrades", "the morphs form a loop");
+        }
         foreach (var b in buildings)
         {
-            var own = list.Where(u => ReferenceEquals(u.At, b)).ToArray();
+            var own = list.Where(u => u.Kind == UpgradeKind.Morph ? ReferenceEquals(u.At, b) : u.AtBuildings.Contains(b.BaseBuilding)).ToArray();
             if (own.Length > 0) b.Upgrades = own;
+            foreach (string track in own.Where(u => u.Kind == UpgradeKind.Track).GroupBy(u => u.TrackId).Where(g => g.Count() > 1).Select(g => g.Key))
+                root.Problem("upgrades", $"building '{b.Id}' is offered two upgrades of track '{track}'");
         }
         return list;
     }

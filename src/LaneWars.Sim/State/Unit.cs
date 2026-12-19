@@ -49,6 +49,22 @@ public sealed class Unit : IEntity
     public int TargetId => TargetUnit is { IsAlive: true } ? TargetUnit.Id : TargetBuilding is { IsAlive: true } ? TargetBuilding.Id : 0;
     public bool TargetIsBuilding => TargetUnit is not { IsAlive: true } && TargetBuilding is { IsAlive: true };
 
+    /// <summary>
+    /// The unit's own stats. A unit keeps the stats it was spawned with: they contain the Weapons and Armor levels
+    /// its building had at that moment and never change afterwards. Equal to the values of <see cref="Def"/> for a
+    /// unit from a building without upgrades. <see cref="MaxHp"/> belongs to the same set.
+    /// </summary>
+    public int AttackDamage => Mods.Damage;
+    /// <summary>Damage and healing in percent of the type's base values (100 = no Weapons upgrade).</summary>
+    public int DamagePct => Mods.DamagePct;
+    public int AttackRangeMm => Mods.RangeMm;
+    /// <summary>Millimetres per tick, before temporary effects such as a charge.</summary>
+    public int MoveSpeed => Mods.MoveSpeed;
+    /// <summary>Damage the unit takes in percent (100 = normal).</summary>
+    public int DamageTakenPct => Mods.DamageTakenPct;
+    /// <summary>The building that spawned the unit, 0 if none did (debug spawns, summoned units).</summary>
+    public int SourceBuildingId { get; internal set; }
+
     internal Unit? TargetUnit;
     internal Building? TargetBuilding;
     internal UnitMods Mods = null!;
@@ -70,11 +86,15 @@ public sealed class Unit : IEntity
     internal int GridCell;
 }
 
-/// <summary>A unit type's stats for one player after upgrades.</summary>
+/// <summary>
+/// The stats of the units one building spawns at its current upgrade levels. Never changed after it was built:
+/// when the levels change the building gets a new set, and the units already spawned keep the old one.
+/// </summary>
 internal sealed class UnitMods
 {
     public int MaxHp;
     public int Damage;
+    public int DamagePct = 100;
     public int DamageTakenPct = 100;
     public int MoveSpeed;
     public int RangeMm;

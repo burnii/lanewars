@@ -7,81 +7,208 @@
       "kind": "morph",
       "at": "market",
       "morphTo": "guild_hall",
-      "cost": { "gold": 250 },
+      "cost": {
+        "gold": 250
+      },
       "timeMs": 15000
     },
     {
       "id": "castle_walls",
       "name": "Castle Walls",
       "race": "highmark",
-      "kind": "research",
-      "at": "highmark_castle",
-      "cost": { "gold": 100, "special": 2 },
+      "kind": "track",
+      "track": "walls",
+      "atBuildings": [
+        "highmark_castle"
+      ],
       "timeMs": 20000,
-      "maxLevel": 3,
-      "effects": [ { "target": "highmark_castle", "stat": "hpPct", "value": 20 } ]
+      "levels": [
+        {
+          "gold": 100,
+          "special": 2
+        },
+        {
+          "gold": 150,
+          "special": 2
+        },
+        {
+          "gold": 200,
+          "special": 2
+        }
+      ],
+      "effects": [
+        {
+          "target": "building",
+          "stat": "hpPct",
+          "value": 20
+        }
+      ]
     },
     {
-      "id": "knight_armor",
-      "name": "Knight Armor",
+      "id": "tempered_arms",
+      "name": "Tempered Arms",
       "race": "highmark",
-      "kind": "research",
-      "at": "stable",
-      "cost": { "gold": 150, "special": 2 },
-      "timeMs": 20000,
-      "maxLevel": 2,
-      "effects": [ { "target": "knight", "stat": "damageTakenPct", "value": -12 } ]
-    },
-    {
-      "id": "tempered_spears",
-      "name": "Tempered Spears",
-      "race": "highmark",
-      "kind": "research",
-      "at": "barracks",
-      "cost": { "gold": 100, "special": 1 },
+      "kind": "track",
+      "track": "weapons",
+      "atBuildings": [
+        "barracks",
+        "archery_range",
+        "stable",
+        "monastery",
+        "siege_workshop"
+      ],
       "timeMs": 15000,
-      "maxLevel": 2,
-      "effects": [ { "target": "militia", "stat": "damagePct", "value": 15 } ]
+      "levels": [
+        {
+          "costPct": 20
+        },
+        {
+          "costPct": 30
+        },
+        {
+          "costPct": 40,
+          "special": 1
+        }
+      ],
+      "effects": [
+        {
+          "target": "spawned_units",
+          "stat": "damagePct",
+          "value": 15
+        }
+      ]
     },
     {
-      "id": "bodkin_arrows",
-      "name": "Bodkin Arrows",
+      "id": "plate_and_mail",
+      "name": "Plate and Mail",
       "race": "highmark",
-      "kind": "research",
-      "at": "archery_range",
-      "cost": { "gold": 100, "special": 1 },
+      "kind": "track",
+      "track": "armor",
+      "atBuildings": [
+        "barracks",
+        "archery_range",
+        "stable",
+        "monastery",
+        "siege_workshop"
+      ],
       "timeMs": 15000,
-      "maxLevel": 2,
-      "effects": [ { "target": "longbowman", "stat": "damagePct", "value": 15 } ]
+      "levels": [
+        {
+          "costPct": 20
+        },
+        {
+          "costPct": 30
+        },
+        {
+          "costPct": 40,
+          "special": 1
+        }
+      ],
+      "effects": [
+        {
+          "target": "spawned_units",
+          "stat": "hpPct",
+          "value": 15
+        }
+      ]
     },
     {
-      "id": "masonry",
-      "name": "Masonry",
+      "id": "drill_yard",
+      "name": "Drill Yard",
       "race": "highmark",
-      "kind": "research",
-      "at": "quarry",
-      "cost": { "gold": 150, "special": 2 },
-      "timeMs": 20000,
-      "maxLevel": 1,
-      "effects": [ { "target": "all_buildings", "stat": "hpPct", "value": 20 } ]
+      "kind": "track",
+      "track": "drill",
+      "atBuildings": [
+        "barracks",
+        "archery_range",
+        "stable",
+        "monastery",
+        "siege_workshop"
+      ],
+      "timeMs": 15000,
+      "levels": [
+        {
+          "costPct": 20
+        },
+        {
+          "costPct": 30
+        },
+        {
+          "costPct": 40,
+          "special": 1
+        }
+      ],
+      "effects": [
+        {
+          "target": "building",
+          "stat": "spawnSpeedPct",
+          "value": 15
+        }
+      ]
     },
     {
       "id": "living_walls",
       "name": "Living Walls",
       "race": "verdant",
-      "kind": "research",
-      "at": "verdant_castle",
-      "cost": {
-        "gold": 100,
-        "special": 2
-      },
+      "kind": "track",
+      "track": "walls",
+      "atBuildings": [
+        "verdant_castle"
+      ],
       "timeMs": 20000,
-      "maxLevel": 3,
+      "levels": [
+        {
+          "gold": 100,
+          "special": 2
+        },
+        {
+          "gold": 150,
+          "special": 2
+        },
+        {
+          "gold": 200,
+          "special": 2
+        }
+      ],
       "effects": [
         {
-          "target": "verdant_castle",
+          "target": "building",
           "stat": "hpPct",
           "value": 20
+        }
+      ]
+    },
+    {
+      "id": "barbed_growth",
+      "name": "Barbed Growth",
+      "race": "verdant",
+      "kind": "track",
+      "track": "weapons",
+      "atBuildings": [
+        "bramble_nest",
+        "pollen_spire",
+        "root_hollow",
+        "moonpetal_shrine",
+        "ancient_seed"
+      ],
+      "timeMs": 15000,
+      "levels": [
+        {
+          "costPct": 20
+        },
+        {
+          "costPct": 30
+        },
+        {
+          "costPct": 40,
+          "special": 1
+        }
+      ],
+      "effects": [
+        {
+          "target": "spawned_units",
+          "stat": "damagePct",
+          "value": 15
         }
       ]
     },
@@ -89,79 +216,67 @@
       "id": "ironbark",
       "name": "Ironbark",
       "race": "verdant",
-      "kind": "research",
-      "at": "root_hollow",
-      "cost": {
-        "gold": 150,
-        "special": 2
-      },
-      "timeMs": 20000,
-      "maxLevel": 2,
-      "effects": [
-        {
-          "target": "mossback_treant",
-          "stat": "damageTakenPct",
-          "value": -12
-        }
-      ]
-    },
-    {
-      "id": "barbed_thorns",
-      "name": "Barbed Thorns",
-      "race": "verdant",
-      "kind": "research",
-      "at": "bramble_nest",
-      "cost": {
-        "gold": 100,
-        "special": 1
-      },
+      "kind": "track",
+      "track": "armor",
+      "atBuildings": [
+        "bramble_nest",
+        "pollen_spire",
+        "root_hollow",
+        "moonpetal_shrine",
+        "ancient_seed"
+      ],
       "timeMs": 15000,
-      "maxLevel": 2,
-      "effects": [
+      "levels": [
         {
-          "target": "thornling",
-          "stat": "damagePct",
-          "value": 15
+          "costPct": 20
+        },
+        {
+          "costPct": 30
+        },
+        {
+          "costPct": 40,
+          "special": 1
         }
-      ]
-    },
-    {
-      "id": "heavy_pods",
-      "name": "Heavy Pods",
-      "race": "verdant",
-      "kind": "research",
-      "at": "pollen_spire",
-      "cost": {
-        "gold": 100,
-        "special": 1
-      },
-      "timeMs": 15000,
-      "maxLevel": 2,
+      ],
       "effects": [
         {
-          "target": "seedcaster",
-          "stat": "damagePct",
-          "value": 15
-        }
-      ]
-    },
-    {
-      "id": "deep_roots",
-      "name": "Deep Roots",
-      "race": "verdant",
-      "kind": "research",
-      "at": "sap_well",
-      "cost": {
-        "gold": 150,
-        "special": 2
-      },
-      "timeMs": 20000,
-      "maxLevel": 1,
-      "effects": [
-        {
-          "target": "all_buildings",
+          "target": "spawned_units",
           "stat": "hpPct",
-          "value": 20
+          "value": 15
+        }
+      ]
+    },
+    {
+      "id": "quickening",
+      "name": "Quickening",
+      "race": "verdant",
+      "kind": "track",
+      "track": "drill",
+      "atBuildings": [
+        "bramble_nest",
+        "pollen_spire",
+        "root_hollow",
+        "moonpetal_shrine",
+        "ancient_seed"
+      ],
+      "timeMs": 15000,
+      "levels": [
+        {
+          "costPct": 20
+        },
+        {
+          "costPct": 30
+        },
+        {
+          "costPct": 40,
+          "special": 1
+        }
+      ],
+      "effects": [
+        {
+          "target": "building",
+          "stat": "spawnSpeedPct",
+          "value": 15
         }
       ]
     }

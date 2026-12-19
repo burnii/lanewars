@@ -108,7 +108,7 @@ public sealed class HealAbility : AbilityDef
         unit.CastStartTick = match.RoundTick;
         var first = match.WoundedScratch[0];
         match.Events.AbilityTriggered.Add(new AbilityTriggeredEvent(unit.Id, unit.Player, unit.Def, this, unit.X, unit.Y, first.Id, first.X, first.Y));
-        for (int i = 0; i < found; i++) match.HealUnit(unit, match.WoundedScratch[i], Amount);
+        for (int i = 0; i < found; i++) match.HealUnit(unit, match.WoundedScratch[i], IntMath.Pct(Amount, unit.Mods.DamagePct));
     }
 }
 

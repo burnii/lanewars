@@ -194,13 +194,13 @@ public class DataTests
         var files = TestData.PatchedFiles(r =>
         {
             r["races.json"]["races"]![0]!["castle"] = "barracks";
-            r.ById("upgrades.json", "knight_armor")["effects"]![0]!["target"] = "paladin";
+            r.ById("upgrades.json", "tempered_arms")["atBuildings"]!.AsArray().Add("paladin_hall");
             r["ai.json"]["openings"]![0]!["build"]!.AsArray().Add("guild_hall");
             r.Building("mill")["link"]!["requires"] = "windmill";
         });
         Assert.False(GameData.TryLoad(files, out _, out var problems));
         Assert.Contains(problems, p => p.File == "races.json" && p.Field == "races[highmark].castle");
-        Assert.Contains(problems, p => p.File == "upgrades.json" && p.Message.Contains("paladin"));
+        Assert.Contains(problems, p => p.File == "upgrades.json" && p.Message.Contains("paladin_hall"));
         Assert.Contains(problems, p => p.File == "ai.json" && p.Message.Contains("guild_hall"));
         Assert.Contains(problems, p => p.File == "buildings.json" && p.Message.Contains("windmill"));
     }

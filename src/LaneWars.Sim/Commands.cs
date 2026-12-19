@@ -32,6 +32,14 @@ public sealed record DemolishBuildingCommand(int Player, int BuildingId) : Comma
 /// <param name="Y">World position of the centre, millimetres.</param>
 public sealed record UseLastResortCommand(int Player, int X, int Y) : Command(Player);
 
+/// <summary>The next level of an upgrade at one building, as <see cref="Match.GetUpgradeOffer"/> reports it.</summary>
+/// <param name="Level">Levels the building already has.</param>
+/// <param name="MaxLevel">1 for a morph.</param>
+/// <param name="GoldCost">Price of the next level at this building; 0 once <paramref name="Level"/> equals <paramref name="MaxLevel"/>.</param>
+/// <param name="Ticks">How long the next level takes.</param>
+/// <param name="Result"><see cref="CommandResult.Ok"/> if the player could buy it now, else the reason.</param>
+public readonly record struct UpgradeOffer(UpgradeDef Upgrade, int Level, int MaxLevel, int GoldCost, int SpecialCost, int Ticks, CommandResult Result);
+
 /// <summary>Result of checking a command. Anything but <see cref="Ok"/> is the reason for a rejection.</summary>
 public enum CommandResult
 {

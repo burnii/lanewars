@@ -32,7 +32,10 @@
     "maxAuraBuildings": 3,
     "upgradeMinReturnPct": 100,
     "castleDamagedPct": 80,
-    "growthSaveHorizonPct": 100
+    "growthSaveHorizonPct": 100,
+    "lastResortMinBounty": 75,
+    "lastResortCastlePct": 60,
+    "lastResortLastChargePct": 150
   },
   "openings": [
     {
@@ -123,7 +126,8 @@
           "weight": 1
         }
       ],
-      "followsEnemyEconomy": false
+      "followsEnemyEconomy": false,
+      "usesLastResort": false
     },
     {
       "id": "medium",
@@ -171,7 +175,8 @@
           "weight": 1
         }
       ],
-      "followsEnemyEconomy": false
+      "followsEnemyEconomy": false,
+      "usesLastResort": true
     },
     {
       "id": "hard",
@@ -203,7 +208,8 @@
           "weight": 1
         }
       ],
-      "followsEnemyEconomy": true
+      "followsEnemyEconomy": true,
+      "usesLastResort": true
     }
   ],
   "counters": [

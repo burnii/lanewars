@@ -29,7 +29,6 @@ public sealed partial class Match
             Array.Clear(player.OwnedByPlacedType);
             player.Stats = new PlayerStats(Data);
             _zones[p].Clear();
-            RecomputeMods(player);
             player.Castle = CreateBuilding(player, player.Race.Castle, Data.Map.CastleCell, complete: true);
             RefreshSupport(player);
         }

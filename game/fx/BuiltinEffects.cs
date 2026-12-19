@@ -15,8 +15,8 @@ public static class BuiltinEffects
     {
         spawner.Register("hit_spark", HitSpark);
         // Stand-ins for the two Last Resort strikes until the effect scenes vfx/signal_fire.tscn and vfx/grove_wrath.tscn exist.
-        spawner.Register("signal_fire", () => Strike("signal_fire", new Color(1f, 0.93f, 0.7f), new Color(1f, 0.5f, 0.12f), new Color(0.75f, 0.12f, 0.05f), -1f));
-        spawner.Register("grove_wrath", () => Strike("grove_wrath", new Color(0.9f, 1f, 0.7f), new Color(0.45f, 0.85f, 0.25f), new Color(0.35f, 0.22f, 0.08f), 1f));
+        spawner.Register("signal_fire", () => Strike("signal_fire", new Color(1f, 0.9f, 0.55f), new Color(1f, 0.48f, 0.1f), new Color(0.7f, 0.12f, 0.05f), 1f));
+        spawner.Register("grove_wrath", () => Strike("grove_wrath", new Color(0.85f, 1f, 0.6f), new Color(0.4f, 0.8f, 0.22f), new Color(0.2f, 0.36f, 0.1f), 0.7f));
     }
 
     private static ShaderMaterial ParticleMaterial(string shaderPath, float energy = 1f, float shape = 0f)
@@ -101,59 +101,64 @@ public static class BuiltinEffects
     }
 
     /// <summary>
-    /// A strike over a circle of 10 m radius: a ring of sparks at the rim, embers, and columns
-    /// over the whole disc that fall from above (<paramref name="rise"/> below 0) or shoot up
-    /// from the ground (above 0).
+    /// A strike over a circle of 10 m radius (the spawner scales it to the real one): the ground
+    /// lights up and a shock wave runs to the rim (StrikeGround), soft flames stand over the whole
+    /// disc, sparks fly from the rim and dark smoke hangs for a moment. <paramref name="rise"/>
+    /// scales how fast the flames climb. The three colours are the only difference between the
+    /// races' strikes until real effects exist.
     /// </summary>
     public static Node3D Strike(string name, Color hot, Color mid, Color cool, float rise)
     {
         const float radius = 10f;
+        const float seconds = 1.6f;
         var root = new Node3D { Name = name };
-        root.SetMeta("lifetime", 1.4f);
+        root.SetMeta("lifetime", seconds);
         var box = new Aabb(new Vector3(-16, -2, -16), new Vector3(32, 30, 32));
+        // The ground carries the effect: fill, shock wave, rim and a glow that dies away.
+        root.AddChild(new StrikeGround(radius, seconds, hot, mid, cool));
 
-        GpuParticles3D Emitter(string id, int amount, double life, ParticleProcessMaterial process, float quad, float energy, float shape)
+        GpuParticles3D Emitter(string id, int amount, double life, ParticleProcessMaterial process, float quad, string shader, float energy, float shape)
         {
             var p = new GpuParticles3D
             {
-                Name = id, Amount = amount, Lifetime = life, OneShot = true, Explosiveness = 0.9f, Emitting = false, ProcessMaterial = process,
-                DrawPass1 = new QuadMesh { Size = new Vector2(quad, quad), Material = ParticleMaterial("res://shaders/vfx_add.gdshader", energy, shape) },
+                Name = id, Amount = amount, Lifetime = life, OneShot = true, Explosiveness = 0.85f, Emitting = false, ProcessMaterial = process,
+                DrawPass1 = new QuadMesh { Size = new Vector2(quad, quad), Material = ParticleMaterial(shader, energy, shape) },
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityAabb = box,
             };
             root.AddChild(p);
             return p;
         }
 
-        Emitter("Rim", 120, 0.8, new ParticleProcessMaterial
+        // Soft, alpha-blended tongues over the whole disc: they keep their colour where many overlap.
+        Emitter("Flames", 110, 0.95, new ParticleProcessMaterial
+        {
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Ring, EmissionRingAxis = Vector3.Up, EmissionRingRadius = radius * 0.95f,
+            EmissionRingInnerRadius = 0f, EmissionRingHeight = 0.3f,
+            Direction = Vector3.Up, Spread = 14f, InitialVelocityMin = 3f * rise, InitialVelocityMax = 8f * rise, Gravity = new Vector3(0, 2f, 0),
+            ScaleMin = 0.7f, ScaleMax = 1.4f, ScaleCurve = Curve((0f, 0.5f), (0.3f, 1f), (1f, 0.35f)),
+            ColorRamp = Ramp((0f, new Color(hot, 0.95f)), (0.35f, new Color(mid, 0.9f)), (0.75f, new Color(cool, 0.55f)), (1f, new Color(cool, 0f))),
+        }, 2.6f, "res://shaders/vfx_soft.gdshader", 1f, 0f);
+
+        // Sparks thrown up from the rim.
+        Emitter("Rim", 90, 0.9, new ParticleProcessMaterial
         {
             EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Ring, EmissionRingAxis = Vector3.Up, EmissionRingRadius = radius,
             EmissionRingInnerRadius = radius - 0.4f, EmissionRingHeight = 0.2f,
-            Direction = Vector3.Up, Spread = 35f, InitialVelocityMin = 5f, InitialVelocityMax = 13f, Gravity = new Vector3(0, -20f, 0),
-            ScaleMin = 0.7f, ScaleMax = 1.5f, ScaleCurve = Curve((0f, 1f), (1f, 0f)),
+            Direction = Vector3.Up, Spread = 30f, InitialVelocityMin = 5f, InitialVelocityMax = 12f, Gravity = new Vector3(0, -18f, 0),
+            ScaleMin = 0.7f, ScaleMax = 1.4f, ScaleCurve = Curve((0f, 1f), (1f, 0f)),
             ColorRamp = Ramp((0f, new Color(hot, 1f)), (0.5f, new Color(mid, 1f)), (1f, new Color(cool, 0f))),
-        }, 0.34f, 1.5f, 1f);
+        }, 0.3f, "res://shaders/vfx_add.gdshader", 1.1f, 1f);
 
-        var falling = rise < 0f;
-        var columns = Emitter("Columns", 70, 0.75, new ParticleProcessMaterial
+        // Dark smoke that hangs for a moment after the fire.
+        var smoke = new Color(cool.R * 0.25f, cool.G * 0.25f, cool.B * 0.25f);
+        Emitter("Smoke", 40, 1.5, new ParticleProcessMaterial
         {
-            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Ring, EmissionRingAxis = Vector3.Up, EmissionRingRadius = radius * 0.93f,
-            EmissionRingInnerRadius = 0f, EmissionRingHeight = 0.2f,
-            Direction = falling ? Vector3.Down : Vector3.Up, Spread = 6f, InitialVelocityMin = falling ? 20f : 9f, InitialVelocityMax = falling ? 26f : 16f,
-            Gravity = new Vector3(0, falling ? -6f : -22f, 0),
-            ScaleMin = 0.8f, ScaleMax = 1.6f, ScaleCurve = Curve((0f, 0.6f), (0.5f, 1f), (1f, 0.2f)),
-            ColorRamp = Ramp((0f, new Color(hot, 1f)), (0.45f, new Color(mid, 1f)), (1f, new Color(cool, 0f))),
-        }, 1.5f, 0.9f, 0f);
-        columns.Explosiveness = 0.55f;
-        if (falling) columns.Position = new Vector3(0f, 15f, 0f);
-
-        Emitter("Embers", 90, 1.3, new ParticleProcessMaterial
-        {
-            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Ring, EmissionRingAxis = Vector3.Up, EmissionRingRadius = radius * 0.9f,
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Ring, EmissionRingAxis = Vector3.Up, EmissionRingRadius = radius * 0.85f,
             EmissionRingInnerRadius = 0f, EmissionRingHeight = 0.3f,
-            Direction = Vector3.Up, Spread = 60f, InitialVelocityMin = 2f, InitialVelocityMax = 8f, Gravity = new Vector3(0, -7f, 0),
-            ScaleMin = 0.5f, ScaleMax = 1.1f, ScaleCurve = Curve((0f, 1f), (1f, 0f)),
-            ColorRamp = Ramp((0f, new Color(mid, 1f)), (1f, new Color(cool, 0f))),
-        }, 0.26f, 1.3f, 1f).Explosiveness = 0.7f;
+            Direction = Vector3.Up, Spread = 20f, InitialVelocityMin = 1.5f, InitialVelocityMax = 4f, Gravity = new Vector3(0, 1f, 0),
+            ScaleMin = 0.8f, ScaleMax = 1.5f, ScaleCurve = Curve((0f, 0.4f), (1f, 1.3f)),
+            ColorRamp = Ramp((0f, new Color(smoke, 0f)), (0.3f, new Color(smoke, 0.45f)), (1f, new Color(smoke, 0f))),
+        }, 3.2f, "res://shaders/vfx_soft.gdshader", 1f, 0f).Explosiveness = 0.6f;
         return root;
     }
 

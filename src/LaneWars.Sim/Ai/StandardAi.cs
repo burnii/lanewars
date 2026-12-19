@@ -33,7 +33,11 @@ internal sealed class StandardAi : IAiController
     private readonly AiRulesDef _rules;
     private readonly AiOpeningDef? _forcedOpening;
     private readonly SimRng _rng;
+    /// <summary>Cap on the work of one Last Resort decision; not a balance value.</summary>
+    private const int MaxLastResortCentres = 32;
+
     private readonly List<Option> _options = new();
+    private readonly List<Unit> _intruders = new();
     private readonly List<BuildingDef> _opening = new();
     private readonly List<BuildingDef> _chain = new();
     private readonly int[] _myCount;
@@ -98,6 +102,7 @@ internal sealed class StandardAi : IAiController
         if (_rng.Chance(_difficulty.IdlePct)) return;
 
         var me = match.Players[player];
+        if (_difficulty.UsesLastResort) ConsiderLastResort(match, player, commands);
 
         // The opening is a fixed build order: save for the next entry, place it, move on.
         while (_openingIndex < _opening.Count)
@@ -156,6 +161,49 @@ internal sealed class StandardAi : IAiController
             if (Execute(match, player, chosen, commands)) return;
             _options.RemoveAt(best); // no room for it: try the next best
         }
+    }
+
+    /// <summary>
+    /// Calls the Last Resort on the spot inside the own base where one strike destroys the most valuable crowd of
+    /// enemy units, if that crowd is big enough. The cooldown keeps it from spending both charges on one attack,
+    /// and the last charge waits for a bigger catch unless the castle is already in danger.
+    /// </summary>
+    private void ConsiderLastResort(Match match, int player, List<Command> commands)
+    {
+        var me = match.Players[player];
+        if (me.LastResortCharges <= 0 || me.LastResortCooldownTicks > 0 || me.PendingLastResort != null) return;
+        var map = _data.Map;
+        _intruders.Clear();
+        foreach (var u in match.Units)
+            if (u.Player != player && map.IsInZone(player, u.X)) _intruders.Add(u);
+        if (_intruders.Count == 0) return;
+
+        long needed = _rules.LastResortMinBounty;
+        bool castleInDanger = (long)me.Castle.Hp * 100 < (long)me.Castle.MaxHp * _rules.LastResortCastlePct;
+        if (castleInDanger) needed /= 2;
+        else if (me.LastResortCharges == 1) needed = needed * _rules.LastResortLastChargePct / 100;
+
+        long radius = map.LastResort.RadiusMm;
+        long best = 0;
+        Unit? centre = null;
+        // Every intruder is a candidate centre; with very many of them, every n-th is enough.
+        int stride = 1 + _intruders.Count / MaxLastResortCentres;
+        for (int i = 0; i < _intruders.Count; i += stride)
+        {
+            var c = _intruders[i];
+            long value = 0;
+            foreach (var u in _intruders)
+            {
+                long reach = radius + u.Radius;
+                if (IntMath.DistSq(u.X, u.Y, c.X, c.Y) <= reach * reach) value += u.Def.Bounty;
+            }
+            if (value <= best) continue;
+            best = value;
+            centre = c;
+        }
+        if (centre == null || best < needed) return;
+        if (match.CanUseLastResort(player, centre.X, centre.Y) != CommandResult.Ok) return;
+        commands.Add(new UseLastResortCommand(player, centre.X, centre.Y));
     }
 
     private bool Execute(Match match, int player, in Option option, List<Command> commands)
@@ -264,9 +312,9 @@ internal sealed class StandardAi : IAiController
                 foreach (var b in race.BuildMenu)
                     if (IsProducer(b)) Add(b, _scores.Producer, me, false);
             }
-            // Special resource the answer needs for a building is not spent on upgrades.
-            if (d.UsesUpgrades && !wantsSpecial && me.Special > 0) AddResearchOptions(match, player);
         }
+        // Special resource the answer needs for a building is not spent on upgrades.
+        if (d.UsesUpgrades && !wantsSpecial) AddTrackOptions(match, player);
     }
 
     /// <summary>
@@ -365,7 +413,7 @@ internal sealed class StandardAi : IAiController
         }
 
         if (bestBuilding != null) Add(bestBuilding, _scores.Economy, me, false);
-        else if (bestUpgrade != null) Add(bestUpgrade, bestAt, _scores.Morph);
+        else if (bestUpgrade != null) Add(bestUpgrade, bestAt, _scores.Morph, bestUpgrade.GoldCost, bestUpgrade.SpecialCost);
     }
 
     /// <summary>
@@ -386,15 +434,15 @@ internal sealed class StandardAi : IAiController
         });
     }
 
-    private void Add(UpgradeDef upgrade, int buildingId, int score)
+    private void Add(UpgradeDef upgrade, int buildingId, int score, int gold, int special)
     {
         _options.Add(new Option
         {
             Upgrade = upgrade,
             UpgradeBuildingId = buildingId,
             Score = score,
-            Gold = upgrade.GoldCost,
-            Special = upgrade.SpecialCost,
+            Gold = gold,
+            Special = special,
         });
     }
 
@@ -466,31 +514,49 @@ internal sealed class StandardAi : IAiController
         return false;
     }
 
-    private void AddResearchOptions(Match match, int player)
+    /// <summary>
+    /// Upgrades belong to single buildings, so the question is asked per building: is the next level of one of
+    /// its tracks a better buy than another building? A level is worth the share it adds to what the building
+    /// puts out, times the building's price; it is wanted when that reaches the configured share of its own
+    /// price. Only the best level on offer becomes an option. An upgrade that makes the castle tougher is
+    /// bought once the castle is under real pressure.
+    /// </summary>
+    private void AddTrackOptions(Match match, int player)
     {
         var me = match.Players[player];
-        foreach (var upgrade in me.Race.Upgrades)
+        UpgradeDef? best = null;
+        int bestAt = 0, bestGold = 0, bestSpecial = 0;
+        long bestReturn = 0;
+        bool castleDamaged = (long)me.Castle.Hp * 100 < (long)me.Castle.MaxHp * _rules.CastleDamagedPct;
+        foreach (var b in match.Buildings)
         {
-            if (upgrade.Kind != UpgradeKind.Research) continue;
-            if (me.GetUpgradeLevel(upgrade) >= upgrade.MaxLevel || me.Special < upgrade.SpecialCost) continue;
-            int at = FindUpgradeBuilding(match, player, upgrade);
-            if (at == 0 || match.CanUpgrade(player, at, upgrade.Id) is CommandResult.UpgradeInProgress or CommandResult.BuildingBusy) continue;
-
-            // An upgrade is worth its gold when it adds more fighting power than the same gold spent on another
-            // spawner: its percentage times the price of the spawners it improves. Upgrades that only make the
-            // castle or the buildings tougher are bought once the castle is under real pressure.
-            long worth = 0;
-            bool defensive = false;
-            foreach (var effect in upgrade.Effects)
+            if (b.Player != player || !b.IsComplete || b.ActiveUpgrade != null) continue;
+            foreach (var upgrade in b.Def.Upgrades)
             {
-                if (effect.Unit?.SpawnedBy != null) worth += (long)Math.Abs(effect.Value) * _myCount[effect.Unit.SpawnedBy.Index] * effect.Unit.SpawnedBy.GoldCost;
-                else defensive = true;
+                if (upgrade.Kind != UpgradeKind.Track) continue;
+                var offer = match.GetUpgradeOffer(player, b.Id, upgrade);
+                if (offer.Level >= offer.MaxLevel || offer.SpecialCost > me.Special || offer.GoldCost <= 0) continue;
+
+                long gain = 0;
+                bool defensive = false;
+                foreach (var effect in upgrade.Effects)
+                {
+                    if (effect.SpawnedUnits || effect.Stat == UpgradeStat.SpawnSpeedPct) gain += Math.Abs(effect.Value);
+                    else defensive = true;
+                }
+                long returnPct;
+                if (gain > 0) returnPct = gain * b.PlacedAs.GoldCost * 100 / ((long)offer.GoldCost * 100);
+                else if (defensive && castleDamaged) returnPct = _rules.UpgradeMinReturnPct;
+                else continue;
+                if (returnPct < _rules.UpgradeMinReturnPct || returnPct <= bestReturn) continue;
+                best = upgrade;
+                bestAt = b.Id;
+                bestGold = offer.GoldCost;
+                bestSpecial = offer.SpecialCost;
+                bestReturn = returnPct;
             }
-            bool wanted = defensive
-                ? (long)me.Castle.Hp * 100 < (long)me.Castle.MaxHp * _rules.CastleDamagedPct
-                : worth >= (long)upgrade.GoldCost * _rules.UpgradeMinReturnPct;
-            if (wanted) Add(upgrade, at, _scores.Upgrade + _rng.Next(10));
         }
+        if (best != null) Add(best, bestAt, _scores.Upgrade + _rng.Next(10), bestGold, bestSpecial);
     }
 
     // ---------------------------------------------------------------- placement

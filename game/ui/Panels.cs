@@ -41,9 +41,9 @@ public sealed partial class MessageLine : PanelContainer
     }
 
     /// <summary>Shows a line that stays until <see cref="Release"/> (the "Paused" notice).</summary>
-    public void Hold(string text)
+    public void Hold(string text, bool bad = false)
     {
-        Say(text, bad: false, seconds: 1f);
+        Say(text, bad, seconds: 1f);
         _held = true;
     }
 

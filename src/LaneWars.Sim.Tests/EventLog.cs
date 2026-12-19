@@ -27,6 +27,9 @@ internal sealed class EventLog
     public readonly List<(int Tick, RoundStartedEvent E)> RoundStarted = new();
     public readonly List<(int Tick, RoundEndedEvent E)> RoundEnded = new();
     public readonly List<(int Tick, MatchEndedEvent E)> MatchEnded = new();
+    public readonly List<(int Tick, BuildingDemolishedEvent E)> BuildingDemolished = new();
+    public readonly List<(int Tick, LastResortCalledEvent E)> LastResortCalled = new();
+    public readonly List<(int Tick, LastResortStruckEvent E)> LastResortStruck = new();
 
     /// <summary>Copies the events of the tick that was just stepped.</summary>
     public void Read(Match match)
@@ -55,6 +58,9 @@ internal sealed class EventLog
         foreach (var x in e.RoundStarted) RoundStarted.Add((t, x));
         foreach (var x in e.RoundEnded) RoundEnded.Add((t, x));
         foreach (var x in e.MatchEnded) MatchEnded.Add((t, x));
+        foreach (var x in e.BuildingDemolished) BuildingDemolished.Add((t, x));
+        foreach (var x in e.LastResortCalled) LastResortCalled.Add((t, x));
+        foreach (var x in e.LastResortStruck) LastResortStruck.Add((t, x));
     }
 
     /// <summary>Steps the match and records every tick's events.</summary>

@@ -20,11 +20,13 @@ public static class Describe
 
     public static List<(string Text, LineKind Kind)> Building(GameData data, BuildingDef def, RaceDef race, int goldCost)
     {
-        var lines = new List<(string, LineKind)>
+        var lines = new List<(string, LineKind)>();
+        foreach (var line in Purpose(data, def, race, goldCost)) lines.Add((line, LineKind.Normal));
+        lines.AddRange(new (string, LineKind)[]
         {
             (Loc.T("build.tier", def.Tier) + "  ·  " + Loc.Named("category", def.Category.ToString().ToLowerInvariant()) + "  ·  " + Loc.T("build.hp", def.Hp), LineKind.Dim),
             (Loc.T("build.time", Loc.Time(Seconds(def.BuildTicks))), LineKind.Dim),
-        };
+        });
         if (def.GoldCostIncreasePerOwned > 0) lines.Add((Loc.T("build.price.rises", def.GoldCostIncreasePerOwned), LineKind.Dim));
         if (def.Income > 0) lines.Add((Loc.T("build.income", def.Income), LineKind.Good));
         if (def.Produces != null)
@@ -37,6 +39,110 @@ public static class Describe
             Unit(data, def.Spawns, lines);
         }
         return lines;
+    }
+
+    /// <summary>
+    /// What a building is <i>for</i>, in one or two plain sentences, before any numbers. Written
+    /// from the definition (what it trains, earns, makes, links to, speeds up or shoots), so a
+    /// new building explains itself; a line "purpose.&lt;building id&gt;" in config/text.json
+    /// replaces the generated text where a hand-written one is better.
+    /// </summary>
+    public static List<string> Purpose(GameData data, BuildingDef def, RaceDef race, int goldCost)
+    {
+        var lines = new List<string>();
+        if (Loc.Has("purpose." + def.Id))
+        {
+            lines.Add(Loc.T("purpose." + def.Id));
+            return lines;
+        }
+        if (def.Category == BuildingCategory.Castle)
+            lines.Add(def.Attack != null ? Loc.T("purpose.castle.shoots", Metres(def.Attack.RangeMm)) : Loc.T("purpose.castle"));
+        if (def.Spawns != null) lines.Add(Loc.T("purpose.spawns", def.Spawns.Name, Loc.T("role." + Role(def.Spawns))));
+        // Every building pays a little by its tier; only for an economy building is that the point.
+        if (def.Income > 0 && goldCost > 0 && def.Category == BuildingCategory.Economy)
+        {
+            var payback = Seconds((goldCost + def.Income - 1) / def.Income * data.Economy.GoldTickInterval);
+            lines.Add(Loc.T("purpose.income", def.Income, Loc.Time(payback)));
+        }
+        if (def.Produces != null)
+        {
+            var uses = SpecialUses(data, race);
+            lines.Add(uses.Length > 0 ? Loc.T("purpose.produces", race.SpecialResourceName, uses) : Loc.T("purpose.produces.plain", race.SpecialResourceName));
+        }
+        var chain = Chain(data, def);
+        if (chain.Count > 1)
+        {
+            var end = chain[^1];
+            var names = ChainNames(chain);
+            var range = Metres((def.Link ?? chain[1].Link!).RangeMm);
+            if (end.Aura != null)
+            {
+                var gain = end.Aura.SpawnSpeedPct - 100;
+                var radius = Metres(end.Aura.RadiusMm);
+                var who = Loc.T(end.Aura.Affects == AuraTargets.All ? "purpose.chain.all" : "purpose.chain.military");
+                if (def == chain[0]) lines.Add(Loc.T("purpose.chain.first", names, chain[1].Name, range, who, radius, end.Name, gain));
+                else if (def == end) lines.Add(Loc.T("purpose.chain.last", names, def.Link!.Requires.Name, range, who, radius, gain));
+                else lines.Add(Loc.T("purpose.chain.middle", names, def.Link!.Requires.Name, range, who, radius, end.Name, gain));
+            }
+            else lines.Add(Loc.T("purpose.chain.plain", names, range));
+            lines.Add(Loc.T("purpose.chain.breaks"));
+        }
+        else if (def.Aura != null)
+            lines.Add(Loc.T("purpose.aura", Loc.T(def.Aura.Affects == AuraTargets.All ? "purpose.chain.all" : "purpose.chain.military"), Metres(def.Aura.RadiusMm), def.Aura.SpawnSpeedPct - 100));
+        if (def.Attack != null && def.Category != BuildingCategory.Castle && def.Spawns == null)
+            lines.Add(def.Attack.MinRangeMm > 0
+                ? Loc.T("purpose.attack.min", Metres(def.Attack.MinRangeMm), Metres(def.Attack.RangeMm))
+                : Loc.T("purpose.attack", Metres(def.Attack.RangeMm)));
+        return lines;
+    }
+
+    /// <summary>The supply chain a building belongs to, from its first building to its last (Farm, Mill, Bakery); one entry if it has none.</summary>
+    public static List<BuildingDef> Chain(GameData data, BuildingDef def)
+    {
+        var chain = new List<BuildingDef> { def };
+        // Up to the building that needs nothing...
+        for (var guard = 0; chain[0].Link != null && guard < 8; guard++) chain.Insert(0, chain[0].Link!.Requires);
+        // ...and down along whatever draws from the last one.
+        for (var guard = 0; guard < 8; guard++)
+        {
+            BuildingDef? next = null;
+            foreach (var other in data.Buildings)
+                if (other.Link?.Requires == chain[^1] && !chain.Contains(other)) { next = other; break; }
+            if (next == null) break;
+            chain.Add(next);
+        }
+        return chain;
+    }
+
+    public static string ChainNames(List<BuildingDef> chain)
+    {
+        var names = new List<string>();
+        foreach (var link in chain) names.Add(link.Name);
+        return string.Join(Loc.T("purpose.chain.arrow"), names);
+    }
+
+    /// <summary>What a unit is on the field, as a key of "role.*" in text.json.</summary>
+    private static string Role(UnitDef unit)
+    {
+        foreach (var ability in unit.Abilities)
+            if (ability is HealAbility) return "healer";
+        if (unit.Attack == null) return "support";
+        if (unit.Attack.PrefersBuildings) return "siege";
+        return unit.Attack.IsMelee ? "melee" : "ranged";
+    }
+
+    /// <summary>The names of what the race's special resource pays for.</summary>
+    private static string SpecialUses(GameData data, RaceDef race)
+    {
+        var names = new List<string>();
+        foreach (var b in data.Buildings)
+        {
+            if (b.RaceId != race.Id) continue;
+            if (b.SpecialCost > 0 && b.Placeable) names.Add(b.Name);
+            foreach (var u in b.Upgrades)
+                if (u.SpecialCost > 0 && !names.Contains(u.Name)) names.Add(u.Name);
+        }
+        return string.Join(", ", names);
     }
 
     public static void Unit(GameData data, UnitDef unit, List<(string, LineKind)> lines)

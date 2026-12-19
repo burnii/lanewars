@@ -175,10 +175,26 @@ public sealed partial class InfoPanel : PanelContainer
                 if (race.Growth != null && !b.IsMature) lines.Add((Loc.T("info.sapling"), LineKind.Dim));
             }
             if (b.Def.Link != null)
-                lines.Add(b.IsLinked
-                    ? (Loc.T("info.linked", b.Def.Link.Requires.Name), LineKind.Good)
-                    : (Loc.T("info.unlinked", b.Def.Link.Requires.Name, b.Def.Link.RangeMm / 1000), LineKind.Bad));
-            if (b.Def.Aura != null && b.IsWorking) lines.Add((Loc.T("info.aura.on", b.Def.Aura.RadiusMm / 1000), LineKind.Good));
+            {
+                if (b.IsLinked) lines.Add((Loc.T("info.linked", b.Def.Link.Requires.Name), LineKind.Good));
+                else if (Game.Supply.Supplier(match, b.Player, b.Def.Link, b.X, b.Y, out var near, b.Id) is { IsComplete: true } beside && near)
+                    lines.Add((Loc.T("info.chain.unsupplied", beside.Def.Name), LineKind.Bad));
+                else lines.Add((Loc.T("info.unlinked", b.Def.Link.Requires.Name, b.Def.Link.RangeMm / 1000), LineKind.Bad));
+            }
+            if (b.Def.Aura != null && b.IsWorking)
+            {
+                var covered = Game.Supply.Covered(match, b.Player, b.Def.Aura, b.X, b.Y);
+                lines.Add(covered > 0
+                    ? (Loc.T("info.aura.count", covered, b.Def.Aura.SpawnSpeedPct - 100), LineKind.Good)
+                    : (Loc.T("info.aura.empty", b.Def.Aura.RadiusMm / 1000), LineKind.Bad));
+            }
+            else if (b.IsWorking && Game.Supply.Next(match.Data, b.Def) is { } next)
+            {
+                var consumers = Game.Supply.Consumers(match, b);
+                lines.Add(consumers > 0
+                    ? (Loc.T("info.chain.feeds", consumers == 1 ? next.Name : consumers + " x " + next.Name), LineKind.Good)
+                    : (Loc.T("info.chain.unused", next.Name, next.Link!.RangeMm / 1000), LineKind.Bad));
+            }
             if (b.Def.Produces != null)
             {
                 if (player.Special >= player.SpecialCap && player.SpecialCap > 0)
@@ -192,6 +208,9 @@ public sealed partial class InfoPanel : PanelContainer
             if (b.ActiveUpgrade != null)
                 lines.Add((Loc.T("info.upgrading", b.ActiveUpgrade.Name, b.ActiveUpgrade.Ticks > 0 ? b.UpgradeProgressTicks * 100 / b.ActiveUpgrade.Ticks : 100), LineKind.Head));
         }
+        // What the building is for comes last and dim: the state above changes, this does not.
+        if (own && b.Def.Category != BuildingCategory.Castle)
+            foreach (var line in Describe.Purpose(match.Data, b.Def, race, b.PlacedAs.GoldCost)) lines.Add((line, LineKind.Dim));
         ShowLines(lines);
 
         _demolish.Visible = own && Game.SimPowers.DemolishOffered(b);

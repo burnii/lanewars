@@ -113,6 +113,8 @@ public sealed partial class MatchRunner : Node
         {
             PlaceBuildingCommand p => Match.CanPlace(p.Player, p.BuildingTypeId, p.Cell),
             UpgradeBuildingCommand u => Match.CanUpgrade(u.Player, u.BuildingId, u.UpgradeId),
+            DemolishBuildingCommand d => Match.CanDemolish(d.Player, d.BuildingId),
+            UseLastResortCommand r => Match.CanUseLastResort(r.Player, r.X, r.Y),
             _ => CommandResult.UnknownCommand,
         };
         if (check != CommandResult.Ok) return check;

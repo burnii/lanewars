@@ -447,6 +447,63 @@ Nothing described above was renamed, removed or changed in meaning. Everything i
 
 Movement rule change, no API change. Units of one player walk through and past each other; overlapping allies only nudge each other sideways. Enemies still push each other apart in every direction, so a front line holds. For the client this means: bodies of one side may overlap for a moment in a crowd (a narrow gap, the first second after a spawn, many attackers on one target), and a unit whose `Action` is `Moving` really moves (measured: at most 0.9 s on one spot in crowds of 300; before the change up to 53 s). Interpolation and animation rules are unchanged.
 
+### Demolish (GAME_DESIGN §9.4)
+
+A third command next to place and upgrade. All additions; nothing existing changed.
+
+```csharp
+CommandResult ok = match.CanDemolish(player, building.Id);          // for the button state
+int refund = match.GetDemolishRefund(building.Id);                    // gold, for the tooltip; changes with the building's health
+match.Enqueue(new DemolishBuildingCommand(player, building.Id));
+```
+
+| Member | Meaning |
+|---|---|
+| `DemolishBuildingCommand(Player, BuildingId)` | Tears the building down in the tick it applies. Works on finished buildings, construction sites and buildings that are busy with an upgrade (the upgrade is lost). |
+| `Match.CanDemolish(player, buildingId)` | `Ok`, or `UnknownBuilding`, `NotYourBuilding`, `CannotDemolishCastle` (new), `RoundNotRunning`, `InvalidPlayer`. |
+| `Match.GetDemolishRefund(buildingId)` | Gold the owner gets right now. Finished building: `GoldSpent x refundPct (50) x Hp / MaxHp`. Construction site: `GoldSpent x constructionRefundPct (75)`, reduced only if the site was damaged (a site's low health from being unfinished does not count). 0 for a castle or an unknown id. |
+| `Match.GetDemolishSpecialRefund(buildingId)` | Stone/Sap that comes back. 0 with the shipped data (`specialRefundPct` 0). |
+| `Building.GoldSpent`, `Building.SpecialSpent` | What the owner has put into this building: its price (the rising Market price it was actually bought for) plus every upgrade bought at it. |
+| `Events.BuildingDemolished` | `BuildingDemolishedEvent(BuildingId, Player, Type, X, Y, Refund, SpecialRefund, WasComplete)`. **No `BuildingDestroyed` event is raised for a demolished building** and nobody gets a bounty: remove the model without a ruin, show `+Refund` gold. The building is gone from `match.Buildings` after this tick, like a destroyed one. |
+| `EconomyDef.DemolishRefundPct`, `DemolishConstructionRefundPct`, `DemolishSpecialRefundPct` | The three data values (`economy.json`, `demolish`). |
+| `PlayerStats.BuildingsDemolished`, `GoldRefunded` | For the end-of-round screen. `BuildingsLost` does not count demolished buildings. |
+
+In the tick of the command: the cells are free (a `PlaceBuildingCommand` for the same cells in the next tick is accepted), the flow field is rebuilt, income, aura and supply links are recomputed (`BuildingStatusChanged` for buildings that lose their supplier or their boost), `PlayerState.GetOwnedCount` drops so the next Market is cheaper again. Units inside the footprint are not affected.
+
+### Last Resort (GAME_DESIGN §9.6)
+
+Every player has an emergency power: pick a point in the own build zone, and after a warning every enemy unit in a circle dies.
+
+```csharp
+var rules = match.Data.Map.LastResort;                 // Charges 2, CooldownTicks 600, WarningTicks 20, RadiusMm 10000
+var me = match.Players[player];
+CommandResult ok = match.CanUseLastResort(player, worldX, worldY);   // button state and cursor colour
+match.Enqueue(new UseLastResortCommand(player, worldX, worldY));
+```
+
+| Member | Meaning |
+|---|---|
+| `UseLastResortCommand(Player, X, Y)` | World millimetres. The centre must lie inside the player's own build zone; the circle may reach beyond it. |
+| `Match.CanUseLastResort(player, x, y)` | Checks in this order: `LastResortNoCharges`, `LastResortOnCooldown` (also while a strike is pending), `LastResortOutsideOwnZone` (all new), else `Ok`. So `LastResortOutsideOwnZone` means "ready, but not there". |
+| `PlayerState.LastResortCharges` | Uses left. Reset to `rules.Charges` at every round start (or only once per match if `rules.ChargesPerMatch`). |
+| `PlayerState.LastResortCooldownTicks` | Ticks until the next use is possible, 0 = ready. Full value: `rules.CooldownTicks`. Reset to 0 at round start. |
+| `PlayerState.PendingLastResort` | `LastResortStrike? (X, Y, RadiusMm, ImpactTick)`: the strike that was called and has not landed. Null otherwise. `ImpactTick` is on the `match.Tick` clock. |
+| `Events.LastResortCalled` | `LastResortCalledEvent(Player, EffectId, X, Y, RadiusMm, WarningTicks, ImpactTick, ChargesLeft)`. Raised in the tick the command applies. **Both sides see it**: draw the warning circle for `WarningTicks` ticks. |
+| `Events.LastResortStruck` | `LastResortStruckEvent(Player, EffectId, X, Y, RadiusMm, UnitsKilled, UnitsDamaged)`. Raised in tick `ImpactTick`. Every killed unit also raises a normal `UnitDied` event in the same tick with `KillerPlayer` = the caller, `KillerId` 0 and `AttackType` -1, so death animations and counters work unchanged. |
+| `RaceDef.LastResortId`, `LastResortName` | Presentation id and name: `signal_fire` / "Signal Fire" (Highmark), `grove_wrath` / "Wrath of the Grove" (Verdant). `EffectId` in both events is this id. |
+| `MapDef.LastResort` (`LastResortDef`) | `Charges`, `ChargesPerMatch`, `CooldownTicks`, `WarningTicks`, `RadiusMm`, `SpareFromTier`, `SparedDamagePct`. |
+| `PlayerStats.LastResortsUsed`, `LastResortKills` | For the end-of-round screen. |
+
+Rules the client can rely on:
+
+- A unit is hit if its body touches the circle: distance from the centre <= `RadiusMm + unit.Radius`, measured in the impact tick (units keep walking during the warning).
+- Only enemy **units** are hit. Own units, all buildings and projectiles in flight are untouched. No bounty is paid (`Events.Bounty` stays empty for these kills).
+- Abilities that trigger on death still do (a death burst happens).
+- Data switch, off in the shipped data: with `SpareFromTier` > 0, units of that tier or higher lose `SparedDamagePct` of their full health instead of dying. They raise `DamageDealt` (`SourceId` 0, `AttackType` -1, flag `Ability`) and count in `UnitsDamaged`; one that had less health than that dies and counts in `UnitsKilled`.
+- A strike that is still pending when the round ends never lands.
+- Step order: pending strikes and cooldowns are handled at the very start of a tick, before commands. So after the command applied in tick T, `LastResortCooldownTicks` reads `CooldownTicks` and the strike lands in tick `T + WarningTicks`.
+- The AI uses its Last Resort too (see `ai.json`, `rules.lastResort*`).
+
 ### Choosing the race
 
 `races.json` now has two races: `highmark` and `verdant`. Pass the id in `PlayerConfig.RaceId`; either side can be either race. `data.Races` lists them in file order (Highmark first), `race.BuildMenu` is the build menu, `race.Upgrades` the research list. The AI plays both (`AiDifficultyId` as before).

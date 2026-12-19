@@ -1,5 +1,17 @@
 # Handoff – state on 2026-12-20
 
+## Update 2026-12-19, third push (latest – read this first)
+
+The owner stopped both agents by hand to move to another PC. Committed as it stood, mid-task.
+
+- **Builds** without warnings. **316 of 317 simulation tests pass.** Failing: `AiTests.The_hard_ai_uses_every_part_of_the_game_the_easy_ai_only_the_basics` – expected while upgrades are being rebuilt; fix it, do not weaken it. The client was **not** re-run at this commit.
+- **Design additions since the second push** (`GAME_DESIGN.md` §9): zone 28 × 20 with a wider lane (§9.1), upgrades belong to one building with Weapons / Armor / Drill tracks (§9.3), demolish (§9.4), allies never block (§9.5), Last Resort (§9.6), area casters `fire_slinger` / `mire_caller` with clump targeting (§9.7).
+- **Simulation, done:** map is 28 × 20 with the castle at cell (12,8); demolish is implemented and documented in `SIM_API.md`; Last Resort exists (`Match.Powers.cs`). **In progress when stopped:** per-building upgrades – its last note was "now rewrite the upgrade tests and adapt the others". **Not started:** fortifications, specialisations, area casters (§9.7 was never sent to it), balance, AI.
+- **Simulation, owed analysis** (owner's playtest finding: massed ranged units decide rounds): resting allies must keep personal space so a ranged block has depth; an equal-gold scenario mode in the AutoBattle tool and a diagnosis of the ranged critical mass; then proposals (shorter range, lost arrows, shields against Pierce, cavalry preferring ranged targets, area damage, upkeep only as a last resort). The owner prefers counters over a cap on army size unless they say otherwise.
+- **Client, in progress when stopped:** Bread chain explanation – its last note was "now the supply status helper, world tags, always-on link lines and placement notes". Also on its list: demolish and Last Resort UI, minimap, per-building upgrade panel with level pips, the wider map from data, and the playable loop (start screen → placement → HUD → round and victory screens → rematch). Which of these are finished is unknown without checking.
+- **Art:** paused since the fix pass. Owed: fortifications (§9.2), specialised units and buildings (§9.3), `fire_slinger`, `mire_caller`, `pitch_works`, `mire_pool` (+ sapling), projectiles `fire_pot`, `mire_pod`.
+- **Owner's play feedback so far:** units jam when stacked; ranged mass decides rounds; the Farm's purpose was not clear in the game.
+
 ## Update 2026-12-20 (second push)
 
 Both running agents were stopped by the usage limit mid-task again. Committed as it stood:
