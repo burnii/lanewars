@@ -145,7 +145,7 @@ Added 2026-12-19 at the project owner's request. Ids in this section are fixed (
 
 ### 9.1 Bigger build zone, castle in the middle
 
-- The build zone grows from 18 × 12 to **28 × 12 cells** (56 m deep, 24 m wide). The castle stands in the **middle of the zone**, so there is room in front of it (toward the lane) and behind it.
+- The build zone grows from 18 × 12 to **28 × 20 cells** (56 m deep, 40 m across). The castle stands in the **middle of the zone**, so there is room in front of it (toward the lane), behind it and on both flanks. The whole map is bigger: the field is 40 m across, and the lane between the bases widens from 12 m to about 16 m (tuned in data). The bases are wider than the lane, so armies funnel into it.
 - Ground in front of the castle is exposed: enemies reach it first. Ground behind the castle is protected: attackers must pass the castle, which shoots, and whatever stands in front. Units produced behind the castle walk around it to the lane, so they arrive a little later. That is the trade: safety against tempo.
 - Enemy units entering a base attack what is in their way and otherwise push toward the castle. Destroying the castle still ends the round, whatever else stands.
 
@@ -186,6 +186,18 @@ Every military building can be upgraded **once into one of two specialisations**
 | Root Hollow (Mossback Treant) | `stoneroot_hollow` → `stonebark`: even tougher, enemies nearby prefer to attack it | `wildroot_hollow` → `ravager`: faster, hits harder, less HP |
 | Moonpetal Shrine (Bloom Oracle) | `dawnpetal_shrine` → `dawn_oracle`: heal also shields the target | `duskpetal_shrine` → `dusk_oracle`: curses enemies so they take more damage, no healing |
 | Ancient Seed (Elder Walker) | `worldroot_seed` → `colossus`: bigger, crushes walls and buildings faster | `grove_seed` → `grove_mother`: throws boulders from range and sprouts Thornlings while it lives |
+
+**Upgrades belong to one building.** Every upgrade is bought at a specific building and affects only that building: a unit building's upgrades change only the units that this one building spawns from then on (units already on the field keep what they had). There is no research that improves all units of a kind at once. Two Barracks can therefore be developed differently.
+
+Besides its specialisation, each unit building has three short upgrade tracks of up to three levels each (names per race in data):
+
+| Track | Effect on units from this building |
+|---|---|
+| Weapons | More damage |
+| Armor | More HP |
+| Drill | The building spawns faster |
+
+Higher levels cost more; the third level of a track also costs the Tier 3 resource. A building shows its levels (pips on its health bar, and a visibly richer model once it is specialised). The earlier Stone upgrades become building upgrades of this kind: Castle Walls stays an upgrade of the castle itself, Knight armor becomes the Stable's Armor track. Economy buildings keep their own upgrades (Market → Guild Hall).
 
 Design rules for specialisations: each one must have a situation where it is the right choice and one where it is wrong; neither branch may be a plain upgrade over the other; the base unit stays worth building for its price.
 
