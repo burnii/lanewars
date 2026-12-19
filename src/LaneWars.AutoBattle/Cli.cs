@@ -34,6 +34,13 @@ internal static class Cli
                                (--rounds per pair, default 200; race taken from --p0). Shows unit balance at equal gold.
           --sets "a;b;a+b"     With --matrix: the compositions to compare. Each entry is a rotation of building ids
                                joined by '+', e.g. "barracks;barracks+archery_range".
+          --search             Look for the fixed build order that does best against an AI. --p0 names the race
+                               of the build orders, --p1 the opponent (default: the hard AI of the same race),
+                               --rounds the rounds per candidate (default here 24; finalists get ten times as many).
+          --counters           Every short rotation of military buildings against every other, for all races. Prints
+                               the balance between the races when both choose well, and the answer table of the AI.
+                               --rounds per pair (default here 4), --max-rotation N buildings per rotation (1-3,
+                               default 3). With --write it replaces "counters" in ai.json.
           --trace SEED         Play one round and print a timeline (one line per 30 game seconds).
           --validate           Load the data, print problems, exit with 1 if there are any.
           --list               List races, difficulties and openings.
@@ -86,6 +93,12 @@ internal static class Cli
             if (options.List) return Listing.Run(data!);
             if (options.BenchUnits > 0) return Bench.Run(data!, options.BenchUnits);
             if (options.TraceSeed.HasValue) return Trace.Run(data!, options);
+            if (options.Search)
+            {
+                if (!options.RoundsGiven) options.Rounds = 24;
+                return Search.Run(data!, options);
+            }
+            if (options.Counters) return Counters.Run(data!, options, dataDir);
             if (options.Matrix) return Matrix.Run(data!, options);
             return Batch.Run(data!, options, Paths.FindRepoRoot(dataDir));
         }
@@ -152,6 +165,11 @@ internal sealed class Options
     public int BenchUnits;
     public ulong? TraceSeed;
     public bool Matrix;
+    public bool Search;
+    public bool Counters;
+    public bool Write;
+    public int MaxRotation = 3;
+    public bool RoundsGiven;
     public string? MatrixSets;
     public bool Validate;
     public bool List;
@@ -166,7 +184,7 @@ internal sealed class Options
             string a = args[i];
             switch (a)
             {
-                case "--rounds": Rounds = Int(args, ref i, 1); break;
+                case "--rounds": Rounds = Int(args, ref i, 1); RoundsGiven = true; break;
                 case "--seed": Seed = ULong(args, ref i); break;
                 case "--p0": P0 = SideSpec.Parse(Value(args, ref i)); break;
                 case "--p1": P1 = SideSpec.Parse(Value(args, ref i)); break;
@@ -186,6 +204,10 @@ internal sealed class Options
                     break;
                 case "--trace": TraceSeed = ULong(args, ref i); break;
                 case "--matrix": Matrix = true; break;
+                case "--search": Search = true; break;
+                case "--counters": Counters = true; break;
+                case "--write": Write = true; break;
+                case "--max-rotation": MaxRotation = Math.Min(3, Int(args, ref i, 1)); break;
                 case "--sets": MatrixSets = Value(args, ref i); Matrix = true; break;
                 case "--validate": Validate = true; break;
                 case "--list": List = true; break;

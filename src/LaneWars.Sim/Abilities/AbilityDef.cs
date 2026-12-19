@@ -47,6 +47,7 @@ internal static class AbilityFactory
         ["regeneration"] = (o, _) => new RegenerationAbility(o),
         ["reflect"] = (o, _) => new ReflectAbility(o),
         ["death_burst"] = (o, c) => new DeathBurstAbility(o, c),
+        ["uproot"] = (o, _) => new UprootAbility(o),
     };
 
     /// <summary>Adds a mechanic. Used by tests to hook probes into the damage pipeline.</summary>

@@ -64,6 +64,106 @@
       "timeMs": 20000,
       "maxLevel": 1,
       "effects": [ { "target": "all_buildings", "stat": "hpPct", "value": 20 } ]
+    },
+    {
+      "id": "living_walls",
+      "name": "Living Walls",
+      "race": "verdant",
+      "kind": "research",
+      "at": "verdant_castle",
+      "cost": {
+        "gold": 100,
+        "special": 2
+      },
+      "timeMs": 20000,
+      "maxLevel": 3,
+      "effects": [
+        {
+          "target": "verdant_castle",
+          "stat": "hpPct",
+          "value": 20
+        }
+      ]
+    },
+    {
+      "id": "ironbark",
+      "name": "Ironbark",
+      "race": "verdant",
+      "kind": "research",
+      "at": "root_hollow",
+      "cost": {
+        "gold": 150,
+        "special": 2
+      },
+      "timeMs": 20000,
+      "maxLevel": 2,
+      "effects": [
+        {
+          "target": "mossback_treant",
+          "stat": "damageTakenPct",
+          "value": -12
+        }
+      ]
+    },
+    {
+      "id": "barbed_thorns",
+      "name": "Barbed Thorns",
+      "race": "verdant",
+      "kind": "research",
+      "at": "bramble_nest",
+      "cost": {
+        "gold": 100,
+        "special": 1
+      },
+      "timeMs": 15000,
+      "maxLevel": 2,
+      "effects": [
+        {
+          "target": "thornling",
+          "stat": "damagePct",
+          "value": 15
+        }
+      ]
+    },
+    {
+      "id": "heavy_pods",
+      "name": "Heavy Pods",
+      "race": "verdant",
+      "kind": "research",
+      "at": "pollen_spire",
+      "cost": {
+        "gold": 100,
+        "special": 1
+      },
+      "timeMs": 15000,
+      "maxLevel": 2,
+      "effects": [
+        {
+          "target": "seedcaster",
+          "stat": "damagePct",
+          "value": 15
+        }
+      ]
+    },
+    {
+      "id": "deep_roots",
+      "name": "Deep Roots",
+      "race": "verdant",
+      "kind": "research",
+      "at": "sap_well",
+      "cost": {
+        "gold": 150,
+        "special": 2
+      },
+      "timeMs": 20000,
+      "maxLevel": 1,
+      "effects": [
+        {
+          "target": "all_buildings",
+          "stat": "hpPct",
+          "value": 20
+        }
+      ]
     }
   ]
 }

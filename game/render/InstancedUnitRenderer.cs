@@ -55,6 +55,9 @@ public sealed partial class InstancedUnitRenderer : Node3D, IUnitRenderer
     /// <summary>World box all units stay inside; MultiMeshes are culled as a whole against it.</summary>
     public Aabb WorldBounds = new(new Vector3(-200, -2, -120), new Vector3(520, 30, 240));
 
+    /// <summary>Scales every animation clock: the game speed, 0 while paused.</summary>
+    public float TimeScale = 1f;
+
     public string RendererName => "instanced";
     public int Count { get; private set; }
 
@@ -266,7 +269,7 @@ public sealed partial class InstancedUnitRenderer : Node3D, IUnitRenderer
             for (var slot = 0; slot < batch.Count; slot++)
             {
                 ref var u = ref _units[batch.SlotToHandle[slot]];
-                u.Time += dt * u.Speed;
+                u.Time += dt * u.Speed * TimeScale;
                 if (u.Blend > 0f) u.Blend = Mathf.Max(0f, u.Blend - blendStep);
                 if (u.Flash > 0f) u.Flash = Mathf.Max(0f, u.Flash - flashStep);
 

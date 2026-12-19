@@ -1,6 +1,6 @@
 # Lane Wars
 
-Lane-based auto-battler (Godot 4.7.2, C#). Design: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md). Architecture and the contracts between code, data and art: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Read both before changing anything.
+Lane-based auto-battler (Godot 4.7.2, C#). Design: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md). Architecture and the contracts between code, data and art: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Read both before changing anything. Where each workstream stands: [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Scope of the current production push
 
@@ -22,7 +22,7 @@ Design-doc milestones 1–5 with two playable races (Highmark Kingdom, Verdant C
 
 ## Tools on this machine
 
-Neither Godot nor Blender is on PATH. `tools/env.sh` exports both:
+Neither Godot nor Blender is on PATH. `tools/env.sh` exports both; on another machine set the `GODOT` and `BLENDER` environment variables instead of editing paths. Defaults:
 
 - Godot: `D:/Godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe`
 - Blender 4.5 LTS: `D:/tools/blender-4.5.18-windows-x64/blender.exe` (run with `--background --python script.py`)

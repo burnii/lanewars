@@ -20,7 +20,10 @@ public static class InputSetup
     public const string ToggleFullscreen = "toggle_fullscreen";
     public const string ToggleQuality = "toggle_quality";
     public const string ToggleEdgeScroll = "toggle_edge_scroll";
-    public const string ToggleGrid = "toggle_grid";
+    public const string GamePause = "game_pause";
+    public const string GameSlower = "game_slower";
+    public const string GameFaster = "game_faster";
+    public const string ToggleNumbers = "toggle_numbers";
     public const string ToggleLabels = "toggle_labels";
     public const string ToggleHud = "toggle_hud";
     public const string TakeScreenshot = "take_screenshot";
@@ -34,13 +37,16 @@ public static class InputSetup
         (CamDown, "S / Down", "pan camera down (towards)"),
         (CamZoomIn, "Mouse wheel up / PageUp / =", "zoom in"),
         (CamZoomOut, "Mouse wheel down / PageDown / -", "zoom out"),
-        (CamOwnBase, "Home / 1", "jump to own base"),
-        (CamEnemyBase, "End / 2", "jump to enemy base"),
-        (CamCentre, "Space / 3", "jump to lane centre"),
+        (CamOwnBase, "Home", "jump to own base"),
+        (CamEnemyBase, "End", "jump to enemy base"),
+        (CamCentre, "Space", "jump to lane centre"),
+        (GamePause, "P / Pause", "pause and resume the match"),
+        (GameSlower, ",", "slower game speed"),
+        (GameFaster, ".", "faster game speed"),
+        (ToggleNumbers, "N", "damage numbers on/off"),
         (ToggleFullscreen, "F11 / Alt+Enter", "fullscreen on/off"),
         (ToggleQuality, "F6", "switch quality preset high/low"),
         (ToggleEdgeScroll, "F8", "edge scrolling on/off"),
-        (ToggleGrid, "G", "show build grid (placement look)"),
         (ToggleLabels, "F3", "placeholder labels on/off"),
         (ToggleHud, "F9", "HUD on/off"),
         (TakeScreenshot, "F12", "save a screenshot to user://screenshots"),
@@ -54,14 +60,18 @@ public static class InputSetup
         Keys(CamDown, Key.S, Key.Down);
         Keys(CamZoomIn, Key.Pageup, Key.Equal, Key.KpAdd);
         Keys(CamZoomOut, Key.Pagedown, Key.Minus, Key.KpSubtract);
-        Keys(CamOwnBase, Key.Home, Key.Key1);
-        Keys(CamEnemyBase, Key.End, Key.Key2);
-        Keys(CamCentre, Key.Space, Key.Key3);
+        // The number keys belong to the build menu (config/client.json "build_hotkeys").
+        Keys(CamOwnBase, Key.Home);
+        Keys(CamEnemyBase, Key.End);
+        Keys(CamCentre, Key.Space);
+        Keys(GamePause, Key.P, Key.Pause);
+        Keys(GameSlower, Key.Comma);
+        Keys(GameFaster, Key.Period);
+        Keys(ToggleNumbers, Key.N);
         Keys(ToggleFullscreen, Key.F11);
         AddKey(ToggleFullscreen, Key.Enter, alt: true);
         Keys(ToggleQuality, Key.F6);
         Keys(ToggleEdgeScroll, Key.F8);
-        Keys(ToggleGrid, Key.G);
         Keys(ToggleLabels, Key.F3);
         Keys(ToggleHud, Key.F9);
         Keys(TakeScreenshot, Key.F12);

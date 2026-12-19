@@ -74,4 +74,32 @@ public class DocExampleTests
             }
         }
     }
+
+    [Fact]
+    public void The_verdant_example_of_section_13_runs_as_written()
+    {
+        var console = new StringWriter();
+        GameData data = GameData.LoadFromDirectory(TestData.Directory);
+
+        var match = new Match(data, new MatchConfig
+        {
+            Seed = 7,
+            Player0 = new PlayerConfig("verdant"),             // the player
+            Player1 = new PlayerConfig("highmark"),            // nobody plays this side
+        });
+        match.Enqueue(new PlaceBuildingCommand(0, "bramble_nest", new Cell(8, 0)));
+        for (int i = 0; i < 20 * 60 * 5; i++)
+        {
+            match.Step();
+            foreach (var e in match.Events.BuildingMatured)
+                console.WriteLine($"{e.Type.Id} #{e.BuildingId} matured at tick {match.RoundTick}");
+        }
+        var nest = match.Buildings.First(b => b.Def.Id == "bramble_nest");
+        console.WriteLine($"{nest.MaturityPermille} {nest.SpawnSpeedPct} Sap {match.Players[0].Special}/{match.Players[0].SpecialCap}");
+
+        string output = console.ToString();
+        Assert.Contains("bramble_nest #", output);
+        Assert.Contains("matured at tick", output);
+        Assert.Contains("1000 115 Sap ", output);
+    }
 }

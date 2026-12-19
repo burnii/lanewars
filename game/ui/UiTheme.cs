@@ -105,6 +105,8 @@ public static class UiTheme
         theme.SetStylebox("normal", "Button", Panel(PanelFillLight, PanelEdgeDim, 2, 8, 12, shadow: false));
         theme.SetStylebox("hover", "Button", Panel(PanelFillLight.Lightened(0.12f), PanelEdge, 2, 8, 12, shadow: false));
         theme.SetStylebox("pressed", "Button", Panel(Palette.NightBlue.Darkened(0.2f), Accent, 2, 8, 12, shadow: false));
+        theme.SetStylebox("hover_pressed", "Button", Panel(Palette.NightBlue.Darkened(0.05f), Accent.Lightened(0.2f), 2, 8, 12, shadow: false));
+        theme.SetColor("font_hover_pressed_color", "Button", Accent.Lightened(0.2f));
         theme.SetStylebox("disabled", "Button", Panel(new Color(PanelFillLight.Darkened(0.3f), 0.7f), PanelEdgeDim.Darkened(0.3f), 2, 8, 12, shadow: false));
         theme.SetStylebox("focus", "Button", new StyleBoxEmpty());
         theme.SetFont("font", "Button", BodyBold);

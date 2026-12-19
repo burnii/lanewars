@@ -17,7 +17,7 @@ namespace LaneWars.App;
 ///   │   └─ (mode content)  units, viewer subject, ...
 ///   ├─ Services            effect spawner, audio pool (added by the mode setup)
 ///   ├─ Ui (CanvasLayer)    theme + HUD
-///   └─ Mode                Sandbox | Shots | Viewer | Stress
+///   └─ Mode                Game (default) | Sandbox | Shots | Viewer | Stress | AudioCheck
 ///
 /// The command line (after "--") picks the mode; see <see cref="CommandLine.Known"/>.
 /// </summary>
@@ -41,8 +41,10 @@ public sealed partial class Main : Node
     /// <summary>Demo armies and buildings (sandbox and screenshot tour); null with --empty or in other modes.</summary>
     public DemoContent? Demo { get; private set; }
 
-    /// <summary>True when a script drives the run (screenshots, viewer, stress test): no player input, no edge scroll.</summary>
+    /// <summary>True when a script drives the run (screenshots, viewer, stress test, bot, bench): no player input, no edge scroll, no sound.</summary>
     public bool Automated { get; private set; }
+    /// <summary>The stage-1 demo scene instead of a match.</summary>
+    public bool Sandbox { get; private set; }
 
     private bool _quitting;
 
@@ -62,7 +64,9 @@ public sealed partial class Main : Node
         InputSetup.Apply();
         SetupWindow();
 
-        Automated = Args.Has("shots") || Args.Has("viewer") || Args.Has("stress") || Args.Has("audio-check");
+        Automated = Args.Has("shots") || Args.Has("viewer") || Args.Has("stress") || Args.Has("audio-check")
+                    || Args.Has("playtest-bot") || Args.Has("bench");
+        Sandbox = Args.Has("sandbox");
 
         World = new Node3D { Name = "World" };
         AddChild(World);
@@ -73,7 +77,8 @@ public sealed partial class Main : Node
 
         // --races=a,b sets the race of player 0 and 1 (either side can be either race).
         var races = Args.GetString("races", string.Join(",", ClientConfig.DefaultRaces)).Split(',');
-        var layout = BattlefieldLayout.FromData("res://data", races[0].Trim(), races.Length > 1 ? races[1].Trim() : races[0].Trim());
+        if (Args.Has("data")) Game.MatchRunner.DataDir = Args.GetString("data").Replace('\\', '/');
+        var layout = BattlefieldLayout.FromData(Game.MatchRunner.DataDir, races[0].Trim(), races.Length > 1 ? races[1].Trim() : races[0].Trim());
         Battlefield = new Battlefield();
         World.AddChild(Battlefield);
         Battlefield.Build(layout);
@@ -89,6 +94,8 @@ public sealed partial class Main : Node
         World.AddChild(Effects);
         Audio = new Fx.AudioPool();
         services.AddChild(Audio);
+        // Without a sound device (--headless) playing only leaves streams open at exit.
+        Audio.Off = DisplayServer.GetName() == "headless" && !Args.Has("audio-check");
 
         AudioDirector = new Fx.AudioDirector();
         services.AddChild(AudioDirector);
@@ -100,7 +107,7 @@ public sealed partial class Main : Node
         AddChild(Ui);
 
         if (Automated || Args.Has("mute")) AudioServer.SetBusMute(0, true);
-        if (!Args.Has("viewer") && !Args.Has("stress") && !Args.Has("empty") && !Args.Has("audio-check"))
+        if (Sandbox && !Args.Has("viewer") && !Args.Has("stress") && !Args.Has("empty") && !Args.Has("audio-check"))
         {
             Demo = new DemoContent();
             World.AddChild(Demo);
@@ -117,11 +124,37 @@ public sealed partial class Main : Node
         Node mode;
         if (Args.Has("viewer")) mode = Args.GetString("viewer") == "all" ? new AcceptanceMode() : new ViewerMode();
         else if (Args.Has("stress")) mode = new StressMode();
-        else if (Args.Has("shots")) mode = new ShotsMode();
         else if (Args.Has("audio-check")) mode = new AudioCheckMode();
-        else mode = new SandboxMode();
+        else if (Sandbox) mode = Args.Has("shots") ? new ShotsMode() : new SandboxMode();
+        else mode = new GameMode();
         mode.Name = "Mode";
         AddChild(mode);
+    }
+
+    /// <summary>
+    /// Rebuilds the battlefield for another pair of races (ground colours, dressing, castles,
+    /// ambience, music). Does nothing when the races are the ones already shown.
+    /// </summary>
+    public void SetRaces(string race0, string race1, int musicPlayer = 0)
+    {
+        var now = Battlefield.Layout.Races;
+        if (now[0] == race0 && now[1] == race1)
+        {
+            AudioDirector.SetMusicRace(now[musicPlayer]);
+            return;
+        }
+        var layout = BattlefieldLayout.FromData(Game.MatchRunner.DataDir, race0, race1);
+        var index = Battlefield.GetIndex();
+        World.RemoveChild(Battlefield);
+        Battlefield.QueueFree();
+        Battlefield = new Battlefield();
+        World.AddChild(Battlefield);
+        World.MoveChild(Battlefield, index);
+        Battlefield.Build(layout);
+        Rig.Setup(layout, Look);
+        AudioDirector.SetLayout(layout, musicPlayer);
+        Battlefield.Dressing.SetDensity(Quality.Current.DressingDensity);
+        SetPlaceholderLabels(_labelsVisible);
     }
 
     private void SetupWindow()
@@ -175,7 +208,6 @@ public sealed partial class Main : Node
             Rig.EdgeScroll = !Rig.EdgeScroll;
             GD.Print($"[camera] edge scroll {(Rig.EdgeScroll ? "on" : "off")}");
         }
-        else if (e.IsActionPressed(InputSetup.ToggleGrid)) Battlefield.SetGridVisible(Rig.LocalPlayer, !Battlefield.IsGridVisible(Rig.LocalPlayer));
         else if (e.IsActionPressed(InputSetup.ToggleLabels)) SetPlaceholderLabels(!_labelsVisible);
         else if (e.IsActionPressed(InputSetup.ToggleHud)) Ui.HudVisible = !Ui.HudVisible;
         else if (e.IsActionPressed(InputSetup.TakeScreenshot))
@@ -204,6 +236,7 @@ public sealed partial class Main : Node
         Placeholders.Clear();
         RaceTheme.Clear();
         LaneWars.Ui.UiTheme.Clear();
+        LaneWars.Ui.Loc.Clear();
         GetTree().Quit(exitCode);
     }
 }

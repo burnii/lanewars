@@ -52,16 +52,33 @@ public sealed partial class AudioDirector : Node
         _layout = layout;
         _musicOn = music && pool.Settings.MusicEnabled;
 
-        var wind = pool.EventSound("ambience_neutral");
+        BuildBeds();
+        SetMusicRace(layout.Races[0]);
+    }
+
+    private void BuildBeds()
+    {
+        var wind = _pool.EventSound("ambience_neutral");
         if (wind.Length > 0) _wind = AddBed(wind, 1f);
         for (var player = 0; player < 2; player++)
         {
-            var id = RaceTheme.For(layout.Races[player]).Ambience;
-            if (id.Length == 0 || !pool.Has(id)) continue;
+            var id = RaceTheme.For(_layout.Races[player]).Ambience;
+            if (id.Length == 0 || !_pool.Has(id)) continue;
             // Two sides of one race share a bed.
             _raceBeds[player] = player == 1 && _raceBeds[0]?.Sound == id ? _raceBeds[0] : AddBed(id, 0f);
         }
-        SetMusicRace(layout.Races[0]);
+    }
+
+    /// <summary>The battlefield was rebuilt for other races: new ambience beds, music of the given side's race.</summary>
+    public void SetLayout(BattlefieldLayout layout, int musicPlayer = 0)
+    {
+        foreach (var bed in _beds) _pool.Stop(bed.Handle);
+        _beds.Clear();
+        _wind = null;
+        _raceBeds[0] = _raceBeds[1] = null;
+        _layout = layout;
+        BuildBeds();
+        SetMusicRace(layout.Races[musicPlayer]);
     }
 
     /// <summary>
@@ -75,6 +92,8 @@ public sealed partial class AudioDirector : Node
         foreach (var bed in _music) bed.Target = 0f;
         if (_music.Count == 0) StartMusic();
     }
+
+    public bool MusicEnabled => _musicOn;
 
     public void SetMusicEnabled(bool on)
     {

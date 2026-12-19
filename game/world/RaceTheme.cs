@@ -30,6 +30,8 @@ public sealed class RaceTheme
     public List<(string Id, float Weight)> Debris = new();
     /// <summary>Buildings of this race have a "&lt;id&gt;_sapling" model shown until they mature.</summary>
     public bool Matures;
+    /// <summary>Env model of the cart that walks along a working supply link; empty = none.</summary>
+    public string SupplyCart = "";
 
     // Audio beds.
     public string Ambience = "";
@@ -103,6 +105,7 @@ public sealed class RaceTheme
                 t.RuinPattern = ClientConfig.Str(b, "ruin");
                 t.Debris = ClientConfig.Weights(b, "debris");
                 t.Matures = ClientConfig.Flag(b, "matures");
+                t.SupplyCart = ClientConfig.Str(b, "supply_cart");
             }
             if (e.TryGetProperty("audio", out var a))
             {

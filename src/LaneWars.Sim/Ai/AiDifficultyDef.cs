@@ -12,19 +12,20 @@ public sealed class AiDifficultyDef
     internal int IdlePct { get; private init; }
     /// <summary>Chance to pick any possible option instead of the best one.</summary>
     internal int MistakePct { get; private init; }
-    /// <summary>How strongly the combat matrix against the enemy's army steers the choice of military buildings (0 = ignore).</summary>
+    /// <summary>
+    /// Chance that the AI picks its next military building from the measured answers to the enemy's army
+    /// (ai.json, "counters"). Otherwise it just builds a varied army.
+    /// </summary>
     internal int CounterPickPct { get; private init; }
-    /// <summary>How strongly a building type the AI already owns many of is marked down.</summary>
+    /// <summary>When it builds a varied army: how strongly a building type it already owns many of is marked down.</summary>
     internal int DiversityPct { get; private init; }
-    /// <summary>Score bonus per tier above 1.</summary>
-    internal int TierBonusPct { get; private init; }
     /// <summary>Share of all gold spent that should go into income buildings.</summary>
     internal int EconomySharePct { get; private init; }
     internal int MaxEconomyBuildings { get; private init; }
     /// <summary>Round time after which the AI stops buying income buildings; they would not pay for themselves any more.</summary>
     internal int EconomyUntilTicks { get; private init; }
-    /// <summary>Share of its spawners the AI wants to be healer buildings. 0 = never builds them on purpose.</summary>
-    internal int HealerSharePct { get; private init; }
+    /// <summary>Also buys an income building whenever the enemy owns more of them, even past its spending share.</summary>
+    internal bool FollowsEnemyEconomy { get; private init; }
     /// <summary>How long the AI is willing to save for the best option before settling for a cheaper one.</summary>
     internal int SaveHorizonTicks { get; private init; }
     /// <summary>
@@ -51,11 +52,10 @@ public sealed class AiDifficultyDef
         MistakePct = o.Int("mistakePct", 0, 100),
         CounterPickPct = o.Int("counterPickPct", 0, 100),
         DiversityPct = o.Int("diversityPct", 0, 100),
-        TierBonusPct = o.Int("tierBonusPct", 0, 200),
         EconomySharePct = o.Int("economySharePct", 0, 100),
         MaxEconomyBuildings = o.Int("maxEconomyBuildings", 0),
         EconomyUntilTicks = o.Ticks("economyUntilMs"),
-        HealerSharePct = o.Int("healerSharePct", 0, 100),
+        FollowsEnemyEconomy = o.BoolOr("followsEnemyEconomy", false),
         SaveHorizonTicks = o.Ticks("saveHorizonMs"),
         ImpatiencePct = o.Int("impatiencePct", 0, 1000),
         ThreatPct = o.Int("threatPct", 100, 1000),

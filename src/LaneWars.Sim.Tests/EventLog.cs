@@ -17,6 +17,7 @@ internal sealed class EventLog
     public readonly List<(int Tick, BuildingCompletedEvent E)> BuildingCompleted = new();
     public readonly List<(int Tick, BuildingDestroyedEvent E)> BuildingDestroyed = new();
     public readonly List<(int Tick, BuildingStatusChangedEvent E)> BuildingStatusChanged = new();
+    public readonly List<(int Tick, BuildingMaturedEvent E)> BuildingMatured = new();
     public readonly List<(int Tick, UpgradeStartedEvent E)> UpgradeStarted = new();
     public readonly List<(int Tick, UpgradeCompletedEvent E)> UpgradeCompleted = new();
     public readonly List<(int Tick, GoldTickEvent E)> GoldTick = new();
@@ -44,6 +45,7 @@ internal sealed class EventLog
         foreach (var x in e.BuildingCompleted) BuildingCompleted.Add((t, x));
         foreach (var x in e.BuildingDestroyed) BuildingDestroyed.Add((t, x));
         foreach (var x in e.BuildingStatusChanged) BuildingStatusChanged.Add((t, x));
+        foreach (var x in e.BuildingMatured) BuildingMatured.Add((t, x));
         foreach (var x in e.UpgradeStarted) UpgradeStarted.Add((t, x));
         foreach (var x in e.UpgradeCompleted) UpgradeCompleted.Add((t, x));
         foreach (var x in e.GoldTick) GoldTick.Add((t, x));

@@ -156,7 +156,7 @@ public class MovementTests
         var match = Quiet();
         var map = match.Data.Map;
         // Player 1's base is closed off by a row of farms in front of the castle.
-        for (int row = 0; row + 2 <= map.ZoneRows; row += 2) match.Place(1, "farm", 12, row);
+        for (int row = 0; row + 2 <= map.ZoneRows; row += 2) match.Place(1, "farm", 20, row);
         var castle = match.Players[1].Castle;
         var militia = match.Spawn(0, "militia", map.LengthMm - map.ZoneDepthMm - 1000, 3 * map.CellSizeMm);
 

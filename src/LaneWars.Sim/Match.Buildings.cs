@@ -25,7 +25,7 @@ public sealed partial class Match
         player.SupportDirty = false;
         int p = player.Index;
         int income = Data.Economy.BaseIncome;
-        int cap = 0;
+        int cap = player.Race.SpecialResourceCap;
 
         // Supply links, from the start of each chain outward. A building is linked when a working building of the
         // required type is in range; repeating the pass lets the result travel down the chain (Farm → Mill → Bakery).
@@ -285,6 +285,7 @@ public sealed partial class Match
             BuildTicks = def.BuildTicks,
             DamageTakenPct = player.BuildingDamageTakenPct[def.Index],
             IsLinked = def.Link == null,
+            MatureAfterTicks = def.Category == BuildingCategory.Castle ? 0 : player.Race.Growth?.MatureAfterTicks ?? 0,
         };
         Buildings.Add(b);
         _zones[player.Index].Occupy(b);
@@ -377,12 +378,12 @@ public sealed partial class Match
             var def = b.Def;
             b.AgeTicks++;
 
-            var growth = player.Race.Growth;
-            if (growth != null && !b.IsMature && def.Category != BuildingCategory.Castle && b.AgeTicks >= growth.MatureAfterTicks)
+            if (b.MatureAfterTicks > 0 && !b.IsMature && b.AgeTicks >= b.MatureAfterTicks)
             {
                 b.IsMature = true;
                 UpdateSpawnRate(b);
                 EmitStatus(b);
+                Events.BuildingMatured.Add(new BuildingMaturedEvent(b.Id, b.Player, b.Def, b.X, b.Y));
             }
 
             if (b.ActiveUpgrade != null && ++b.UpgradeProgressTicks >= b.ActiveUpgrade.Ticks)
@@ -405,6 +406,10 @@ public sealed partial class Match
                     if (b.SpawnProgress >= b.SpawnTarget)
                     {
                         b.SpawnProgress -= b.SpawnTarget;
+                        // The next spawn comes a little early or late. Without this two fixed build orders play the
+                        // same round every time, and the smallest difference between them decides all of them.
+                        long spread = b.SpawnTarget * Data.Map.SpawnTimeJitterPct / 100;
+                        if (spread > 0) b.SpawnProgress += _rng.Range((int)-spread, (int)spread);
                         SpawnFromBuilding(b);
                     }
                 }

@@ -5,7 +5,7 @@
       "name": "Militia",
       "race": "highmark",
       "tier": 1,
-      "hp": 420,
+      "hp": 500,
       "armor": "medium",
       "moveSpeedMmPerSec": 3000,
       "radiusMm": 450,
@@ -73,14 +73,14 @@
       "name": "Monk",
       "race": "highmark",
       "tier": 2,
-      "hp": 320,
+      "hp": 360,
       "armor": "light",
       "moveSpeedMmPerSec": 2800,
       "radiusMm": 420,
       "acquisitionRangeMm": 14000,
       "attack": {
         "type": "magic",
-        "damage": 14,
+        "damage": 26,
         "intervalMs": 2100,
         "windupMs": 500,
         "rangeMm": 7500,
@@ -94,7 +94,7 @@
       "abilities": [
         {
           "type": "heal",
-          "amount": 24,
+          "amount": 34,
           "radiusMm": 6500,
           "cooldownMs": 2000,
           "maxTargets": 3,
@@ -125,13 +125,13 @@
       "attack": {
         "type": "siege",
         "damage": 220,
-        "intervalMs": 6200,
+        "intervalMs": 5600,
         "windupMs": 1200,
         "rangeMm": 16000,
         "rangeVsBuildingsMm": 28000,
         "minRangeMm": 6000,
-        "splashRadiusMm": 2200,
-        "splashPct": 50,
+        "splashRadiusMm": 2500,
+        "splashPct": 60,
         "prefersBuildings": true,
         "projectile": {
           "id": "boulder",
@@ -140,6 +140,155 @@
           "arcHeightMm": 9000
         }
       }
+    },
+    {
+      "id": "thornling",
+      "name": "Thornling",
+      "race": "verdant",
+      "tier": 1,
+      "hp": 560,
+      "armor": "medium",
+      "moveSpeedMmPerSec": 3000,
+      "radiusMm": 550,
+      "acquisitionRangeMm": 14000,
+      "attack": {
+        "type": "normal",
+        "damage": 23,
+        "intervalMs": 1600,
+        "windupMs": 400,
+        "rangeMm": 500
+      },
+      "abilities": [
+        {
+          "type": "reflect",
+          "id": "thorns",
+          "pct": 10,
+          "meleeOnly": true
+        }
+      ]
+    },
+    {
+      "id": "seedcaster",
+      "name": "Seedcaster",
+      "race": "verdant",
+      "tier": 1,
+      "hp": 230,
+      "armor": "light",
+      "moveSpeedMmPerSec": 3000,
+      "radiusMm": 500,
+      "acquisitionRangeMm": 15000,
+      "attack": {
+        "type": "pierce",
+        "damage": 24,
+        "intervalMs": 2000,
+        "windupMs": 500,
+        "rangeMm": 9500,
+        "splashRadiusMm": 1300,
+        "splashPct": 40,
+        "projectile": {
+          "id": "seed_pod",
+          "speedMmPerSec": 20000,
+          "homing": true,
+          "arcHeightMm": 1500
+        }
+      }
+    },
+    {
+      "id": "mossback_treant",
+      "name": "Mossback Treant",
+      "race": "verdant",
+      "tier": 2,
+      "hp": 1650,
+      "armor": "heavy",
+      "moveSpeedMmPerSec": 2800,
+      "radiusMm": 900,
+      "acquisitionRangeMm": 14000,
+      "attack": {
+        "type": "normal",
+        "damage": 66,
+        "intervalMs": 1800,
+        "windupMs": 500,
+        "rangeMm": 700
+      },
+      "abilities": [
+        {
+          "type": "regeneration",
+          "id": "regrowth",
+          "amount": 20,
+          "intervalMs": 1000,
+          "outOfCombatMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "bloom_oracle",
+      "name": "Bloom Oracle",
+      "race": "verdant",
+      "tier": 2,
+      "hp": 470,
+      "armor": "medium",
+      "moveSpeedMmPerSec": 2800,
+      "radiusMm": 600,
+      "acquisitionRangeMm": 14000,
+      "attack": {
+        "type": "magic",
+        "damage": 30,
+        "intervalMs": 2000,
+        "windupMs": 500,
+        "rangeMm": 7500,
+        "projectile": {
+          "id": "sap_glob",
+          "speedMmPerSec": 18000,
+          "homing": true,
+          "arcHeightMm": 600
+        }
+      },
+      "abilities": [
+        {
+          "type": "heal",
+          "id": "bloom",
+          "amount": 260,
+          "radiusMm": 7000,
+          "cooldownMs": 6000,
+          "maxTargets": 1,
+          "castMs": 600,
+          "excludeTags": [
+            "oracle"
+          ]
+        }
+      ],
+      "tags": [
+        "oracle"
+      ]
+    },
+    {
+      "id": "elder_walker",
+      "name": "Elder Walker",
+      "race": "verdant",
+      "tier": 3,
+      "hp": 5000,
+      "armor": "fortified",
+      "moveSpeedMmPerSec": 1800,
+      "radiusMm": 1700,
+      "acquisitionRangeMm": 12000,
+      "tags": [
+        "giant"
+      ],
+      "attack": {
+        "type": "siege",
+        "damage": 170,
+        "intervalMs": 3000,
+        "windupMs": 1200,
+        "rangeMm": 800,
+        "prefersBuildings": true
+      },
+      "abilities": [
+        {
+          "type": "uproot",
+          "buildingDamagePct": 250,
+          "spawnPauseMs": 5000
+        }
+      ]
     }
   ]
 }

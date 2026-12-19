@@ -15,6 +15,7 @@ internal sealed class FixedBuildAi : IAiController
     private readonly string[] _once;
     private readonly string[] _buildingIds;
     private int _next;
+    private int _skipped;
 
     public FixedBuildAi(params string[] buildingIds) : this(Array.Empty<string>(), buildingIds) { }
 
@@ -31,22 +32,33 @@ internal sealed class FixedBuildAi : IAiController
     {
         if (match.RoundTick % SimTime.TicksPerSecond != 0) return;
         var me = match.Players[player];
-        string id = _next < _once.Length ? _once[_next] : _buildingIds[(_next - _once.Length) % _buildingIds.Length];
-        var def = match.Data.GetBuilding(id);
-        if (me.Gold < me.GetGoldCost(def) || me.Special < def.SpecialCost) return;
-
-        // Rows of buildings with a free row between them, filled from the middle of the zone outward.
-        var map = match.Data.Map;
-        for (int k = 0; k < map.ZoneCols; k++)
+        // A building that needs special resource the player does not have is passed over for the next one in line,
+        // so that an order with a top-tier building does not stand still while the resource trickles in.
+        BuildingDef? def = null;
+        for (int skip = 0; skip <= _buildingIds.Length && def == null; skip++)
         {
-            int cx = map.ZoneCols / 2 + ((k & 1) == 0 ? k / 2 : -(k + 1) / 2);
-            if (cx % def.FootprintW != 0) continue;
+            int index = _next + skip;
+            string id = index < _once.Length ? _once[index] : _buildingIds[(index - _once.Length) % _buildingIds.Length];
+            var candidate = match.Data.GetBuilding(id);
+            if (me.Special < candidate.SpecialCost) continue;
+            def = candidate;
+            _skipped = skip;
+        }
+        if (def == null || me.Gold < me.GetGoldCost(def)) return;
+
+        // Rows of buildings with a free row between them, filled from the castle toward the lane: the buildings
+        // nearest the castle stand under its fire and are the hardest to reach.
+        var map = match.Data.Map;
+        int firstColumn = map.CastleCell.X + me.Race.Castle.FootprintW;
+        for (int cx = firstColumn; cx + def.FootprintW <= map.ZoneCols; cx += def.FootprintW)
+        {
             for (int cy = 0; cy + def.FootprintH <= map.ZoneRows; cy += def.FootprintH + 1)
             {
                 var cell = new Cell(cx, cy);
                 if (match.CanPlace(player, def, cell) != CommandResult.Ok) continue;
                 commands.Add(new PlaceBuildingCommand(player, def.Id, cell));
-                _next++;
+                // After a passed-over entry the order continues where it was; otherwise it moves on.
+                if (_skipped == 0) _next++;
                 return;
             }
         }

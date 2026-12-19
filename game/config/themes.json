@@ -5,6 +5,7 @@
     "ground: colours of the ground shader (sRGB hex).",
     "building_states: model ids for the construction site and the ruin; {n} is the footprint edge in cells.",
     "  debris: projectile-folder models thrown when a building collapses. matures: buildings have a <id>_sapling stage.",
+    "  supply_cart: env model of the cart that walks along a working supply link (cosmetic); leave out for none.",
     "audio: ambience bed near this race's base and its music bed (sound ids of the audio manifest).",
     "dressing: the environment kit scattered around this half. All lengths in metres.",
     "  'depth' is measured outwards from the edge of the playable field to the near side of the prop.",
@@ -41,7 +42,8 @@
         "construction": "construction_highmark_{n}x{n}",
         "ruin": "ruin_highmark_{n}x{n}",
         "debris": { "debris_stone": 3, "debris_plank": 3, "debris_shingle": 2 },
-        "matures": false
+        "matures": false,
+        "supply_cart": "grain_cart"
       },
       "audio": { "ambience": "amb_highmark", "music": "music_highmark" },
       "dressing": {

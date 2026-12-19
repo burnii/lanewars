@@ -137,7 +137,7 @@ internal static class GameDataLoader
         }
         int startHp = o.Int("constructionStartHpPct", 1, 100);
         var steering = o.Obj("steering", required: true);
-        int retarget = 5, separation = 50, stuck = 20, pass = 30, jitter = 0, laneHalfWidth = 0;
+        int retarget = 5, separation = 50, stuck = 20, pass = 30, jitter = 0, timeJitter = 0, laneHalfWidth = 0;
         if (steering != null)
         {
             retarget = steering.Ticks("retargetMs", 1);
@@ -145,6 +145,7 @@ internal static class GameDataLoader
             stuck = steering.Ticks("stuckMs", 1);
             pass = steering.Ticks("passThroughMs", 1);
             jitter = steering.Int("spawnJitterMm", 0, cell / 2);
+            timeJitter = steering.IntOr("spawnTimeJitterPct", 0, 0, 50);
             laneHalfWidth = steering.IntOr("laneHalfWidthMm", 0, 0);
             steering.Done();
         }
@@ -165,6 +166,7 @@ internal static class GameDataLoader
             StuckTicks = stuck,
             PassThroughTicks = pass,
             SpawnJitterMm = jitter,
+            SpawnTimeJitterPct = timeJitter,
             LaneHalfWidthMm = laneHalfWidth,
         };
     }
@@ -580,11 +582,13 @@ internal static class GameDataLoader
             }
 
             string resourceId = "", resourceName = "";
+            int resourceCap = 0;
             var resource = o.Obj("specialResource", required: true);
             if (resource != null)
             {
                 resourceId = resource.Id();
                 resourceName = resource.Str("name");
+                resourceCap = resource.IntOr("cap", 0, 0);
                 resource.Done();
             }
 
@@ -608,6 +612,7 @@ internal static class GameDataLoader
                 Name = o.Str("name"),
                 SpecialResourceId = resourceId,
                 SpecialResourceName = resourceName,
+                SpecialResourceCap = resourceCap,
                 Growth = growth,
             };
             if (castle != null) race.Castle = castle;
@@ -635,6 +640,7 @@ internal static class GameDataLoader
     {
         var corridorRows = new List<int>();
         int economyColumn = 0, supportColumn = 0, militaryColumn = 0;
+        int columnWeight = 0, jitter = 0, supplierScore = 0, inAuraScore = 0, coversSpawnerScore = 0;
         var placement = root.Obj("placement", required: true);
         if (placement != null)
         {
@@ -644,6 +650,11 @@ internal static class GameDataLoader
             economyColumn = placement.Int("economyColumn", 0, map.ZoneCols - 1);
             supportColumn = placement.Int("supportColumn", 0, map.ZoneCols - 1);
             militaryColumn = placement.Int("militaryColumn", 0, map.ZoneCols - 1);
+            columnWeight = placement.Int("columnWeight", 0);
+            jitter = placement.Int("jitter", 1);
+            supplierScore = placement.Int("supplierScore", 0);
+            inAuraScore = placement.Int("inAuraScore", 0);
+            coversSpawnerScore = placement.Int("coversSpawnerScore", 0);
             placement.Done();
         }
 
@@ -686,6 +697,45 @@ internal static class GameDataLoader
             o.Done();
         }
         if (difficulties.Count == 0) root.Problem("difficulties", "at least one difficulty is needed");
+
+        var scoresObj = root.Obj("scores", required: true);
+        var scores = scoresObj == null ? null : AiScoresDef.Read(scoresObj);
+        scoresObj?.Done();
+        var rulesObj = root.Obj("rules", required: true);
+        var rules = rulesObj == null ? null : AiRulesDef.Read(rulesObj);
+        rulesObj?.Done();
+
+        var counters = new List<AiCounterTable>();
+        foreach (var o in root.Objs("counters", required: false))
+        {
+            string raceId = o.Id("race");
+            string againstId = o.Id("against");
+            if (races.Find(r => r.Id == raceId) == null) o.Problem("race", $"unknown race '{raceId}'");
+            if (races.Find(r => r.Id == againstId) == null) o.Problem("against", $"unknown race '{againstId}'");
+            if (counters.Exists(t => t.RaceId == raceId && t.AgainstId == againstId)) o.Problem("against", $"second table of '{raceId}' against '{againstId}'");
+            var rows = new List<AiCounterTable.Row>();
+            var responses = o.Obj("responses", required: true);
+            if (responses != null)
+            {
+                foreach (string enemy in responses.Keys())
+                {
+                    rows.Add(new AiCounterTable.Row
+                    {
+                        Enemy = ReadRotation(responses, enemy, enemy, againstId, buildings),
+                        Build = ReadRotation(responses, enemy, responses.Str(enemy), raceId, buildings),
+                    });
+                }
+                responses.Done();
+            }
+            counters.Add(new AiCounterTable
+            {
+                RaceId = raceId,
+                AgainstId = againstId,
+                Default = ReadRotation(o, "default", o.Str("default"), raceId, buildings),
+                Rows = rows,
+            });
+            o.Done();
+        }
         root.Done();
 
         return new AiDef
@@ -696,6 +746,40 @@ internal static class GameDataLoader
             EconomyColumn = economyColumn,
             SupportColumn = supportColumn,
             MilitaryColumn = militaryColumn,
+            ColumnWeight = columnWeight,
+            PlacementJitter = jitter,
+            SupplierScore = supplierScore,
+            InAuraScore = inAuraScore,
+            CoversSpawnerScore = coversSpawnerScore,
+            Scores = scores!,
+            Rules = rules!,
+            Counters = counters,
         };
+    }
+
+    /// <summary>A rotation of military buildings written as ids joined by '+', e.g. "barracks+archery_range".</summary>
+    private static (BuildingDef, int)[] ReadRotation(JObj o, string field, string text, string raceId, List<BuildingDef> buildings)
+    {
+        var list = new List<(BuildingDef Building, int Share)>();
+        string[] ids = text.Split('+');
+        if (text.Length == 0 || ids.Length > AiCounterTable.MaxRotation)
+        {
+            o.Problem(field, $"'{text}' must name 1 to {AiCounterTable.MaxRotation} buildings joined by '+'");
+            return list.ToArray();
+        }
+        foreach (string id in ids)
+        {
+            var b = buildings.Find(x => x.Id == id);
+            if (b == null || !b.Placeable || b.RaceId != raceId || b.SpawnsId == null)
+            {
+                o.Problem(field, $"'{id}' is not a unit-producing building of race '{raceId}'");
+                continue;
+            }
+            int at = list.FindIndex(e => ReferenceEquals(e.Building, b));
+            int share = AiCounterTable.ShareUnit / ids.Length;
+            if (at < 0) list.Add((b, share));
+            else list[at] = (b, list[at].Share + share);
+        }
+        return list.ToArray();
     }
 }

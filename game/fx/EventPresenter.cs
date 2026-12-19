@@ -45,7 +45,7 @@ public sealed class EventPresenter
     /// <param name="source">A name for the individual emitter, e.g. "castle0" or a unit handle, for
     /// sounds that are rate-limited per emitter (config/audio.json "rate_limits").</param>
     public void Raise(string eventName, Vector3 position, string qualifier1 = "", string qualifier2 = "", float yaw = 0f,
-        string attacker = "", string target = "", string source = "")
+        string attacker = "", string target = "", string source = "", float hitDelaySeconds = -1f)
     {
         if (!Enabled) return;
         var p = _table.Resolve(eventName, qualifier1, qualifier2);
@@ -64,10 +64,16 @@ public sealed class EventPresenter
                     // A sound that carries its own impact starts on the hit frame, not at the wind-up.
                     if (role == UnitAnim.Attack && sfx.Length > 0 && _audio.Settings.StartsAtHit(sfx)
                         && ModelLibrary.MetaOf(ModelKind.Unit, qualifier1)?.Animation(UnitAnim.Attack) is { HitSeconds: > 0f } attack)
-                        delay = attack.HitSeconds;
+                        delay = hitDelaySeconds >= 0f ? hitDelaySeconds : attack.HitSeconds;
                 }
                 else if (sfx.StartsWith(BuildingReference)) sfx = _audio.BuildingSound(qualifier1, sfx.Substring(BuildingReference.Length));
-                else if (sfx == AbilityReference) sfx = _audio.AbilitySound(attacker, qualifier1);
+                else if (sfx == AbilityReference)
+                {
+                    // The ability's own name first ("thorns"), then its kind ("reflect").
+                    sfx = qualifier2.Length > 0 ? _audio.AbilitySound(attacker, qualifier2) : "";
+                    if (sfx.Length == 0) sfx = _audio.AbilitySound(attacker, qualifier1);
+                }
+                else if (sfx.StartsWith(AbilityReference + ":")) sfx = _audio.AbilitySound(attacker, sfx.Substring(AbilityReference.Length + 1));
                 else if (sfx == ImpactReference) sfx = _audio.ImpactSound(attacker, target);
                 else sfx = "";
                 if (sfx.Length == 0) sfx = p.SfxFallback;

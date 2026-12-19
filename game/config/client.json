@@ -5,7 +5,12 @@
     "teams: the two side colours (ART_BIBLE.md, shared palette) and the colour of unowned things.",
     "glow_energy: emission energy given to materials named Glow, per model folder. The files carry 1.0.",
     "glow_energy_by_id: exceptions for single models.",
-    "default_races: the race of player 0 and player 1 until the match setup says otherwise (switch --races=a,b)."
+    "default_races: the race of player 0 and player 1 until the match setup says otherwise (switch --races=a,b).",
+    "match.speeds: the game speeds offered by the speed buttons and the , and . keys.",
+    "match.quiet_above_speed: faster than this, effects, sounds and numbers are skipped (fast-forward).",
+    "build_hotkeys: key names (as Godot writes them) for the 1st, 2nd, ... entry of the build menu.",
+    "numbers: floating damage numbers. damage = shown at all; max = most on screen at once; merge_seconds = hits on one target within this time become one number;",
+    "  beyond far_distance (camera zoom, metres) only numbers of at least far_minimum are shown."
   ],
 
   "teams": {
@@ -22,10 +27,26 @@
   },
 
   "glow_energy_by_id": {
-    "holy_bolt": 2.6,
+    "holy_bolt": 1.4,
     "sap_well": 1.5,
     "sap_well_sapling": 1.5
   },
 
-  "default_races": ["highmark", "verdant"]
+  "default_races": ["highmark", "verdant"],
+
+  "match": {
+    "speeds": [1, 2, 4],
+    "quiet_above_speed": 4.5
+  },
+
+  "build_hotkeys": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+
+  "numbers": {
+    "damage": true,
+    "max": 70,
+    "seconds": 0.95,
+    "merge_seconds": 0.45,
+    "far_distance": 75,
+    "far_minimum": 40
+  }
 }

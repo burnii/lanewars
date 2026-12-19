@@ -26,7 +26,39 @@ public class DataTests
         Assert.Equal("stone", race.SpecialResourceId);
     }
 
+    [Fact]
+    public void Verdant_has_the_fixed_ids_from_the_architecture_contract()
+    {
+        var data = TestData.Real;
+        var race = data.GetRace("verdant");
+        foreach (string unit in new[] { "thornling", "seedcaster", "mossback_treant", "bloom_oracle", "elder_walker" })
+            Assert.Equal("verdant", data.GetUnit(unit).RaceId);
+        foreach (string building in new[] { "bramble_nest", "pollen_spire", "root_hollow", "moonpetal_shrine", "ancient_seed", "sap_well", "verdant_castle" })
+            Assert.Equal("verdant", data.GetBuilding(building).RaceId);
+        Assert.Equal(5, race.Units.Count);
+        Assert.Equal(7, race.Buildings.Count);
+        Assert.Equal("verdant_castle", race.Castle.Id);
+        Assert.Equal("sap", race.SpecialResourceId);
+    }
+
+    [Fact]
+    public void Every_projectile_id_has_a_model()
+    {
+        // The projectile models the art team delivers (ARCHITECTURE.md section 6); the id is the file name.
+        var models = new HashSet<string> { "arrow", "boulder", "holy_bolt", "seed_pod", "sap_glob", "thorn" };
+        var data = TestData.Real;
+        foreach (var u in data.Units)
+            if (u.Attack?.Projectile != null) Assert.Contains(u.Attack.Projectile.Id, models);
+        foreach (var b in data.Buildings)
+            if (b.Attack?.Projectile != null) Assert.Contains(b.Attack.Projectile.Id, models);
+    }
+
     [Theory]
+    [InlineData("bramble_nest", "thornling", 1, 90, 0)]
+    [InlineData("pollen_spire", "seedcaster", 1, 110, 0)]
+    [InlineData("root_hollow", "mossback_treant", 2, 220, 0)]
+    [InlineData("moonpetal_shrine", "bloom_oracle", 2, 240, 0)]
+    [InlineData("ancient_seed", "elder_walker", 3, 480, 2)]
     [InlineData("barracks", "militia", 1, 80, 0)]
     [InlineData("archery_range", "longbowman", 1, 110, 0)]
     [InlineData("stable", "knight", 2, 260, 0)]
@@ -44,6 +76,11 @@ public class DataTests
     }
 
     [Theory]
+    [InlineData("thornling", "normal", "medium")]
+    [InlineData("seedcaster", "pierce", "light")]
+    [InlineData("mossback_treant", "normal", "heavy")]
+    [InlineData("bloom_oracle", "magic", "medium")]
+    [InlineData("elder_walker", "siege", "fortified")]
     [InlineData("militia", "normal", "medium")]
     [InlineData("longbowman", "pierce", "light")]
     [InlineData("knight", "normal", "heavy")]

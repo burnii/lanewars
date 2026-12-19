@@ -66,6 +66,9 @@ public readonly record struct BuildingDestroyedEvent(int BuildingId, int Player,
 /// <summary>A supply link, aura boost, maturity or spawn pause of a building changed. Carries the new values.</summary>
 public readonly record struct BuildingStatusChangedEvent(int BuildingId, int Player, BuildingDef Type, int X, int Y, bool IsLinked, int SupplierId, bool IsBoosted, bool IsMature, bool IsPaused, int SpawnSpeedPct);
 
+/// <summary>A building of a race with growth (Verdant Choir) turned from a sapling into its mature form.</summary>
+public readonly record struct BuildingMaturedEvent(int BuildingId, int Player, BuildingDef Type, int X, int Y);
+
 public readonly record struct UpgradeStartedEvent(int BuildingId, int Player, UpgradeDef Upgrade, int X, int Y, int Ticks);
 
 /// <param name="Level">New level of a research upgrade; 1 for a morph.</param>
@@ -145,6 +148,7 @@ public sealed class MatchEvents
     public EventList<BuildingCompletedEvent> BuildingCompleted { get; } = new();
     public EventList<BuildingDestroyedEvent> BuildingDestroyed { get; } = new();
     public EventList<BuildingStatusChangedEvent> BuildingStatusChanged { get; } = new();
+    public EventList<BuildingMaturedEvent> BuildingMatured { get; } = new();
     public EventList<UpgradeStartedEvent> UpgradeStarted { get; } = new();
     public EventList<UpgradeCompletedEvent> UpgradeCompleted { get; } = new();
     public EventList<GoldTickEvent> GoldTick { get; } = new();
@@ -169,6 +173,7 @@ public sealed class MatchEvents
         BuildingCompleted.Clear();
         BuildingDestroyed.Clear();
         BuildingStatusChanged.Clear();
+        BuildingMatured.Clear();
         UpgradeStarted.Clear();
         UpgradeCompleted.Clear();
         GoldTick.Clear();

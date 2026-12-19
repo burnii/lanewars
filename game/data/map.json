@@ -1,10 +1,10 @@
 {
   "cellSizeMm": 2000,
-  "zoneCols": 18,
+  "zoneCols": 28,
   "zoneRows": 12,
   "laneLengthMm": 68000,
   "castleCell": {
-    "x": 0,
+    "x": 12,
     "y": 4
   },
   "constructionStartHpPct": 20,

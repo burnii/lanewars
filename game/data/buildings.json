@@ -131,7 +131,7 @@
       },
       "spawns": {
         "unit": "trebuchet",
-        "intervalMs": 32000
+        "intervalMs": 28000
       }
     },
     {
@@ -256,6 +256,189 @@
         "radiusMm": 10000,
         "spawnSpeedPct": 120,
         "affects": "military"
+      }
+    },
+    {
+      "id": "verdant_castle",
+      "name": "Heartwood",
+      "race": "verdant",
+      "category": "castle",
+      "hp": 24000,
+      "armor": "fortified",
+      "footprint": {
+        "w": 4,
+        "h": 4
+      },
+      "attack": {
+        "type": "chaos",
+        "damage": 70,
+        "intervalMs": 1700,
+        "windupMs": 200,
+        "rangeMm": 17000,
+        "targets": "units",
+        "projectile": {
+          "id": "thorn",
+          "speedMmPerSec": 26000,
+          "homing": true,
+          "arcHeightMm": 1500
+        },
+        "splashRadiusMm": 3500,
+        "splashPct": 100
+      }
+    },
+    {
+      "id": "bramble_nest",
+      "name": "Bramble Nest",
+      "race": "verdant",
+      "category": "military",
+      "tier": 1,
+      "cost": {
+        "gold": 90
+      },
+      "buildTimeMs": 10000,
+      "hp": 2600,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "spawns": {
+        "unit": "thornling",
+        "intervalMs": 15000
+      },
+      "produces": {
+        "amount": 1,
+        "intervalMs": 120000,
+        "requiresMature": true
+      }
+    },
+    {
+      "id": "pollen_spire",
+      "name": "Pollen Spire",
+      "race": "verdant",
+      "category": "military",
+      "tier": 1,
+      "cost": {
+        "gold": 110
+      },
+      "buildTimeMs": 12000,
+      "hp": 2400,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "spawns": {
+        "unit": "seedcaster",
+        "intervalMs": 16000
+      },
+      "produces": {
+        "amount": 1,
+        "intervalMs": 120000,
+        "requiresMature": true
+      }
+    },
+    {
+      "id": "root_hollow",
+      "name": "Root Hollow",
+      "race": "verdant",
+      "category": "military",
+      "tier": 2,
+      "cost": {
+        "gold": 220
+      },
+      "buildTimeMs": 18000,
+      "hp": 3400,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "spawns": {
+        "unit": "mossback_treant",
+        "intervalMs": 18000
+      },
+      "produces": {
+        "amount": 1,
+        "intervalMs": 120000,
+        "requiresMature": true
+      }
+    },
+    {
+      "id": "moonpetal_shrine",
+      "name": "Moonpetal Shrine",
+      "race": "verdant",
+      "category": "military",
+      "tier": 2,
+      "cost": {
+        "gold": 240
+      },
+      "buildTimeMs": 18000,
+      "hp": 3000,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "spawns": {
+        "unit": "bloom_oracle",
+        "intervalMs": 18000
+      },
+      "produces": {
+        "amount": 1,
+        "intervalMs": 120000,
+        "requiresMature": true
+      }
+    },
+    {
+      "id": "ancient_seed",
+      "name": "Ancient Seed",
+      "race": "verdant",
+      "category": "military",
+      "tier": 3,
+      "cost": {
+        "gold": 480,
+        "special": 2
+      },
+      "buildTimeMs": 25000,
+      "hp": 4000,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "spawns": {
+        "unit": "elder_walker",
+        "intervalMs": 28000
+      },
+      "produces": {
+        "amount": 1,
+        "intervalMs": 120000,
+        "requiresMature": true
+      }
+    },
+    {
+      "id": "sap_well",
+      "name": "Sap Well",
+      "race": "verdant",
+      "category": "economy",
+      "tier": 1,
+      "cost": {
+        "gold": 140,
+        "goldIncreasePerOwned": 20
+      },
+      "buildTimeMs": 12000,
+      "hp": 2000,
+      "armor": "fortified",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "income": 7,
+      "produces": {
+        "amount": 1,
+        "intervalMs": 120000,
+        "requiresMature": true
       }
     }
   ]

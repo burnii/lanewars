@@ -19,6 +19,7 @@ public static class ClientConfig
     private static readonly Dictionary<string, float> GlowByFolder = new();
     private static readonly Dictionary<string, float> GlowById = new();
     private static string[] _defaultRaces = { "highmark", "verdant" };
+    private static JsonElement _root;
 
     /// <summary>Colour of a side: "blue", "red" or "neutral".</summary>
     public static Color TeamColor(string side)
@@ -42,6 +43,13 @@ public static class ClientConfig
             Load();
             return _defaultRaces;
         }
+    }
+
+    /// <summary>A named object of client.json for a reader of its own (e.g. "numbers", "match"); an undefined element if absent.</summary>
+    public static JsonElement Section(string name)
+    {
+        Load();
+        return _root.ValueKind == JsonValueKind.Object && _root.TryGetProperty(name, out var e) ? e : default;
     }
 
     /// <summary>Parses a JSON file of the project with comments and trailing commas allowed; null (and one error) if it cannot be read.</summary>
@@ -74,6 +82,7 @@ public static class ClientConfig
         using var doc = ReadJson(Path);
         if (doc == null) return;
         var root = doc.RootElement;
+        _root = root.Clone();
         if (root.TryGetProperty("teams", out var teams) && teams.ValueKind == JsonValueKind.Object)
             foreach (var t in teams.EnumerateObject())
                 if (t.Value.ValueKind == JsonValueKind.String) TeamColors[t.Name] = new Color(t.Value.GetString() ?? "ffffff");

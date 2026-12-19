@@ -4,9 +4,35 @@
       2,
       9
     ],
-    "economyColumn": 1,
-    "supportColumn": 12,
-    "militaryColumn": 8
+    "economyColumn": 2,
+    "supportColumn": 9,
+    "militaryColumn": 17,
+    "columnWeight": 3,
+    "jitter": 4,
+    "supplierScore": 100,
+    "inAuraScore": 40,
+    "coversSpawnerScore": 25
+  },
+  "scores": {
+    "military": 100,
+    "economy": 300,
+    "morph": 280,
+    "supplyChain": 260,
+    "producer": 240,
+    "upgrade": 200,
+    "extraAura": 120
+  },
+  "rules": {
+    "counterAtEnemySpawners": 3,
+    "spawnerWeight": 3,
+    "threatIntruders": 3,
+    "threatGraceSpawners": 2,
+    "threatSaveHorizonPct": 100,
+    "extraAuraAtUncovered": 3,
+    "maxAuraBuildings": 3,
+    "upgradeMinReturnPct": 100,
+    "castleDamagedPct": 80,
+    "growthSaveHorizonPct": 100
   },
   "openings": [
     {
@@ -34,9 +60,37 @@
       "name": "Balanced",
       "race": "highmark",
       "build": [
-        "barracks",
-        "market",
-        "archery_range"
+        "archery_range",
+        "market"
+      ]
+    },
+    {
+      "id": "verdant_army_first",
+      "name": "Army first",
+      "race": "verdant",
+      "build": [
+        "bramble_nest",
+        "pollen_spire",
+        "bramble_nest"
+      ]
+    },
+    {
+      "id": "verdant_economy_first",
+      "name": "Economy first",
+      "race": "verdant",
+      "build": [
+        "sap_well",
+        "bramble_nest",
+        "pollen_spire"
+      ]
+    },
+    {
+      "id": "verdant_balanced",
+      "name": "Balanced",
+      "race": "verdant",
+      "build": [
+        "pollen_spire",
+        "sap_well"
       ]
     }
   ],
@@ -49,11 +103,9 @@
       "mistakePct": 40,
       "counterPickPct": 0,
       "diversityPct": 30,
-      "tierBonusPct": 0,
       "economySharePct": 15,
       "maxEconomyBuildings": 1,
       "economyUntilMs": 240000,
-      "healerSharePct": 10,
       "saveHorizonMs": 0,
       "impatiencePct": 100,
       "threatPct": 400,
@@ -65,8 +117,13 @@
         {
           "id": "highmark_army_first",
           "weight": 1
+        },
+        {
+          "id": "verdant_army_first",
+          "weight": 1
         }
-      ]
+      ],
+      "followsEnemyEconomy": false
     },
     {
       "id": "medium",
@@ -76,11 +133,9 @@
       "mistakePct": 10,
       "counterPickPct": 50,
       "diversityPct": 30,
-      "tierBonusPct": 0,
       "economySharePct": 20,
       "maxEconomyBuildings": 2,
       "economyUntilMs": 240000,
-      "healerSharePct": 10,
       "saveHorizonMs": 30000,
       "impatiencePct": 15,
       "threatPct": 200,
@@ -102,8 +157,21 @@
         {
           "id": "highmark_balanced",
           "weight": 1
+        },
+        {
+          "id": "verdant_army_first",
+          "weight": 1
+        },
+        {
+          "id": "verdant_economy_first",
+          "weight": 1
+        },
+        {
+          "id": "verdant_balanced",
+          "weight": 1
         }
-      ]
+      ],
+      "followsEnemyEconomy": false
     },
     {
       "id": "hard",
@@ -113,13 +181,11 @@
       "mistakePct": 0,
       "counterPickPct": 100,
       "diversityPct": 30,
-      "tierBonusPct": 100,
       "economySharePct": 30,
       "maxEconomyBuildings": 3,
       "economyUntilMs": 300000,
-      "healerSharePct": 10,
-      "saveHorizonMs": 60000,
-      "impatiencePct": 2,
+      "saveHorizonMs": 180000,
+      "impatiencePct": 0,
       "threatPct": 150,
       "usesSupplyChain": true,
       "supplyChainAtMilitary": 10,
@@ -129,18 +195,117 @@
       "usesMorphs": true,
       "openings": [
         {
-          "id": "highmark_army_first",
-          "weight": 1
-        },
-        {
-          "id": "highmark_economy_first",
-          "weight": 1
-        },
-        {
           "id": "highmark_balanced",
           "weight": 1
+        },
+        {
+          "id": "verdant_balanced",
+          "weight": 1
         }
-      ]
+      ],
+      "followsEnemyEconomy": true
+    }
+  ],
+  "counters": [
+    {
+      "race": "highmark",
+      "against": "highmark",
+      "default": "archery_range+stable",
+      "responses": {
+        "barracks": "archery_range+stable",
+        "barracks+barracks": "archery_range+stable",
+        "barracks+archery_range": "barracks+stable",
+        "barracks+stable": "archery_range+stable",
+        "barracks+monastery": "archery_range+stable",
+        "barracks+siege_workshop": "archery_range+stable",
+        "archery_range": "archery_range+stable",
+        "archery_range+archery_range": "archery_range+stable",
+        "archery_range+stable": "archery_range+stable",
+        "archery_range+monastery": "archery_range+stable",
+        "archery_range+siege_workshop": "archery_range+stable",
+        "stable": "stable+monastery",
+        "stable+stable": "stable+monastery",
+        "stable+monastery": "archery_range+stable",
+        "stable+siege_workshop": "archery_range+stable",
+        "monastery": "archery_range+stable",
+        "monastery+monastery": "archery_range+stable",
+        "monastery+siege_workshop": "archery_range+stable"
+      }
+    },
+    {
+      "race": "highmark",
+      "against": "verdant",
+      "default": "archery_range+stable",
+      "responses": {
+        "bramble_nest": "archery_range+stable",
+        "bramble_nest+bramble_nest": "archery_range+stable",
+        "bramble_nest+pollen_spire": "archery_range+stable",
+        "bramble_nest+root_hollow": "archery_range+stable",
+        "bramble_nest+moonpetal_shrine": "archery_range+stable",
+        "bramble_nest+ancient_seed": "archery_range+stable",
+        "pollen_spire": "archery_range+stable",
+        "pollen_spire+pollen_spire": "archery_range+stable",
+        "pollen_spire+root_hollow": "archery_range+stable",
+        "pollen_spire+moonpetal_shrine": "archery_range+stable",
+        "pollen_spire+ancient_seed": "archery_range+stable",
+        "root_hollow": "archery_range+stable",
+        "root_hollow+root_hollow": "archery_range+stable",
+        "root_hollow+moonpetal_shrine": "archery_range+stable",
+        "root_hollow+ancient_seed": "archery_range+stable",
+        "moonpetal_shrine": "archery_range+stable",
+        "moonpetal_shrine+moonpetal_shrine": "archery_range+stable",
+        "moonpetal_shrine+ancient_seed": "archery_range+stable"
+      }
+    },
+    {
+      "race": "verdant",
+      "against": "highmark",
+      "default": "bramble_nest+moonpetal_shrine",
+      "responses": {
+        "barracks": "pollen_spire+root_hollow",
+        "barracks+barracks": "pollen_spire+root_hollow",
+        "barracks+archery_range": "bramble_nest+moonpetal_shrine",
+        "barracks+stable": "pollen_spire+root_hollow",
+        "barracks+monastery": "pollen_spire+root_hollow",
+        "barracks+siege_workshop": "pollen_spire+root_hollow",
+        "archery_range": "pollen_spire+root_hollow",
+        "archery_range+archery_range": "pollen_spire+root_hollow",
+        "archery_range+stable": "pollen_spire+root_hollow",
+        "archery_range+monastery": "pollen_spire+root_hollow",
+        "archery_range+siege_workshop": "pollen_spire+root_hollow",
+        "stable": "pollen_spire+root_hollow",
+        "stable+stable": "pollen_spire+root_hollow",
+        "stable+monastery": "pollen_spire+root_hollow",
+        "stable+siege_workshop": "pollen_spire+root_hollow",
+        "monastery": "pollen_spire+root_hollow",
+        "monastery+monastery": "pollen_spire+root_hollow",
+        "monastery+siege_workshop": "pollen_spire+root_hollow"
+      }
+    },
+    {
+      "race": "verdant",
+      "against": "verdant",
+      "default": "pollen_spire+root_hollow",
+      "responses": {
+        "bramble_nest": "pollen_spire+root_hollow",
+        "bramble_nest+bramble_nest": "pollen_spire+root_hollow",
+        "bramble_nest+pollen_spire": "pollen_spire+root_hollow",
+        "bramble_nest+root_hollow": "pollen_spire+root_hollow",
+        "bramble_nest+moonpetal_shrine": "pollen_spire+root_hollow",
+        "bramble_nest+ancient_seed": "pollen_spire+root_hollow",
+        "pollen_spire": "pollen_spire+root_hollow",
+        "pollen_spire+pollen_spire": "pollen_spire+root_hollow",
+        "pollen_spire+root_hollow": "pollen_spire+root_hollow",
+        "pollen_spire+moonpetal_shrine": "pollen_spire+root_hollow",
+        "pollen_spire+ancient_seed": "pollen_spire+root_hollow",
+        "root_hollow": "pollen_spire+root_hollow",
+        "root_hollow+root_hollow": "pollen_spire+root_hollow",
+        "root_hollow+moonpetal_shrine": "pollen_spire+root_hollow",
+        "root_hollow+ancient_seed": "pollen_spire+root_hollow",
+        "moonpetal_shrine": "pollen_spire+root_hollow",
+        "moonpetal_shrine+moonpetal_shrine": "pollen_spire+root_hollow",
+        "moonpetal_shrine+ancient_seed": "pollen_spire+root_hollow"
+      }
     }
   ]
 }

@@ -5,9 +5,9 @@ namespace LaneWars.Sim.Tests;
 
 public class DeterminismTests
 {
-    private static List<ulong> Checksums(ulong seed, int ticks, string ai0 = "hard", string ai1 = "hard")
+    private static List<ulong> Checksums(ulong seed, int ticks, string ai0 = "hard", string ai1 = "hard", string? race0 = null, string? race1 = null)
     {
-        var match = NewMatch(seed: seed, ai0: ai0, ai1: ai1);
+        var match = NewMatch(seed: seed, ai0: ai0, ai1: ai1, race0: race0, race1: race1);
         var list = new List<ulong>(ticks);
         for (int i = 0; i < ticks; i++)
         {
@@ -23,6 +23,19 @@ public class DeterminismTests
         const int ticks = 8 * 60 * Tps; // deep into the fighting
         var a = Checksums(1234, ticks);
         var b = Checksums(1234, ticks);
+        for (int i = 0; i < ticks; i++)
+            Assert.True(a[i] == b[i], $"checksums differ at tick {i + 1}");
+    }
+
+    [Theory]
+    [InlineData("verdant", "verdant")]
+    [InlineData("highmark", "verdant")]
+    [InlineData("verdant", "highmark")]
+    public void The_same_seed_gives_the_same_checksum_with_every_pairing_of_races(string race0, string race1)
+    {
+        const int ticks = 8 * 60 * Tps; // saplings have matured, Sap has been spent
+        var a = Checksums(4321, ticks, race0: race0, race1: race1);
+        var b = Checksums(4321, ticks, race0: race0, race1: race1);
         for (int i = 0; i < ticks; i++)
             Assert.True(a[i] == b[i], $"checksums differ at tick {i + 1}");
     }
@@ -90,7 +103,7 @@ public class DeterminismTests
         {
             Seed = seed,
             Player0 = new PlayerConfig { RaceId = "highmark", Controller = recorders[0] },
-            Player1 = new PlayerConfig { RaceId = "highmark", Controller = recorders[1] },
+            Player1 = new PlayerConfig { RaceId = "verdant", Controller = recorders[1] },
         });
         var expected = new List<ulong>(ticks);
         for (int i = 0; i < ticks; i++)
@@ -103,7 +116,7 @@ public class DeterminismTests
         Assert.True(commands.Count > 10, "the AIs should have built something");
 
         // The replay has no AI at all: only the seed and the commands, all queued ahead of time.
-        var replay = NewMatch(data, seed);
+        var replay = NewMatch(data, seed, race0: "highmark", race1: "verdant");
         foreach (var command in commands) Assert.Equal(CommandResult.Ok, replay.Enqueue(command));
         for (int i = 0; i < ticks; i++)
         {
@@ -114,12 +127,15 @@ public class DeterminismTests
     }
 
     [Theory]
-    [InlineData("hard", "hard", 11)]
-    [InlineData("medium", "easy", 12)]
-    [InlineData("easy", "hard", 13)]
-    public void Two_ais_play_a_whole_match_to_the_end(string ai0, string ai1, int seed)
+    [InlineData("hard", "hard", 11, "highmark", "highmark")]
+    [InlineData("medium", "easy", 12, "highmark", "highmark")]
+    [InlineData("easy", "hard", 13, "highmark", "highmark")]
+    [InlineData("hard", "hard", 14, "verdant", "verdant")]
+    [InlineData("hard", "medium", 15, "highmark", "verdant")]
+    [InlineData("easy", "hard", 16, "verdant", "highmark")]
+    public void Two_ais_play_a_whole_match_to_the_end(string ai0, string ai1, int seed, string race0, string race1)
     {
-        var match = NewMatch(seed: (ulong)seed, ai0: ai0, ai1: ai1);
+        var match = NewMatch(seed: (ulong)seed, ai0: ai0, ai1: ai1, race0: race0, race1: race1);
         var map = match.Data.Map;
         Assert.True(map.RoundTimeLimitTicks > 0);
         int bound = 3 * (map.RoundTimeLimitTicks + map.IntermissionTicks) + 10;

@@ -61,9 +61,15 @@ internal static class TestData
 
     private static readonly Lazy<GameData> PeacefulCastles = new(() => Patched(r =>
     {
-        r.Building("highmark_castle").Remove("attack");
+        RemoveCastleAttacks(r);
         AddDummies(r);
     }));
+
+    public static void RemoveCastleAttacks(Dictionary<string, JsonObject> r)
+    {
+        foreach (var b in r["buildings.json"]["buildings"]!.AsArray())
+            if ((string?)b!["category"] == "castle") b.AsObject().Remove("attack");
+    }
 
     /// <summary>
     /// Adds one target unit per armor type (<c>dummy_light</c>, <c>dummy_medium</c>, …): tough, without an attack
@@ -104,50 +110,10 @@ internal static class TestData
         return array;
     }
 
-    /// <summary>
-    /// The real data plus a second race made only of data, using the generic mechanics the next race needs:
-    /// growth (young and mature buildings), reflection, regeneration, a small splash, and a special resource
-    /// that only mature buildings produce. Proves that a race drops in without code changes.
-    /// The numbers follow GAME_DESIGN.md section 5 where it gives any.
-    /// </summary>
+    /// <summary>The real data with both races and their shooting castles, plus the dummy target units.</summary>
     public static GameData TwoRaces() => SecondRace.Value;
 
-    private static readonly Lazy<GameData> SecondRace = new(() => Patched(r =>
-    {
-        AddDummies(r);
-        r["races.json"]["races"]!.AsArray().Add(new JsonObject
-        {
-            ["id"] = "verdant",
-            ["name"] = "Verdant Choir",
-            ["castle"] = "verdant_castle",
-            ["specialResource"] = new JsonObject { ["id"] = "sap", ["name"] = "Sap" },
-            ["growth"] = new JsonObject { ["matureAfterMs"] = 180000, ["youngIntervalPct"] = 140, ["matureSpeedPct"] = 115 },
-        });
-
-        var units = r["units.json"]["units"]!.AsArray();
-        units.Add(r.Unit("militia").Clone(("id", "thornling"), ("name", "Thornling"), ("race", "verdant"),
-            ("abilities", Abilities(new JsonObject { ["type"] = "reflect", ["pct"] = 10, ["meleeOnly"] = true }))));
-        var seedcaster = r.Unit("longbowman").Clone(("id", "seedcaster"), ("name", "Seedcaster"), ("race", "verdant"));
-        seedcaster["attack"]!["splashRadiusMm"] = 1500;
-        seedcaster["attack"]!["splashPct"] = 50;
-        units.Add(seedcaster);
-        units.Add(r.Unit("knight").Clone(("id", "mossback_treant"), ("name", "Mossback Treant"), ("race", "verdant"),
-            ("abilities", Abilities(new JsonObject { ["type"] = "regeneration", ["amount"] = 10, ["intervalMs"] = 1000, ["outOfCombatMs"] = 4000 }))));
-
-        var buildings = r["buildings.json"]["buildings"]!.AsArray();
-        buildings.Add(r.Building("highmark_castle").Clone(("id", "verdant_castle"), ("name", "Verdant Castle"), ("race", "verdant")));
-        var nest = r.Building("barracks").Clone(("id", "bramble_nest"), ("name", "Bramble Nest"), ("race", "verdant"));
-        nest["spawns"]!["unit"] = "thornling";
-        nest["produces"] = new JsonObject { ["amount"] = 1, ["intervalMs"] = 60000, ["storageCap"] = 3, ["requiresMature"] = true };
-        buildings.Add(nest);
-        var spire = r.Building("archery_range").Clone(("id", "pollen_spire"), ("name", "Pollen Spire"), ("race", "verdant"));
-        spire["spawns"]!["unit"] = "seedcaster";
-        buildings.Add(spire);
-        var hollow = r.Building("stable").Clone(("id", "root_hollow"), ("name", "Root Hollow"), ("race", "verdant"));
-        hollow["spawns"]!["unit"] = "mossback_treant";
-        buildings.Add(hollow);
-        buildings.Add(r.Building("market").Clone(("id", "sap_well"), ("name", "Sap Well"), ("race", "verdant")));
-    }));
+    private static readonly Lazy<GameData> SecondRace = new(() => Patched(AddDummies));
 }
 
 /// <summary>Short-hands for driving a match in tests.</summary>

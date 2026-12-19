@@ -5,23 +5,17 @@ namespace LaneWars.Sim;
 /// obeys the same rules on every difficulty; the levels differ in how often it acts, how many mistakes it makes
 /// and which parts of the game it uses (see ai.json).
 ///
-/// Every few seconds it lists what it could do next (military buildings scored with the combat matrix against
-/// the enemy's army, income buildings up to a share of its spending, the supply chain, the special resource and
-/// its upgrades), picks the best option it can pay for within its saving horizon, and waits if it cannot pay yet.
+/// Every few seconds it lists what it could do next (military buildings, income buildings up to a share of its
+/// spending, the supply chain, the special resource and its upgrades), picks the best option it can pay for
+/// within its saving horizon, and waits if it cannot pay yet.
+///
+/// For its army it looks at what the enemy has on the field and is producing, finds the closest enemy
+/// composition in the measured answer table (ai.json, "counters") and builds toward the rotation that did best
+/// against it in real rounds. That answer already contains cost, spawn times, abilities and the combat matrix,
+/// because it was played out and not estimated.
 /// </summary>
 internal sealed class StandardAi : IAiController
 {
-    private const int ScoreEconomy = 300;
-    private const int ScoreMorph = 280;
-    private const int ScoreSupplyChain = 260;
-    private const int ScoreProducer = 240;
-    private const int ScoreTier3 = 220;
-    private const int ScoreUpgrade = 200;
-    private const int ScoreExtraAura = 120;
-    private const int ScoreHealer = 180;
-    /// <summary>An enemy spawner counts like this many of its units when the AI judges the enemy's army.</summary>
-    private const int SpawnerWeight = 3;
-
     private struct Option
     {
         public BuildingDef? Building;
@@ -35,6 +29,8 @@ internal sealed class StandardAi : IAiController
 
     private readonly GameData _data;
     private readonly AiDifficultyDef _difficulty;
+    private readonly AiScoresDef _scores;
+    private readonly AiRulesDef _rules;
     private readonly AiOpeningDef? _forcedOpening;
     private readonly SimRng _rng;
     private readonly List<Option> _options = new();
@@ -44,28 +40,35 @@ internal sealed class StandardAi : IAiController
     private readonly int[] _enemyWeight;
     private int _openingIndex;
     private int _nextThink;
+    /// <summary>Whether the next military building comes from the answer table; decided once per purchase.</summary>
+    private bool? _usesTable;
 
     // Survey results of the current decision.
     private int _military;
     private int _economy;
+    private int _enemyEconomy;
     private int _producers;
-    private int _tier3;
+    private int _enemySpawners;
+    private long _enemyTotal;
     private bool _threat;
 
     public StandardAi(GameData data, AiDifficultyDef difficulty, ulong seed, AiOpeningDef? forcedOpening)
     {
         _data = data;
         _difficulty = difficulty;
+        _scores = data.Ai.Scores;
+        _rules = data.Ai.Rules;
         _forcedOpening = forcedOpening;
         _rng = new SimRng(seed);
         _myCount = new int[data.Buildings.Count];
-        _enemyWeight = new int[data.Units.Count];
+        _enemyWeight = new int[data.Buildings.Count];
     }
 
     public void OnRoundStarted(Match match, int player)
     {
         _opening.Clear();
         _openingIndex = 0;
+        _usesTable = null;
         var opening = _forcedOpening ?? PickOpening(match.Players[player].Race);
         if (opening != null) _opening.AddRange(opening.Build);
         _nextThink = 1 + _rng.Next(_difficulty.ThinkTicks);
@@ -123,7 +126,9 @@ internal sealed class StandardAi : IAiController
         }
 
         // Under attack it still saves for a counter, but not for long.
-        int horizonTicks = _threat ? _difficulty.SaveHorizonTicks / 3 : _difficulty.SaveHorizonTicks;
+        int horizonTicks = _difficulty.SaveHorizonTicks;
+        if (_threat) horizonTicks = horizonTicks * _rules.ThreatSaveHorizonPct / 100;
+        if (me.Race.Growth != null) horizonTicks = horizonTicks * _rules.GrowthSaveHorizonPct / 100;
         int horizonGold = (int)((long)me.Income * horizonTicks / _data.Economy.GoldTickInterval);
         int budget = me.Gold + horizonGold;
         while (_options.Count > 0)
@@ -161,7 +166,9 @@ internal sealed class StandardAi : IAiController
             commands.Add(new UpgradeBuildingCommand(player, option.UpgradeBuildingId, option.Upgrade.Id));
             return true;
         }
-        return TryPlace(match, player, option.Building!, commands);
+        if (!TryPlace(match, player, option.Building!, commands)) return false;
+        if (option.IsMilitary) _usesTable = null;
+        return true;
     }
 
     // ---------------------------------------------------------------- looking at the battlefield
@@ -175,25 +182,30 @@ internal sealed class StandardAi : IAiController
         Array.Clear(_enemyWeight);
         _military = 0;
         _economy = 0;
+        _enemyEconomy = 0;
         _producers = 0;
-        _tier3 = 0;
+        _enemySpawners = 0;
+        _enemyTotal = 0;
 
         foreach (var b in match.Buildings)
         {
             if (b.Player == player)
             {
                 _myCount[b.Def.Index]++;
-                if (b.Def.Spawns != null)
-                {
-                    _military++;
-                    if (b.Def.SpecialCost > 0) _tier3++;
-                }
-                if (b.Def.Produces != null) _producers++;
+                if (b.Def.Spawns != null) _military++;
+                if (IsProducer(b.Def)) _producers++;
                 else if (b.Def.Category == BuildingCategory.Economy) _economy++;
             }
             else if (b.Def.Spawns != null)
             {
-                _enemyWeight[b.Def.Spawns.Index] += SpawnerWeight;
+                // What the enemy is producing: every spawner, finished or not.
+                _enemySpawners++;
+                _enemyWeight[b.Def.Index] += _rules.SpawnerWeight;
+                _enemyTotal += _rules.SpawnerWeight;
+            }
+            else if (b.Def.Category == BuildingCategory.Economy && !IsProducer(b.Def))
+            {
+                _enemyEconomy++;
             }
         }
 
@@ -207,7 +219,12 @@ internal sealed class StandardAi : IAiController
                 continue;
             }
             enemyValue += ValueOf(u.Def);
-            _enemyWeight[u.Def.Index]++;
+            // What the enemy has on the field, counted under the building type that makes it.
+            if (u.Def.SpawnedBy != null)
+            {
+                _enemyWeight[u.Def.SpawnedBy.Index]++;
+                _enemyTotal++;
+            }
             if (map.IsInZone(player, u.X)) intruders++;
         }
 
@@ -215,30 +232,8 @@ internal sealed class StandardAi : IAiController
         foreach (var b in match.Players[player].Race.BuildMenu)
             if (b.Spawns != null && b.GoldCost < cheapest) cheapest = b.GoldCost;
         if (cheapest == int.MaxValue) cheapest = 0;
-        _threat = intruders >= 3 || enemyValue * 100 > (myValue + 2L * cheapest) * _difficulty.ThreatPct;
-    }
-
-    /// <summary>
-    /// How well a unit does against what the enemy fields, in percent: its damage into their armor divided by
-    /// their damage into its armor, both from the combat matrix and weighted by the enemy's army.
-    /// </summary>
-    private int Matchup(UnitDef unit)
-    {
-        var attack = unit.Attack;
-        if (attack == null || attack.PrefersBuildings) return 100;
-        var combat = _data.Combat;
-        long offense = 0, defense = 0, weight = 0;
-        foreach (var enemy in _data.Units)
-        {
-            int w = _enemyWeight[enemy.Index];
-            if (w == 0) continue;
-            weight += w;
-            offense += (long)w * combat.DamagePct(attack.AttackType, enemy.ArmorType);
-            defense += (long)w * (enemy.Attack == null ? 100 : combat.DamagePct(enemy.Attack.AttackType, unit.ArmorType));
-        }
-        if (weight == 0 || defense == 0) return 100;
-        int value = (int)(offense * 100 / defense);
-        return 100 + (value - 100) * _difficulty.CounterPickPct / 100;
+        _threat = intruders >= _rules.ThreatIntruders
+            || enemyValue * 100 > (myValue + (long)_rules.ThreatGraceSpawners * cheapest) * _difficulty.ThreatPct;
     }
 
     // ---------------------------------------------------------------- options
@@ -250,35 +245,10 @@ internal sealed class StandardAi : IAiController
         var race = me.Race;
         var d = _difficulty;
 
-        // Military buildings.
-        foreach (var b in race.BuildMenu)
-        {
-            if (b.Spawns == null) continue;
-            if (b.SpecialCost > 0)
-            {
-                if (!d.UsesSpecialResource || me.Special < b.SpecialCost) continue;
-                // Turn the special resource into top-tier buildings first; upgrades come after.
-                if (_tier3 < 1 + _military / 6)
-                {
-                    Add(b, ScoreTier3, me, true);
-                    continue;
-                }
-            }
-            int sharePct = _myCount[b.Index] * 100 / (_military + 1);
-            if (IsHealer(b.Spawns))
-            {
-                // Healers do not win fights on their own: keep them at a fixed share of the army instead of
-                // scoring their (weak) attack with the combat matrix.
-                if (d.HealerSharePct == 0 || _military < 3 || sharePct >= d.HealerSharePct) continue;
-                Add(b, ScoreHealer + _rng.Next(10), me, true);
-                continue;
-            }
-            int score = Matchup(b.Spawns);
-            score = score * (100 - sharePct * d.DiversityPct / 100) / 100;
-            score = score * (100 + d.TierBonusPct * (b.Tier - 1)) / 100;
-            score = score * _rng.Range(95, 105) / 100;
-            Add(b, score, me, true);
-        }
+        _usesTable ??= _rng.Chance(d.CounterPickPct);
+        var table = _usesTable.Value ? _data.Ai.FindCounters(race, match.Players[1 - player].Race) : null;
+        bool wantsSpecial = table != null ? AddAnswerOptions(me, table) : AddVarietyOptions(me);
+
         if (_threat) return;
 
         AddEconomyOption(match, player);
@@ -287,13 +257,62 @@ internal sealed class StandardAi : IAiController
 
         if (d.UsesSpecialResource)
         {
-            if (_producers == 0 && _military >= d.ProducerAtMilitary)
+            // The special resource comes after a first army: earlier when the answer to the enemy needs it.
+            int producerAt = wantsSpecial ? d.ProducerAtMilitary / 2 : d.ProducerAtMilitary;
+            if (_producers == 0 && _military >= producerAt)
             {
                 foreach (var b in race.BuildMenu)
-                    if (b.Produces != null) Add(b, ScoreProducer, me, false);
+                    if (IsProducer(b)) Add(b, _scores.Producer, me, false);
             }
-            if (d.UsesUpgrades && _producers > 0) AddResearchOptions(match, player);
+            // Special resource the answer needs for a building is not spent on upgrades.
+            if (d.UsesUpgrades && !wantsSpecial && me.Special > 0) AddResearchOptions(match, player);
         }
+    }
+
+    /// <summary>
+    /// The buildings of the measured answer to the enemy's army. The type that is furthest behind its share of
+    /// the answer scores highest, so the AI ends up building the rotation in its proportions.
+    /// Returns true when the answer asks for a building the player lacks the special resource for.
+    /// </summary>
+    private bool AddAnswerOptions(PlayerState me, AiCounterTable table)
+    {
+        // One or two enemy buildings say little about the army to come: until more show, build the rotation that
+        // does best against everything.
+        var answer = _enemySpawners < _rules.CounterAtEnemySpawners ? table.Default : table.Answer(_enemyWeight, _enemyTotal);
+        int owned = 0;
+        foreach (var (building, _) in answer) owned += _myCount[building.Index];
+
+        bool wantsSpecial = false;
+        foreach (var (building, share) in answer)
+        {
+            if (building.SpecialCost > 0)
+            {
+                if (!_difficulty.UsesSpecialResource) continue;
+                if (me.Special < building.SpecialCost)
+                {
+                    wantsSpecial = true;
+                    continue;
+                }
+            }
+            // Share it should have of the next building minus the share it has, in percent.
+            int behindPct = (share * (owned + 1) - _myCount[building.Index] * AiCounterTable.ShareUnit) * 100 / (AiCounterTable.ShareUnit * (owned + 1));
+            Add(building, _scores.Military * (100 + behindPct) / 100, me, true);
+        }
+        return wantsSpecial;
+    }
+
+    /// <summary>Without the answer table: any military building, the fewer the AI has of a type the better.</summary>
+    private bool AddVarietyOptions(PlayerState me)
+    {
+        foreach (var b in me.Race.BuildMenu)
+        {
+            if (b.Spawns == null) continue;
+            if (b.SpecialCost > 0 && (!_difficulty.UsesSpecialResource || me.Special < b.SpecialCost)) continue;
+            int sharePct = _myCount[b.Index] * 100 / (_military + 1);
+            int score = _scores.Military * (100 - sharePct * _difficulty.DiversityPct / 100) / 100;
+            Add(b, score * _rng.Range(95, 105) / 100, me, true);
+        }
+        return false;
     }
 
     /// <summary>
@@ -310,8 +329,9 @@ internal sealed class StandardAi : IAiController
         long spent = me.Stats.GoldSpent;
         long spentOnEconomy = 0;
         foreach (var b in me.Race.Buildings)
-            if (b.Category == BuildingCategory.Economy && b.Produces == null) spentOnEconomy += me.Stats.GetGoldSpent(b);
+            if (b.Category == BuildingCategory.Economy && !IsProducer(b)) spentOnEconomy += me.Stats.GetGoldSpent(b);
 
+        bool behindEnemy = d.FollowsEnemyEconomy && _economy < _enemyEconomy;
         BuildingDef? bestBuilding = null;
         UpgradeDef? bestUpgrade = null;
         int bestAt = 0;
@@ -319,7 +339,7 @@ internal sealed class StandardAi : IAiController
         void Consider(int cost, int gain, BuildingDef? building, UpgradeDef? upgrade, int at)
         {
             if (gain <= 0) return;
-            if ((spentOnEconomy + cost) * 100 > (spent + cost) * d.EconomySharePct) return;
+            if (!behindEnemy && (spentOnEconomy + cost) * 100 > (spent + cost) * d.EconomySharePct) return;
             // cost / gain < bestCost / bestGain, without dividing
             if (bestGain != 0 && (long)cost * bestGain >= bestCost * gain) return;
             bestCost = cost;
@@ -332,7 +352,7 @@ internal sealed class StandardAi : IAiController
         if (_economy < d.MaxEconomyBuildings)
         {
             foreach (var b in me.Race.BuildMenu)
-                if (b.Category == BuildingCategory.Economy && b.Produces == null) Consider(me.GetGoldCost(b), b.Income, b, null, 0);
+                if (b.Category == BuildingCategory.Economy && !IsProducer(b)) Consider(me.GetGoldCost(b), b.Income, b, null, 0);
         }
         if (d.UsesMorphs)
         {
@@ -344,16 +364,15 @@ internal sealed class StandardAi : IAiController
             }
         }
 
-        if (bestBuilding != null) Add(bestBuilding, ScoreEconomy, me, false);
-        else if (bestUpgrade != null) Add(bestUpgrade, bestAt, ScoreMorph);
+        if (bestBuilding != null) Add(bestBuilding, _scores.Economy, me, false);
+        else if (bestUpgrade != null) Add(bestUpgrade, bestAt, _scores.Morph);
     }
 
-    private static bool IsHealer(UnitDef unit)
-    {
-        foreach (var ability in unit.Abilities)
-            if (ability is HealAbility) return true;
-        return false;
-    }
+    /// <summary>
+    /// A building whose job is to make the special resource (Quarry). Buildings that drip it on the side once
+    /// they are mature (every Verdant building) are not producers.
+    /// </summary>
+    private static bool IsProducer(BuildingDef building) => building.Produces is { RequiresMature: false };
 
     private void Add(BuildingDef building, int score, PlayerState me, bool military)
     {
@@ -412,7 +431,7 @@ internal sealed class StandardAi : IAiController
                 foreach (var link in _chain)
                 {
                     if (HasUsable(match, player, link)) continue;
-                    Add(link, ScoreSupplyChain, me, false);
+                    Add(link, _scores.SupplyChain, me, false);
                     break;
                 }
                 continue;
@@ -422,7 +441,7 @@ internal sealed class StandardAi : IAiController
             int uncovered = 0;
             foreach (var b in match.Buildings)
                 if (b.Player == player && b.Def.Spawns != null && b.IsComplete && !b.IsBoosted) uncovered++;
-            if (uncovered >= 3 && _myCount[auraDef.Index] < 3) Add(auraDef, ScoreExtraAura, me, false);
+            if (uncovered >= _rules.ExtraAuraAtUncovered && _myCount[auraDef.Index] < _rules.MaxAuraBuildings) Add(auraDef, _scores.ExtraAura, me, false);
         }
     }
 
@@ -457,22 +476,22 @@ internal sealed class StandardAi : IAiController
             int at = FindUpgradeBuilding(match, player, upgrade);
             if (at == 0 || match.CanUpgrade(player, at, upgrade.Id) is CommandResult.UpgradeInProgress or CommandResult.BuildingBusy) continue;
 
-            // Worth it when the upgrade touches enough of what the AI owns, or when the store is full anyway.
-            int relevance = 0;
+            // An upgrade is worth its gold when it adds more fighting power than the same gold spent on another
+            // spawner: its percentage times the price of the spawners it improves. Upgrades that only make the
+            // castle or the buildings tougher are bought once the castle is under real pressure.
+            long worth = 0;
+            bool defensive = false;
             foreach (var effect in upgrade.Effects)
             {
-                if (effect.Unit?.SpawnedBy != null) relevance += _myCount[effect.Unit.SpawnedBy.Index];
-                else if (effect.AllBuildings) relevance += 2;
-                else if (effect.Building != null) relevance += effect.Building.Category == BuildingCategory.Castle ? CastleNeed(me) : _myCount[effect.Building.Index];
+                if (effect.Unit?.SpawnedBy != null) worth += (long)Math.Abs(effect.Value) * _myCount[effect.Unit.SpawnedBy.Index] * effect.Unit.SpawnedBy.GoldCost;
+                else defensive = true;
             }
-            bool storeFull = me.SpecialCap > 0 && me.Special >= me.SpecialCap;
-            if (relevance < 2 && !storeFull) continue;
-            Add(upgrade, at, ScoreUpgrade + relevance * 5 + _rng.Next(10));
+            bool wanted = defensive
+                ? (long)me.Castle.Hp * 100 < (long)me.Castle.MaxHp * _rules.CastleDamagedPct
+                : worth >= (long)upgrade.GoldCost * _rules.UpgradeMinReturnPct;
+            if (wanted) Add(upgrade, at, _scores.Upgrade + _rng.Next(10));
         }
     }
-
-    /// <summary>2 once the castle has taken real damage, otherwise 0.</summary>
-    private static int CastleNeed(PlayerState me) => me.Castle.Hp * 100 < me.Castle.MaxHp * 80 ? 2 : 0;
 
     // ---------------------------------------------------------------- placement
 
@@ -519,7 +538,7 @@ internal sealed class StandardAi : IAiController
 
                 int x = map.FootprintCenterX(player, cell, def.FootprintW);
                 int y = map.FootprintCenterY(cell, def.FootprintH);
-                int score = -Math.Abs(2 * cx + def.FootprintW - (2 * targetColumn + 1)) * 3 + _rng.Next(4);
+                int score = -Math.Abs(2 * cx + def.FootprintW - (2 * targetColumn + 1)) * ai.ColumnWeight + _rng.Next(ai.PlacementJitter);
 
                 bool supplied = !needsSupplier;
                 int covered = 0;
@@ -532,16 +551,16 @@ internal sealed class StandardAi : IAiController
                     if (def.Link != null && ReferenceEquals(b.Def, def.Link.Requires) && distSq <= (long)def.Link.RangeMm * def.Link.RangeMm)
                         supplied = true;
                     if (b.Def.Link != null && ReferenceEquals(b.Def.Link.Requires, def) && distSq <= (long)b.Def.Link.RangeMm * b.Def.Link.RangeMm)
-                        score += 100;
+                        score += ai.SupplierScore;
 
                     // Spawners want to stand in an aura; an aura building wants to cover spawners.
                     if (def.Spawns != null && b.Def.Aura != null && distSq <= (long)b.Def.Aura.RadiusMm * b.Def.Aura.RadiusMm)
-                        score += 40;
+                        score += ai.InAuraScore;
                     if (def.Aura != null && b.Def.Spawns != null && distSq <= (long)def.Aura.RadiusMm * def.Aura.RadiusMm)
                         covered++;
                 }
                 if (!supplied) continue;
-                score += covered * 25;
+                score += covered * ai.CoversSpawnerScore;
 
                 if (score > bestScore)
                 {

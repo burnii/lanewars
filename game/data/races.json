@@ -4,7 +4,25 @@
       "id": "highmark",
       "name": "Highmark Kingdom",
       "castle": "highmark_castle",
-      "specialResource": { "id": "stone", "name": "Stone" }
+      "specialResource": {
+        "id": "stone",
+        "name": "Stone"
+      }
+    },
+    {
+      "id": "verdant",
+      "name": "Verdant Choir",
+      "castle": "verdant_castle",
+      "specialResource": {
+        "id": "sap",
+        "name": "Sap",
+        "cap": 6
+      },
+      "growth": {
+        "matureAfterMs": 180000,
+        "youngIntervalPct": 140,
+        "matureSpeedPct": 115
+      }
     }
   ]
 }

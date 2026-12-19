@@ -20,4 +20,5 @@ window/size/no_focus=true
 window/size/initial_position_type=0
 window/size/initial_position=Vector2i(-8000, -8000)
 CFG
-"$GODOT_BIN" --path "$ROOT/game" -- "$@"
+# --mute: checks never make a sound.
+"$GODOT_BIN" --path "$ROOT/game" -- --mute "$@"

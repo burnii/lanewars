@@ -9,7 +9,10 @@ namespace LaneWars.AutoBattle;
 internal sealed class SideResult
 {
     public int Player;
+    public string Race = "";
     public bool Won;
+    /// <summary>Gold value of the living units at the marks of <see cref="Batch.LeadMarksMinutes"/>.</summary>
+    public int[] ArmyValueAt = new int[Batch.LeadMarksMinutes.Length];
     public int GoldEarned;
     public int GoldFromBounties;
     public int GoldSpent;
@@ -44,6 +47,17 @@ internal sealed class RoundResult
 /// <summary>Plays many rounds in parallel and prints the balance report.</summary>
 internal static class Batch
 {
+    /// <summary>Round times at which the report asks "who is ahead, and does that side win?".</summary>
+    public static readonly int[] LeadMarksMinutes = { 3, 5, 7 };
+
+    private static int ArmyValue(Match match, int player)
+    {
+        int value = 0;
+        foreach (var u in match.Units)
+            if (u.Player == player) value += u.Def.SpawnedBy?.GoldCost ?? 0;
+        return value;
+    }
+
     public static int Run(GameData data, Options options, string repoRoot)
     {
         var specA = options.P0;
@@ -100,10 +114,19 @@ internal static class Batch
         };
         var match = new Match(data, config);
         int peak = 0;
+        var armyAt = new int[2, LeadMarksMinutes.Length];
+        for (int p = 0; p < 2; p++)
+            for (int k = 0; k < LeadMarksMinutes.Length; k++) armyAt[p, k] = -1;
         while (match.Phase == MatchPhase.Playing && match.Tick < maxTicks)
         {
             match.Step();
             if (match.Units.Count > peak) peak = match.Units.Count;
+            for (int k = 0; k < LeadMarksMinutes.Length; k++)
+            {
+                if (match.RoundTick != LeadMarksMinutes[k] * 60 * SimTime.TicksPerSecond || match.Phase != MatchPhase.Playing) continue;
+                armyAt[0, k] = ArmyValue(match, 0);
+                armyAt[1, k] = ArmyValue(match, 1);
+            }
         }
 
         var result = new RoundResult { Seed = seed, Swapped = swapped, Ticks = match.RoundTick, PeakUnits = peak };
@@ -121,6 +144,8 @@ internal static class Batch
             result.Sides[side] = new SideResult
             {
                 Player = player,
+                Race = p.Race.Id,
+                ArmyValueAt = Enumerable.Range(0, LeadMarksMinutes.Length).Select(k => armyAt[player, k]).ToArray(),
                 Won = match.Winner == player,
                 GoldEarned = s.GoldEarned,
                 GoldFromBounties = s.GoldFromBounties,
@@ -216,6 +241,14 @@ internal sealed class Report
         int inTarget = lengths.Count(t => t >= 8 * 60 * SimTime.TicksPerSecond && t <= 15 * 60 * SimTime.TicksPerSecond);
         sb.AppendLine($"Round length  avg {Clock(lengths.Average())}   median {Clock(lengths[lengths.Length / 2])}   min {Clock(lengths[0])}   max {Clock(lengths[^1])}   within 8-15 min: {Pct(inTarget, n):0}%");
         sb.AppendLine($"Peak units    avg {_finished.Average(r => (double)r.PeakUnits):0}   max {_finished.Max(r => r.PeakUnits)}");
+        sb.AppendLine($"A wins by round length   {LengthBucket(0, 10)}   {LengthBucket(10, 13)}   {LengthBucket(13, 16)}   {LengthBucket(16, 999)}");
+        sb.Append("Snowball      the side with the more valuable army");
+        for (int k = 0; k < Batch.LeadMarksMinutes.Length; k++)
+        {
+            var (held, counted) = LeadHeld(k);
+            sb.Append($"{(k == 0 ? "" : ",")} at {Batch.LeadMarksMinutes[k]}:00 wins {Pct(held, counted):0}%");
+        }
+        sb.AppendLine("   (50 = a lead means nothing, 100 = it decides the round)");
         sb.AppendLine();
 
         sb.AppendLine("Economy per side and round    gold earned   from bounties   gold spent   final income   units spawned   castle HP% (winner)");
@@ -227,25 +260,27 @@ internal sealed class Report
         }
         sb.AppendLine();
 
-        sb.AppendLine("Buildings (a sample is one side in one round)");
-        sb.AppendLine("  building            picked in   avg count   avg (winners)   avg (losers)   win rate when owning more than the enemy");
+        sb.AppendLine("Buildings (a sample is one side of the building's race in one round)");
+        sb.AppendLine("  building            picked in   avg count   avg (winners)   avg (losers)   side wins with it / without it   when owning more than the enemy");
         foreach (var b in _data.Buildings)
         {
             if (b.Category == BuildingCategory.Castle) continue;
             var stat = BuildingStat(b);
-            if (stat.Total == 0) continue;
+            if (stat.Samples == 0) continue;
+            string with = stat.With == 0 ? "   -" : $"{Pct(stat.WithWins, stat.With),3:0}%";
+            string without = stat.Without == 0 ? "   -" : $"{Pct(stat.WithoutWins, stat.Without),3:0}%";
             string ahead = stat.Decided == 0 ? "      -" : $"{Pct(stat.AheadWins, stat.Decided),6:0.0}%  ({stat.Decided} rounds)";
-            sb.AppendLine($"  {b.Id,-18} {stat.PickedPct,8:0}%   {stat.Avg,9:0.00}   {stat.AvgWinners,13:0.00}   {stat.AvgLosers,12:0.00}   {ahead}");
+            sb.AppendLine($"  {b.Id,-18} {stat.PickedPct,8:0}%   {stat.Avg,9:0.00}   {stat.AvgWinners,13:0.00}   {stat.AvgLosers,12:0.00}   {with,14} / {without,-13}   {ahead}");
         }
         sb.AppendLine();
 
         sb.AppendLine("Units (totals over all sides and rounds)");
-        sb.AppendLine("  unit            spawned/round   damage/unit   damage per gold spent   of that vs buildings   kills/unit   healing/unit");
+        sb.AppendLine("  unit            spawned/side    damage/unit   damage per gold spent   of that vs buildings   kills/unit   healing/unit");
         foreach (var u in _data.Units)
         {
             var stat = UnitStat(u);
             if (stat.Spawned == 0) continue;
-            sb.AppendLine($"  {u.Id,-14} {stat.Spawned / (double)(2 * n),14:0.0}   {stat.Damage / (double)stat.Spawned,11:0}   {stat.DamagePerGold,21:0.00}   {Pct(stat.BuildingDamage, stat.Damage),19:0}%   {stat.Kills / (double)stat.Spawned,10:0.00}   {stat.Healing / (double)stat.Spawned,12:0}");
+            sb.AppendLine($"  {u.Id,-14} {stat.Spawned / (double)Math.Max(1, Sides().Count(x => x.Race == u.RaceId)),14:0.0}   {stat.Damage / (double)stat.Spawned,11:0}   {stat.DamagePerGold,21:0.00}   {Pct(stat.BuildingDamage, stat.Damage),19:0}%   {stat.Kills / (double)stat.Spawned,10:0.00}   {stat.Healing / (double)stat.Spawned,12:0}");
         }
         sb.AppendLine();
 
@@ -255,37 +290,69 @@ internal sealed class Report
             sb.AppendLine("  upgrade               bought in   avg count   avg (winners)   avg (losers)");
             foreach (var up in _data.Upgrades)
             {
-                var s = Sides().ToList();
-                if (s.Sum(x => x.Upgrades[up.Index]) == 0) continue;
+                var s = Sides().Where(x => x.Race == up.RaceId).ToList();
+                if (s.Count == 0 || s.Sum(x => x.Upgrades[up.Index]) == 0) continue;
                 var w = s.Where(x => x.Won).ToList();
                 var l = s.Where(x => !x.Won).ToList();
-                sb.AppendLine($"  {up.Id,-20} {Pct(s.Count(x => x.Upgrades[up.Index] > 0), s.Count),8:0}%   {s.Average(x => (double)x.Upgrades[up.Index]),9:0.00}   {w.Average(x => (double)x.Upgrades[up.Index]),13:0.00}   {l.Average(x => (double)x.Upgrades[up.Index]),12:0.00}");
+                sb.AppendLine($"  {up.Id,-20} {Pct(s.Count(x => x.Upgrades[up.Index] > 0), s.Count),8:0}%   {s.Average(x => (double)x.Upgrades[up.Index]),9:0.00}   {(w.Count == 0 ? 0 : w.Average(x => (double)x.Upgrades[up.Index])),13:0.00}   {(l.Count == 0 ? 0 : l.Average(x => (double)x.Upgrades[up.Index])),12:0.00}");
             }
         }
         return sb.ToString();
     }
 
-    private readonly record struct BuildingStats(int Total, double PickedPct, double Avg, double AvgWinners, double AvgLosers, int AheadWins, int Decided);
+    private string LengthBucket(int fromMinutes, int toMinutes)
+    {
+        var rounds = _finished.Where(r => r.Ticks >= fromMinutes * 60 * SimTime.TicksPerSecond && r.Ticks < toMinutes * 60 * SimTime.TicksPerSecond).ToList();
+        string name = toMinutes >= 999 ? $"over {fromMinutes} min" : fromMinutes == 0 ? $"under {toMinutes} min" : $"{fromMinutes}-{toMinutes} min";
+        return rounds.Count == 0 ? $"{name}: -" : $"{name}: {Pct(rounds.Count(r => r.WinnerSide == 0), rounds.Count):0}% of {rounds.Count}";
+    }
 
+    /// <summary>In how many rounds the side whose army was worth more at the mark went on to win.</summary>
+    private (int Held, int Counted) LeadHeld(int mark)
+    {
+        int held = 0, counted = 0;
+        foreach (var r in _finished)
+        {
+            int a = r.Sides[0].ArmyValueAt[mark], b = r.Sides[1].ArmyValueAt[mark];
+            if (a < 0 || b < 0 || a == b) continue;
+            counted++;
+            if ((a > b) == r.Sides[0].Won) held++;
+        }
+        return (held, counted);
+    }
+
+    private readonly record struct BuildingStats(int Samples, int Total, double PickedPct, double Avg, double AvgWinners, double AvgLosers,
+        int With, int WithWins, int Without, int WithoutWins, int AheadWins, int Decided);
+
+    /// <summary>
+    /// Pick rate and win contribution of a building, over the sides that could build it (its race).
+    /// "Owning more than the enemy" only exists where both sides have the building's race.
+    /// </summary>
     private BuildingStats BuildingStat(BuildingDef b)
     {
-        var s = Sides().ToList();
+        var s = Sides().Where(x => x.Race == b.RaceId).ToList();
+        if (s.Count == 0) return default;
         var w = s.Where(x => x.Won).ToList();
         var l = s.Where(x => !x.Won).ToList();
+        var with = s.Where(x => x.Placed[b.Index] > 0).ToList();
+        var without = s.Where(x => x.Placed[b.Index] == 0).ToList();
         int aheadWins = 0, decided = 0;
         foreach (var r in _finished)
         {
+            if (r.Sides[0].Race != b.RaceId || r.Sides[1].Race != b.RaceId) continue;
             int a = r.Sides[0].Placed[b.Index], c = r.Sides[1].Placed[b.Index];
             if (a == c) continue;
             decided++;
             if ((a > c) == r.Sides[0].Won) aheadWins++;
         }
         return new BuildingStats(
+            s.Count,
             s.Sum(x => x.Placed[b.Index]),
-            Pct(s.Count(x => x.Placed[b.Index] > 0), s.Count),
+            Pct(with.Count, s.Count),
             s.Average(x => (double)x.Placed[b.Index]),
             w.Count == 0 ? 0 : w.Average(x => (double)x.Placed[b.Index]),
             l.Count == 0 ? 0 : l.Average(x => (double)x.Placed[b.Index]),
+            with.Count, with.Count(x => x.Won), without.Count, without.Count(x => x.Won),
             aheadWins, decided);
     }
 
@@ -325,18 +392,31 @@ internal sealed class Report
             w.WriteNumber("winRatePlayer0", Math.Round(Pct(_finished.Count(r => r.WinnerPlayer == 0), n), 2));
             w.WriteNumber("avgRoundSeconds", n == 0 ? 0 : Math.Round(_finished.Average(r => (double)r.Ticks) / SimTime.TicksPerSecond, 1));
             w.WriteNumber("endedByTimeLimit", _finished.Count(r => r.Reason == RoundEndReason.TimeLimit));
+            w.WriteStartArray("leadHeldPct");
+            for (int k = 0; k < Batch.LeadMarksMinutes.Length; k++)
+            {
+                var (held, counted) = LeadHeld(k);
+                w.WriteStartObject();
+                w.WriteNumber("minute", Batch.LeadMarksMinutes[k]);
+                w.WriteNumber("pct", Math.Round(Pct(held, counted), 1));
+                w.WriteEndObject();
+            }
+            w.WriteEndArray();
 
             w.WriteStartArray("buildings");
             foreach (var b in _data.Buildings)
             {
                 if (b.Category == BuildingCategory.Castle || n == 0) continue;
                 var stat = BuildingStat(b);
+                if (stat.Samples == 0) continue;
                 w.WriteStartObject();
                 w.WriteString("id", b.Id);
                 w.WriteNumber("pickedPct", Math.Round(stat.PickedPct, 1));
                 w.WriteNumber("avgCount", Math.Round(stat.Avg, 3));
                 w.WriteNumber("avgCountWinners", Math.Round(stat.AvgWinners, 3));
                 w.WriteNumber("avgCountLosers", Math.Round(stat.AvgLosers, 3));
+                w.WriteNumber("winRateWith", Math.Round(Pct(stat.WithWins, stat.With), 1));
+                w.WriteNumber("winRateWithout", Math.Round(Pct(stat.WithoutWins, stat.Without), 1));
                 w.WriteNumber("roundsWithDifferentCounts", stat.Decided);
                 w.WriteNumber("winRateWhenOwningMore", Math.Round(Pct(stat.AheadWins, stat.Decided), 1));
                 w.WriteEndObject();

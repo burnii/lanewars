@@ -93,6 +93,8 @@ public sealed class MapDef
     internal int StuckTicks { get; init; }
     internal int PassThroughTicks { get; init; }
     internal int SpawnJitterMm { get; init; }
+    /// <summary>Each spawn comes up to this many percent of the spawn interval early or late (the average stays the same).</summary>
+    internal int SpawnTimeJitterPct { get; init; }
 
     /// <summary>
     /// In the open lane, units without a target drift toward a band this far to either side of the centre line,
@@ -170,6 +172,8 @@ public sealed class RaceDef
     /// <summary>Id and display name of the race's special resource (Stone, Sap, …).</summary>
     public string SpecialResourceId { get; internal init; } = "";
     public string SpecialResourceName { get; internal init; } = "";
+    /// <summary>Storage the player has without any building, on top of what producers add. 0 = none.</summary>
+    public int SpecialResourceCap { get; internal init; }
     public GrowthDef? Growth { get; internal init; }
     /// <summary>Buildings a player of this race can place, in build-menu order.</summary>
     public IReadOnlyList<BuildingDef> BuildMenu { get; internal set; } = Array.Empty<BuildingDef>();
@@ -413,6 +417,21 @@ public sealed class AiDef
     internal int EconomyColumn { get; init; }
     internal int SupportColumn { get; init; }
     internal int MilitaryColumn { get; init; }
+    /// <summary>Placement scores: per half cell away from the wanted column, random spread, and the three bonuses.</summary>
+    internal int ColumnWeight { get; init; }
+    internal int PlacementJitter { get; init; }
+    internal int SupplierScore { get; init; }
+    internal int InAuraScore { get; init; }
+    internal int CoversSpawnerScore { get; init; }
+    internal AiScoresDef Scores { get; init; } = null!;
+    internal AiRulesDef Rules { get; init; } = null!;
+    internal IReadOnlyList<AiCounterTable> Counters { get; init; } = Array.Empty<AiCounterTable>();
+
+    internal AiCounterTable? FindCounters(RaceDef race, RaceDef against)
+    {
+        foreach (var t in Counters) if (t.RaceId == race.Id && t.AgainstId == against.Id) return t;
+        return null;
+    }
 
     public AiDifficultyDef? FindDifficulty(string id)
     {

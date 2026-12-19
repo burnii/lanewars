@@ -37,11 +37,18 @@ public sealed class Building : IEntity
     public bool IsMature { get; internal set; }
     /// <summary>Ticks since completion.</summary>
     public int AgeTicks { get; internal set; }
+    /// <summary>
+    /// Growth from sapling to mature building, 0–1000. Always 1000 for buildings that do not grow (every building
+    /// of a race without growth, and castles).
+    /// </summary>
+    public int MaturityPermille => MatureAfterTicks <= 0 || IsMature ? 1000 : Math.Min(999, (int)((long)AgeTicks * 1000 / MatureAfterTicks));
+    /// <summary>Ticks until the building matures; 0 once it is mature or if it does not grow. Counts only while it is complete.</summary>
+    public int TicksToMature => MatureAfterTicks <= 0 || IsMature ? 0 : Math.Max(1, MatureAfterTicks - AgeTicks);
     /// <summary>Remaining ticks of a spawn pause, 0 if not paused.</summary>
     public int SpawnPauseTicks { get; internal set; }
 
     /// <summary>Progress toward the next spawn, 0–1000.</summary>
-    public int SpawnProgressPermille => SpawnTarget <= 0 ? 0 : (int)(SpawnProgress * 1000 / SpawnTarget);
+    public int SpawnProgressPermille => SpawnTarget <= 0 || SpawnProgress <= 0 ? 0 : (int)(SpawnProgress * 1000 / SpawnTarget);
     /// <summary>Current spawn speed in percent of the base speed (120 with a Bakery, 0 while paused).</summary>
     public int SpawnSpeedPct => SpawnPauseTicks > 0 ? 0 : SpawnRate / 10;
     /// <summary>Ticks until the next unit at the current speed, −1 if the building does not spawn right now.</summary>
@@ -81,6 +88,8 @@ public sealed class Building : IEntity
     internal int Windup;
     internal int AttackCooldown;
     internal int SpawnCount;
+    /// <summary>Ticks after completion at which the building matures; 0 = it does not grow.</summary>
+    internal int MatureAfterTicks;
     /// <summary>Scratch values while supply links are recomputed.</summary>
     internal bool NewLinked;
     internal int NewSupplierId;

@@ -5,10 +5,10 @@ using LaneWars.World;
 namespace LaneWars.Ui;
 
 /// <summary>
-/// Example HUD panel that sets the UI style: the resource plaque (gold, income, next gold tick,
-/// special resource) on the left and the "versus" plaque (both castle health bars, round score,
-/// match time) in the middle of the top edge. It shows only what it is told through the
-/// Set* methods; the match view feeds it from the simulation state.
+/// The top edge of the HUD: the resource plaque (gold, income, next gold tick, special resource)
+/// on the left and the "versus" plaque (both castle health bars, unit counts, round score, round
+/// time) in the middle. It shows only what it is told through the Set* methods; the game mode
+/// feeds it from the simulation state every frame.
 /// </summary>
 public sealed partial class TopBar : Control
 {
@@ -22,6 +22,10 @@ public sealed partial class TopBar : Control
     private readonly Icon[][] _pips = { new Icon[2], new Icon[2] };
     private Label _round = null!;
     private Label _time = null!;
+    private readonly Label[] _units = new Label[2];
+    private Control _goldBox = null!;
+    private Control _specialBox = null!;
+    private int _shownGold = int.MinValue, _shownIncome = int.MinValue, _shownSeconds = int.MinValue;
 
     public override void _Ready()
     {
@@ -33,19 +37,20 @@ public sealed partial class TopBar : Control
         BuildResources();
         BuildVersus();
 
-        // Believable values until the simulation drives the HUD.
-        SetGold(200, 10);
-        SetTickProgress(0.35f);
-        SetSpecial(IconKind.Stone, "Stone", 0, 5);
-        SetCastle(0, "Highmark", 1500, 1500);
-        SetCastle(1, "Verdant Choir", 1500, 1500);
+        SetGold(0, 0);
+        SetTickProgress(0f);
+        SetSpecial(IconKind.Stone, "", 0, 0);
+        SetCastle(0, "", 0, 0);
+        SetCastle(1, "", 0, 0);
+        SetUnits(0, 0);
         SetScore(0, 0, 1);
         SetMatchTime(0);
     }
 
     private void BuildResources()
     {
-        var panel = new PanelContainer { Name = "Resources", MouseFilter = MouseFilterEnum.Ignore };
+        // Panels stop the mouse: a click on the HUD must not select what stands behind it.
+        var panel = new PanelContainer { Name = "Resources", MouseFilter = MouseFilterEnum.Stop };
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
         AddChild(panel);
 
@@ -54,12 +59,13 @@ public sealed partial class TopBar : Control
         panel.AddChild(row);
 
         // Gold and income.
-        var goldBox = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        var goldBox = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop };
+        _goldBox = goldBox;
         goldBox.AddChild(new Icon(IconKind.Gold, 34f) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
         var goldColumn = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         goldColumn.AddThemeConstantOverride("separation", -2);
         _gold = new Label { ThemeTypeVariation = "ValueLabel", CustomMinimumSize = new Vector2(78, 0) };
-        _income = new Label { ThemeTypeVariation = "DimLabel" };
+        _income = new Label { ThemeTypeVariation = "DimLabel", CustomMinimumSize = new Vector2(112, 0) };
         goldColumn.AddChild(_gold);
         goldColumn.AddChild(_income);
         goldBox.AddChild(goldColumn);
@@ -67,7 +73,7 @@ public sealed partial class TopBar : Control
 
         // Next gold tick.
         var tickColumn = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        tickColumn.AddChild(new Label { Text = "Next income", ThemeTypeVariation = "DimLabel" });
+        tickColumn.AddChild(new Label { Text = Loc.T("hud.next.income"), ThemeTypeVariation = "DimLabel" });
         _tick = new ProgressBar
         {
             MinValue = 0, MaxValue = 1, Step = 0, ShowPercentage = false,
@@ -79,7 +85,8 @@ public sealed partial class TopBar : Control
         row.AddChild(new VSeparator { MouseFilter = MouseFilterEnum.Ignore, Modulate = new Color(1, 1, 1, 0.35f) });
 
         // Special resource of the race.
-        var specialBox = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        var specialBox = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop };
+        _specialBox = specialBox;
         _specialIcon = new Icon(IconKind.Stone, 30f) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         _special = new Label { ThemeTypeVariation = "ValueLabel", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         specialBox.AddChild(_specialIcon);
@@ -89,7 +96,7 @@ public sealed partial class TopBar : Control
 
     private void BuildVersus()
     {
-        var panel = new PanelContainer { Name = "Versus", MouseFilter = MouseFilterEnum.Ignore };
+        var panel = new PanelContainer { Name = "Versus", MouseFilter = MouseFilterEnum.Stop };
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterTop);
         panel.GrowHorizontal = GrowDirection.Both;
         AddChild(panel);
@@ -125,8 +132,13 @@ public sealed partial class TopBar : Control
         var header = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = player == 0 ? BoxContainer.AlignmentMode.Begin : BoxContainer.AlignmentMode.End };
         var icon = new Icon(IconKind.Castle, 22f, team.Lightened(0.15f)) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         _castleNames[player] = new Label { ThemeTypeVariation = "SmallLabel" };
-        if (player == 0) { header.AddChild(icon); header.AddChild(_castleNames[player]); }
-        else { header.AddChild(_castleNames[player]); header.AddChild(icon); }
+        _units[player] = new Label
+        {
+            ThemeTypeVariation = "DimLabel", SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Stop,
+            HorizontalAlignment = player == 0 ? HorizontalAlignment.Right : HorizontalAlignment.Left, TooltipText = Loc.T("hud.units.tip"),
+        };
+        if (player == 0) { header.AddChild(icon); header.AddChild(_castleNames[player]); header.AddChild(_units[player]); }
+        else { header.AddChild(_units[player]); header.AddChild(_castleNames[player]); header.AddChild(icon); }
         column.AddChild(header);
 
         var bar = new ProgressBar
@@ -154,7 +166,23 @@ public sealed partial class TopBar : Control
     public void SetGold(int gold, int incomePerTick)
     {
         _gold.Text = gold.ToString();
-        _income.Text = $"+{incomePerTick} per tick";
+        _income.Text = "+" + incomePerTick;
+    }
+
+    /// <summary>Gold, income and the countdown to the next income tick.</summary>
+    public void SetGold(int gold, int incomePerTick, double secondsToTick, double tickSeconds)
+    {
+        var seconds = (int)System.Math.Ceiling(secondsToTick);
+        if (gold != _shownGold) _gold.Text = gold.ToString();
+        if (incomePerTick != _shownIncome || seconds != _shownSeconds)
+        {
+            _income.Text = Loc.T("hud.income", incomePerTick, Loc.Time(seconds));
+            _goldBox.TooltipText = Loc.T("hud.income.tip", gold, incomePerTick, Loc.Time(tickSeconds));
+        }
+        _shownGold = gold;
+        _shownIncome = incomePerTick;
+        _shownSeconds = seconds;
+        SetTickProgress(tickSeconds > 0 ? (float)(1.0 - secondsToTick / tickSeconds) : 0f);
     }
 
     /// <summary>0 = a gold tick just happened, 1 = the next one is due.</summary>
@@ -164,14 +192,21 @@ public sealed partial class TopBar : Control
     {
         _specialIcon.Kind = icon;
         _special.Text = cap > 0 ? $"{amount} / {cap}" : amount.ToString();
-        _special.TooltipText = name;
+        _specialBox.TooltipText = name.Length == 0 ? "" : cap > 0 ? Loc.T("hud.special.tip", name, amount, cap) : Loc.T("hud.special.tip.none", name);
     }
 
     public void SetCastle(int player, string name, int hp, int maxHp)
     {
         _castleNames[player].Text = name;
         _castleBars[player].Value = maxHp > 0 ? (double)hp / maxHp : 0;
-        _castleBars[player].GetNode<Label>("Text").Text = $"{hp} / {maxHp}";
+        _castleBars[player].GetNode<Label>("Text").Text = maxHp > 0 ? $"{Mathf.Max(hp, 0)} / {maxHp}" : "";
+    }
+
+    /// <summary>Living units of player 0 and player 1.</summary>
+    public void SetUnits(int units0, int units1)
+    {
+        _units[0].Text = Loc.T("hud.units", units0);
+        _units[1].Text = Loc.T("hud.units", units1);
     }
 
     /// <summary>Rounds won per player (best of three) and the current round number.</summary>
@@ -187,12 +222,21 @@ public sealed partial class TopBar : Control
             _pips[1][i].Kind = won1 ? IconKind.RoundWon : IconKind.Round;
             _pips[1][i].Tint = Palette.TeamRed.Lightened(0.1f);
         }
-        _round.Text = $"Round {round}";
+        _round.Text = Loc.T("hud.round", round);
     }
 
-    public void SetMatchTime(double seconds)
+    /// <summary>Round time; with a limit, the last minute counts down in the warning colour.</summary>
+    public void SetMatchTime(double seconds, double limitSeconds = 0)
     {
+        var left = limitSeconds - seconds;
+        if (limitSeconds > 0 && left <= 60)
+        {
+            _time.Text = Loc.T("hud.time.left", Loc.Time(System.Math.Max(left, 0)));
+            _time.AddThemeColorOverride("font_color", Palette.Danger.Lightened(0.2f));
+            return;
+        }
         var s = (int)seconds;
         _time.Text = $"{s / 60}:{s % 60:00}";
+        _time.RemoveThemeColorOverride("font_color");
     }
 }

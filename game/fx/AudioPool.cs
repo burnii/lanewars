@@ -99,6 +99,8 @@ public sealed partial class AudioPool : Node
     private float _duck;
 
     public AudioSettings Settings { get; private set; } = new();
+    /// <summary>Nothing is played (runs without a sound device: --headless). Lookups and warnings still work.</summary>
+    public bool Off { get; set; }
 
     // Counters for tuning (requests since start).
     public int Played { get; private set; }
@@ -414,6 +416,7 @@ public sealed partial class AudioPool : Node
             if (_warned.Add(soundId)) GD.Print($"[audio] sound '{soundId}' is not in the manifest");
             return 0;
         }
+        if (Off) return 0;
         var cat = sound.Category;
         if (sound.Files.Length == 0) return 0;
 

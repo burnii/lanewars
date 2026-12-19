@@ -38,12 +38,15 @@ public class AiTests
     }
 
     [Theory]
-    [InlineData("easy")]
-    [InlineData("medium")]
-    [InlineData("hard")]
-    public void An_ai_only_issues_commands_that_work_and_builds_an_army(string difficulty)
+    [InlineData("easy", "highmark")]
+    [InlineData("medium", "highmark")]
+    [InlineData("hard", "highmark")]
+    [InlineData("easy", "verdant")]
+    [InlineData("medium", "verdant")]
+    [InlineData("hard", "verdant")]
+    public void An_ai_only_issues_commands_that_work_and_builds_an_army(string difficulty, string race)
     {
-        var match = NewMatch(seed: 31, ai0: difficulty, ai1: difficulty);
+        var match = NewMatch(seed: 31, ai0: difficulty, ai1: difficulty, race0: race, race1: race);
         var map = match.Data.Map;
         int rejected = 0;
         for (int t = 0; t < 6 * 60 * Tps && match.Phase == MatchPhase.Playing; t++)
@@ -129,7 +132,9 @@ public class AiTests
         Assert.Equal(0, easy.CounterPickPct);
 
         var (placed, upgrades, _) = PlayRounds("hard", "hard", rounds: 8, firstSeed: 100);
-        foreach (string id in new[] { "barracks", "archery_range", "stable", "market", "farm", "mill", "bakery", "quarry" })
+        // Which military buildings it picks depends on the answer table; the rest of the game it must use.
+        Assert.True(placed.Count(id => data.GetBuilding(id).Spawns != null) >= 2);
+        foreach (string id in new[] { "market", "farm", "mill", "bakery", "quarry" })
             Assert.Contains(id, placed);
         Assert.Contains(upgrades, u => data.GetUpgrade(u).SpecialCost > 0 || placed.Contains("siege_workshop")); // Stone gets spent
 
@@ -144,7 +149,7 @@ public class AiTests
     {
         foreach (var difficulty in TestData.Real.Ai.Difficulties)
         {
-            var match = NewMatch(seed: 17, ai0: difficulty.Id, ai1: difficulty.Id);
+            var match = NewMatch(seed: 17, ai0: difficulty.Id, ai1: difficulty.Id, race0: "highmark", race1: "verdant");
             var eco = match.Data.Economy;
             for (int t = 0; t < 6 * 60 * Tps && match.Phase == MatchPhase.Playing; t++)
             {

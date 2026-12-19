@@ -187,3 +187,36 @@ public sealed class DeathBurstAbility : AbilityDef
         match.DamageArea(unit.X, unit.Y, RadiusMm, Damage, AttackType, unit.Player, unit, null, unit.Def, DamageFlags.Ability, except: null);
     }
 }
+
+/// <summary>
+/// Tears enemy buildings out of the ground (Elder Walker): its hits on buildings deal more damage, and a
+/// production building it hits stops spawning for a while. Stateless.
+/// </summary>
+public sealed class UprootAbility : AbilityDef
+{
+    /// <summary>Damage of a hit on a building in percent (200 = double), before the combat matrix.</summary>
+    public int BuildingDamagePct { get; }
+    /// <summary>How long a hit building stops spawning. Every hit starts the pause again. 0 = no pause.</summary>
+    public int SpawnPauseTicks { get; }
+
+    internal UprootAbility(JObj o)
+    {
+        BuildingDamagePct = o.Int("buildingDamagePct", 100, 1000);
+        SpawnPauseTicks = o.TicksOr("spawnPauseMs", 0);
+    }
+
+    internal override int ModifyAttackDamage(Match match, Unit unit, int slot, int damage, Unit? targetUnit, Building? targetBuilding, ref DamageFlags flags)
+    {
+        if (targetBuilding == null) return damage;
+        flags |= DamageFlags.Empowered;
+        return IntMath.Pct(damage, BuildingDamagePct);
+    }
+
+    internal override void OnHitDealt(Match match, Unit unit, int slot, in HitInfo hit)
+    {
+        var building = hit.TargetBuilding;
+        if (building == null || (hit.Flags & DamageFlags.Splash) != 0) return;
+        match.Events.AbilityTriggered.Add(new AbilityTriggeredEvent(unit.Id, unit.Player, unit.Def, this, unit.X, unit.Y, building.Id, building.X, building.Y));
+        if (SpawnPauseTicks > 0 && building.IsAlive && building.Def.Spawns != null) match.PauseSpawning(building, SpawnPauseTicks);
+    }
+}
