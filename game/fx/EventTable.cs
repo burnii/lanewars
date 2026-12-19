@@ -9,9 +9,12 @@ public sealed class EventPresentation
 {
     /// <summary>Effect id (game/vfx/&lt;id&gt;.tscn or a code-registered effect). Empty = none.</summary>
     public string Vfx = "";
-    /// <summary>Sound id from assets/audio/manifest.json. Empty = none.</summary>
-    public string Sfx = "";
-    /// <summary>Used when <see cref="Sfx"/> is a "@unit:role" reference the audio manifest cannot resolve.</summary>
+    /// <summary>
+    /// Sounds to play: ids from assets/audio/manifest.json or references the presenter resolves
+    /// through the manifest ("@unit:role", "@building:role", "@ability", "@impact").
+    /// </summary>
+    public string[] Sfx = System.Array.Empty<string>();
+    /// <summary>Played when a reference in <see cref="Sfx"/> cannot be resolved.</summary>
     public string SfxFallback = "";
     public float VfxScale = 1f;
     public float SfxVolumeDb;
@@ -54,7 +57,17 @@ public sealed class EventTable
                 var p = new EventPresentation();
                 var e = entry.Value;
                 if (e.TryGetProperty("vfx", out var vfx)) p.Vfx = vfx.GetString() ?? "";
-                if (e.TryGetProperty("sfx", out var sfx)) p.Sfx = sfx.GetString() ?? "";
+                if (e.TryGetProperty("sfx", out var sfx))
+                {
+                    // One sound or a list of sounds.
+                    var ids = new List<string>();
+                    if (sfx.ValueKind == JsonValueKind.String) ids.Add(sfx.GetString() ?? "");
+                    else if (sfx.ValueKind == JsonValueKind.Array)
+                        foreach (var id in sfx.EnumerateArray())
+                            if (id.ValueKind == JsonValueKind.String) ids.Add(id.GetString() ?? "");
+                    ids.RemoveAll(id => id.Length == 0);
+                    p.Sfx = ids.ToArray();
+                }
                 if (e.TryGetProperty("sfx_fallback", out var fallback)) p.SfxFallback = fallback.GetString() ?? "";
                 if (e.TryGetProperty("vfx_scale", out var scale)) p.VfxScale = scale.GetSingle();
                 if (e.TryGetProperty("sfx_volume_db", out var vol)) p.SfxVolumeDb = vol.GetSingle();

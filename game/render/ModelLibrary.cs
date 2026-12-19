@@ -34,10 +34,18 @@ public static class ModelLibrary
     public const string GlowMaterialName = "Glow";
 
     /// <summary>
-    /// Emission energy given to "Glow" materials. The files carry 1.0, which is tuned for a
-    /// render without bloom; the art bible leaves the in-game strength to the client.
+    /// Emission energy given to the "Glow" material of a model file. The files carry 1.0; the
+    /// in-game strength is per model folder (and per id for exceptions) in config/client.json.
     /// </summary>
-    public const float GlowEnergy = 2.2f;
+    public static float GlowEnergyFor(string path)
+    {
+        var file = path.Replace('\\', '/');
+        var slash = file.LastIndexOf('/');
+        var id = file.Substring(slash + 1).Replace(".glb", "");
+        var folder = slash > 0 ? file.Substring(0, slash) : "";
+        folder = folder.Substring(folder.LastIndexOf('/') + 1);
+        return App.ClientConfig.GlowEnergy(folder, id);
+    }
 
     /// <summary>The sidecar of a model, or null if it has none.</summary>
     public static ModelMeta? MetaOf(ModelKind kind, string id) => ModelMeta.ForModel(PathOf(kind, id));
@@ -134,7 +142,7 @@ public static class ModelLibrary
                 GD.PushError($"[models] cannot load '{path}': {err}");
             }
         }
-        if (scene != null) Prepare(scene, ModelMeta.ForModel(path));
+        if (scene != null) Prepare(scene, ModelMeta.ForModel(path), GlowEnergyFor(path));
         Cache[path] = scene;
         return scene;
     }
@@ -156,7 +164,7 @@ public static class ModelLibrary
     ///    contract paints models with vertex colours, but Godot's glTF import leaves that switch
     ///    off, which would render them white. glTF vertex colours are linear.
     /// </summary>
-    private static void Prepare(PackedScene scene, ModelMeta? meta)
+    private static void Prepare(PackedScene scene, ModelMeta? meta, float glowEnergy)
     {
         var probe = scene.Instantiate();
         foreach (var mi in TeamColors.FindMeshes(probe))
@@ -166,7 +174,7 @@ public static class ModelLibrary
             for (var s = 0; s < mesh.GetSurfaceCount(); s++)
             {
                 if (mesh.SurfaceGetMaterial(s) is BaseMaterial3D glow && glow.ResourceName == GlowMaterialName && glow.EmissionEnabled)
-                    glow.EmissionEnergyMultiplier = GlowEnergy;
+                    glow.EmissionEnergyMultiplier = glowEnergy;
                 if (mesh is not ArrayMesh am || (am.SurfaceGetFormat(s) & Mesh.ArrayFormat.FormatColor) == 0) continue;
                 if (mesh.SurfaceGetMaterial(s) is BaseMaterial3D mat && !mat.VertexColorUseAsAlbedo)
                 {

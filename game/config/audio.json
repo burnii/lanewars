@@ -1,0 +1,76 @@
+{
+  "_about": [
+    "How the client plays sound (docs/AUDIO.md section 5). Read by fx/AudioSettings.cs.",
+    "What the sounds are (files, categories, per-unit and per-building mappings) is the audio designer's file: assets/audio/manifest.json.",
+    "buses: every bus and the bus it sends to, parents first. bus_volume_db: static trims (Music is deliberately low: the beds are placeholders).",
+    "voices: size of the two player pools. start_spread_ms: one-shots at a position start after a random delay up to this, so the sounds of one simulation tick do not start on the same audio frame.",
+    "priority: categories from most to least important. When the pool is full a new sound takes the voice of a less important one. Categories not listed are never taken.",
+    "duck: while a sound of a trigger category plays, the listed buses are lowered by amount_db.",
+    "rate_limits: least time between two starts of a sound id ('*' at the end matches a family). per_source: counted separately for each emitter (a castle, a unit).",
+    "timing: start 'hit' = an attack sound that carries its own impact starts on the hit frame, not at the wind-up. lead_ms = the sound has that much lead-in before its accent.",
+    "ambience: the wind bed always plays; a race bed fades in as the camera moves from the midline (0) towards that race's base (1), between fade_from and fade_to, and fades out when zoomed out past overview_distance.",
+    "construction: 'oneshots' scatters the building's construct_oneshots (weights in list order) every interval_ms; 'loop' plays its construct_loop. Never both."
+  ],
+
+  "buses": {
+    "SFX": "Master",
+    "Combat": "SFX",
+    "Units": "SFX",
+    "Abilities": "SFX",
+    "Heavy": "SFX",
+    "Buildings": "SFX",
+    "Economy": "SFX",
+    "UI": "Master",
+    "Ambience": "Master",
+    "Music": "Master"
+  },
+  "bus_volume_db": { "Master": 0, "SFX": 0, "UI": 0, "Ambience": 0, "Music": -10 },
+  "limiter": { "ceiling_db": -1.0 },
+
+  "voices": { "positional": 32, "stereo": 12 },
+  "start_spread_ms": 45,
+  "volume_jitter_db": 1.5,
+
+  "priority": [
+    "castle", "stinger", "heavy", "ability", "building", "unit_death",
+    "combat_hit", "combat_attack", "building_loop", "unit_spawn", "economy"
+  ],
+
+  "duck": {
+    "triggers": ["stinger", "castle"],
+    "buses": ["Music", "Ambience"],
+    "amount_db": 3.5,
+    "attack_ms": 80,
+    "release_ms": 700
+  },
+
+  "rate_limits": {
+    "castle_alarm_*": { "min_interval_ms": 12000, "per_source": true },
+    "castle_hit_*": { "min_interval_ms": 500, "per_source": true },
+    "mossback_treant_regen": { "min_interval_ms": 4000, "per_source": true },
+    "gold_tick": { "min_interval_ms": 800 }
+  },
+
+  "timing": {
+    "elder_walker_attack": { "start": "hit" },
+    "knight_charge_impact": { "lead_ms": 100 }
+  },
+
+  "ambience": {
+    "fade_from": 0.30,
+    "fade_to": 0.80,
+    "fade_seconds": 1.2,
+    "overview_distance": [95, 130]
+  },
+
+  "music": {
+    "enabled": true,
+    "fade_seconds": 2.0
+  },
+
+  "construction": {
+    "mode": "oneshots",
+    "interval_ms": [300, 900],
+    "weights": [4, 1]
+  }
+}

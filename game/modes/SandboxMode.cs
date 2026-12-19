@@ -32,11 +32,16 @@ public sealed partial class SandboxMode : Node
         {
             var main = Main.Instance;
             GD.Print($"[sandbox] {limit:0.#} s run: {Engine.GetFramesPerSecond():0} fps, {main.Demo?.Units.Count ?? 0} units, " +
-                     $"{main.Effects.ActiveCount} effects active, sounds played {main.Audio.Played} / dropped {main.Audio.Dropped}");
+                     $"{main.Effects.ActiveCount} effects active, sounds played {main.Audio.Played}, dropped {main.Audio.Dropped}, " +
+                     $"taken over {main.Audio.Stolen}, merged {main.Audio.Merged}, out of range {main.Audio.OutOfRange}");
             main.Quit();
             return;
         }
-        if ((int)(_time / TickSeconds) != before) _gold += Income;
+        if ((int)(_time / TickSeconds) != before)
+        {
+            _gold += Income;
+            Main.Instance.Presenter.Raise("gold_tick", Main.Instance.Rig.Focus);
+        }
         var bar = Main.Instance.Ui.TopBar;
         bar.SetGold(_gold, Income);
         bar.SetTickProgress((float)(_time % TickSeconds / TickSeconds));

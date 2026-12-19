@@ -19,6 +19,27 @@ public sealed class BattlefieldLayout
     /// <summary>The strip units walk and fight on. X = along the lane, Y = world Z (across).</summary>
     public Rect2 Lane { get; init; }
 
+    /// <summary>
+    /// Half the width of the band in the middle of the lane that marching units keep to
+    /// (map.json steering.laneHalfWidthMm). The whole <see cref="Lane"/> can be walked on; this
+    /// band is where the worn path is drawn. Zero means the full width.
+    /// </summary>
+    public float LaneHalfWidth { get; init; }
+
+    /// <summary>The worn path: the marching band plus a little air, never wider than the lane.</summary>
+    public Rect2 LanePath
+    {
+        get
+        {
+            if (LaneHalfWidth <= 0f) return Lane;
+            var half = Mathf.Min(LaneHalfWidth + 1f, Lane.Size.Y / 2f);
+            return new Rect2(Lane.Position.X, Lane.GetCenter().Y - half, Lane.Size.X, half * 2f);
+        }
+    }
+
+    /// <summary>True if buildings.json lists a footprint for this id.</summary>
+    public bool HasFootprint(string buildingId) => _footprints.ContainsKey(buildingId);
+
     /// <summary>Build zone of player 0 (low X, left on screen) and player 1 (high X).</summary>
     public Rect2[] BuildZones { get; init; } = new Rect2[2];
 
@@ -114,6 +135,9 @@ public sealed class BattlefieldLayout
             BuildZones = new[] { new Rect2(0f, 0f, zoneDepth, width), new Rect2(length - zoneDepth, 0f, zoneDepth, width) },
             CellSize = cell,
             Races = new[] { race0, race1 },
+            LaneHalfWidth = map.TryGetValue("steering", out var steering) && steering.VariantType == Variant.Type.Dictionary
+                            && steering.AsGodotDictionary().TryGetValue("laneHalfWidthMm", out var halfWidth)
+                ? (float)halfWidth.AsDouble() / 1000f : 0f,
         };
 
         if (ReadObject($"{dataDir}/buildings.json") is { } buildings && buildings.TryGetValue("buildings", out var list)

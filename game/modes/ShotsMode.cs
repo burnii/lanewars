@@ -2,6 +2,8 @@ using System.Threading.Tasks;
 using Godot;
 using LaneWars.App;
 using LaneWars.Cameras;
+using LaneWars.Render;
+using LaneWars.World;
 
 namespace LaneWars.Modes;
 
@@ -16,7 +18,7 @@ public sealed partial class ShotsMode : Node
     private async Task Run()
     {
         var main = Main.Instance;
-        var dir = main.Args.GetString("shots", "user://shots").TrimEnd('/', '\\');
+        var dir = main.Args.GetString("shots", Screenshot.DefaultOutput("shots/tour")).TrimEnd('/', '\\');
         var rig = main.Rig;
         var field = main.Battlefield;
         var layout = field.Layout;
@@ -57,6 +59,42 @@ public sealed partial class ShotsMode : Node
         await Screenshot.Frames(this, 3);
         main.Ui.HudVisible = false;
         await Screenshot.Save(this, $"{dir}/10_cinematic.png");
+
+        // ---- building states: every view with a marker at its health-bar anchor ("overhead" point).
+        var markers = new Node3D { Name = "OverheadMarkers" };
+        main.World.AddChild(markers);
+        var markerMesh = new BoxMesh { Size = new Vector3(1.1f, 0.14f, 0.14f) };
+        var markerMaterial = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.35f, 1f, 0.4f),
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled,
+        };
+        if (main.Demo != null)
+        {
+            foreach (var child in main.Demo.GetChildren())
+            {
+                if (child is not BuildingView view) continue;
+                var marker = new MeshInstance3D { Mesh = markerMesh, MaterialOverride = markerMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                markers.AddChild(marker);
+                marker.GlobalPosition = view.Overhead;
+            }
+        }
+        await Shot("11_building_states_p0", new CameraShot(layout.BaseCentreWorld(0) + new Vector3(6f, 0f, 0f), 34f));
+        await Shot("12_building_states_p1", new CameraShot(layout.BaseCentreWorld(1) - new Vector3(6f, 0f, 0f), 34f));
+        markers.QueueFree();
+
+        // ---- dressing: the far edge band, the near edge band, behind a castle, the midline landmark.
+        var playable = layout.Playable;
+        var quarter0 = Mathf.Lerp(playable.Position.X, layout.MidX, 0.55f);
+        var quarter1 = Mathf.Lerp(playable.End.X, layout.MidX, 0.55f);
+        await Shot("13_far_edge_p0", new CameraShot(new Vector3(quarter0, 0f, playable.Position.Y - 2f), 30f));
+        await Shot("14_far_edge_p1", new CameraShot(new Vector3(quarter1, 0f, playable.Position.Y - 2f), 30f));
+        await Shot("15_near_edge_p0", new CameraShot(new Vector3(quarter0, 0f, playable.End.Y + 1f), 24f));
+        await Shot("16_near_edge_p1", new CameraShot(new Vector3(quarter1, 0f, playable.End.Y + 1f), 24f));
+        await Shot("17_midline_landmark", new CameraShot(new Vector3(layout.MidX, 0f, playable.Position.Y - 3f), 26f));
+        await Shot("18_behind_castle_p0", new CameraShot(layout.CastleWorld(0) - new Vector3(5f, 0f, 0f), 32f));
+        await Shot("19_behind_castle_p1", new CameraShot(layout.CastleWorld(1) + new Vector3(5f, 0f, 0f), 32f));
 
         GD.Print($"[shots] done: {ProjectSettings.GlobalizePath(dir)}");
         if (!main.Args.Has("stay")) main.Quit();

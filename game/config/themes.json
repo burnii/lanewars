@@ -1,0 +1,136 @@
+{
+  "_about": [
+    "One theme per race: how that race's half of the battlefield looks and which models show building states.",
+    "Read by world/RaceTheme.cs. Either player can be either race; a half follows the race playing on it.",
+    "ground: colours of the ground shader (sRGB hex).",
+    "building_states: model ids for the construction site and the ruin; {n} is the footprint edge in cells.",
+    "  debris: projectile-folder models thrown when a building collapses. matures: buildings have a <id>_sapling stage.",
+    "audio: ambience bed near this race's base and its music bed (sound ids of the audio manifest).",
+    "dressing: the environment kit scattered around this half. All lengths in metres.",
+    "  'depth' is measured outwards from the edge of the playable field to the near side of the prop.",
+    "  'at' positions run along the half: 0 = the base's back edge, 1 = the middle of the lane.",
+    "  Layer types:",
+    "    row     one prop every 'spacing' metres along the edge, at a random depth inside 'depth'",
+    "    clumps  groups of 'size' props 'gap' metres apart, each group within 'spread' metres",
+    "    group   fixed arrangements at the 'at' positions; items have 'offset' [along, outwards] and 'yaw' degrees,",
+    "            or 'grid' {cols, rows, step [along, outwards]} for a block of the same model",
+    "    wall    'segments' pieces of wall end to end along the edge with 'end' pieces closing it",
+    "  row and clumps take 'max_height' (metres): a prop that would stand taller is scaled down to it.",
+    "  backdrop: 'start_far'/'start_near' = where it begins beyond the far/near edge; 'trees_start_near' = where its",
+    "            tall props begin on the near edge (undergrowth fills the strip before that).",
+    "  far = the edge away from the camera (tall props allowed), near = the edge at the camera (low props only),",
+    "  behind = beyond the base's back edge, backdrop = the forest outside the bands.",
+    "  Model weights: {\"id\": weight}. yaw: 'random', or a number = random within +/- that many degrees."
+  ],
+
+  "midline": {
+    "_about": "The neutral landmark where the two halves meet, on the far edge.",
+    "landmark": { "model": "ruined_watchtower", "depth": [2.0, 3.0], "yaw": 12 },
+    "around": { "models": { "rock_large": 2, "rock_medium": 4, "rock_small": 3 }, "count": 7, "radius": [3.2, 6.5], "scale": [0.8, 1.2] },
+    "tuft_blend": 6.0
+  },
+
+  "races": {
+    "highmark": {
+      "ground": {
+        "grass_light": "#86a84a", "grass_dark": "#5b8a3c",
+        "dirt_light": "#d0ae7c", "dirt_dark": "#a8845a",
+        "yard": "#c4ae8a", "accent": "#f5e9a8"
+      },
+      "building_states": {
+        "construction": "construction_highmark_{n}x{n}",
+        "ruin": "ruin_highmark_{n}x{n}",
+        "debris": { "debris_stone": 3, "debris_plank": 3, "debris_shingle": 2 },
+        "matures": false
+      },
+      "audio": { "ambience": "amb_highmark", "music": "music_highmark" },
+      "dressing": {
+        "tufts": { "models": { "grass_tuft_a": 1, "grass_tuft_b": 1 }, "per_m2": 0.11, "scale": [0.8, 1.3] },
+        "lane_row": { "models": { "lane_stone_a": 1, "lane_stone_b": 1 }, "offset": [1.3, 1.8], "spacing": [1.6, 2.8], "scale": [0.8, 1.2] },
+        "far": [
+          { "type": "group", "at": [0.30], "depth": 2.6, "width": 9.0, "items": [
+              { "model": "highmark_cottage", "offset": [0.0, 0.0], "yaw": 0 },
+              { "model": "highmark_well", "offset": [4.3, -0.4], "yaw": 20 },
+              { "model": "highmark_barrels", "offset": [-3.4, -0.9], "yaw": -15 },
+              { "model": "highmark_crates", "offset": [-3.2, 0.9], "yaw": 25 }
+          ] },
+          { "type": "group", "at": [0.56, 0.80], "depth": 1.8, "width": 11.5, "items": [
+              { "model": "highmark_fence", "grid": { "cols": 5, "rows": 1, "step": [2.05, 0.0] }, "offset": [-4.1, 0.0], "yaw": 0 },
+              { "model": "highmark_wheat_patch", "grid": { "cols": 3, "rows": 2, "step": [3.4, 2.5] }, "offset": [-3.4, 1.6], "yaw": 0 },
+              { "model": "highmark_haybales", "offset": [5.4, 2.2], "yaw": 35 }
+          ] },
+          { "type": "group", "at": [0.93], "depth": 1.7, "width": 2.4, "items": [
+              { "model": "highmark_signpost", "offset": [0.0, 0.0], "yaw": -20 }
+          ] },
+          { "type": "row", "models": { "highmark_oak": 3, "highmark_birch": 2, "highmark_pine": 2 }, "depth": [1.8, 4.6], "spacing": [3.5, 6.0], "scale": [0.85, 1.15], "yaw": "random" }
+        ],
+        "near": [
+          { "type": "wall", "at": [0.22, 0.66], "depth": 1.2, "segments": [3, 5],
+            "models": { "highmark_wall": 3, "highmark_wall_broken": 1 }, "end": "highmark_wall_corner" },
+          { "type": "clumps", "depth": [0.8, 3.2], "size": [2, 6], "gap": [2.5, 6.0], "spread": 2.4, "scale": [0.85, 1.15], "max_height": 1.0, "yaw": "random",
+            "models": { "highmark_bush_a": 4, "highmark_bush_b": 4, "highmark_flowers_a": 3, "highmark_flowers_b": 3,
+                        "rock_small": 3, "rock_medium": 2, "highmark_barrels": 1 } }
+        ],
+        "behind": [
+          { "type": "row", "models": { "highmark_oak": 3, "highmark_birch": 2, "highmark_pine": 3 }, "depth": [2.0, 7.0], "spacing": [3.0, 5.0], "scale": [0.9, 1.2], "yaw": "random" },
+          { "type": "clumps", "depth": [1.0, 5.0], "size": [1, 3], "gap": [5.0, 9.0], "spread": 2.0, "scale": [0.9, 1.2], "yaw": "random",
+            "models": { "rock_large": 1, "rock_medium": 2, "highmark_bush_a": 2, "highmark_haybales": 1 } }
+        ],
+        "backdrop": {
+          "trees": { "highmark_oak": 4, "highmark_birch": 2, "highmark_pine": 4 },
+          "low": { "highmark_bush_a": 3, "highmark_bush_b": 3, "highmark_flowers_a": 2, "highmark_flowers_b": 2, "rock_medium": 1, "rock_small": 2 },
+          "start_far": 6.5, "start_near": 9.0, "trees_start_near": 12.5, "depth": 60.0,
+          "trees_per_m2": [0.020, 0.075], "low_per_m2": 0.030, "scale": [0.9, 1.45]
+        }
+      }
+    },
+
+    "verdant": {
+      "ground": {
+        "grass_light": "#5a9a62", "grass_dark": "#33705a",
+        "dirt_light": "#9c8f6c", "dirt_dark": "#6f6850",
+        "yard": "#4d7a5c", "accent": "#d2b4f0"
+      },
+      "building_states": {
+        "construction": "construction_verdant_{n}x{n}",
+        "ruin": "ruin_verdant_{n}x{n}",
+        "debris": { "debris_bark": 4, "debris_petal": 3 },
+        "matures": true
+      },
+      "audio": { "ambience": "amb_verdant", "music": "music_verdant" },
+      "dressing": {
+        "tufts": { "models": { "grass_tuft_c": 1, "grass_tuft_a": 1 }, "per_m2": 0.11, "scale": [0.8, 1.3] },
+        "lane_row": { "models": { "lane_stone_a": 2, "lane_stone_b": 2, "verdant_stone_b": 2 }, "offset": [1.3, 1.8], "spacing": [1.6, 2.8], "scale": [0.8, 1.2] },
+        "far": [
+          { "type": "group", "at": [0.36], "depth": 2.0, "width": 6.0, "items": [
+              { "model": "verdant_root_arch", "offset": [0.0, 0.0], "yaw": 14 }
+          ] },
+          { "type": "group", "at": [0.74], "depth": 2.4, "width": 4.6, "items": [
+              { "model": "verdant_hanging_vines", "offset": [0.0, 0.0], "yaw": -12 }
+          ] },
+          { "type": "group", "at": [0.16, 0.56, 0.90], "depth": 1.8, "width": 4.4, "items": [
+              { "model": "verdant_mushrooms_a", "offset": [0.0, 0.0], "yaw": 25 },
+              { "model": "verdant_glowbulb", "offset": [2.9, 0.6], "yaw": -40 }
+          ] },
+          { "type": "row", "models": { "verdant_twisted_tree_a": 3, "verdant_twisted_tree_b": 3, "verdant_glowbulb": 1 }, "depth": [1.8, 4.6], "spacing": [3.5, 6.0], "scale": [0.85, 1.15], "yaw": "random" }
+        ],
+        "near": [
+          { "type": "clumps", "depth": [0.8, 3.2], "size": [2, 6], "gap": [2.5, 6.0], "spread": 2.4, "scale": [0.85, 1.15], "max_height": 1.0, "yaw": "random",
+            "models": { "verdant_ferns_a": 5, "verdant_ferns_b": 4, "verdant_mushrooms_b": 2, "verdant_stone_a": 2, "verdant_stone_b": 2,
+                        "verdant_mossy_stone": 2, "verdant_glowflowers": 1 } }
+        ],
+        "behind": [
+          { "type": "row", "models": { "verdant_twisted_tree_a": 3, "verdant_twisted_tree_b": 3 }, "depth": [2.0, 7.0], "spacing": [3.0, 5.0], "scale": [0.95, 1.25], "yaw": "random" },
+          { "type": "clumps", "depth": [1.0, 5.0], "size": [1, 3], "gap": [5.0, 9.0], "spread": 2.0, "scale": [0.9, 1.2], "yaw": "random",
+            "models": { "verdant_mushrooms_a": 1, "verdant_mossy_stone": 2, "verdant_ferns_b": 2, "verdant_glowbulb": 1 } }
+        ],
+        "backdrop": {
+          "trees": { "verdant_twisted_tree_a": 4, "verdant_twisted_tree_b": 4, "verdant_mushrooms_a": 1 },
+          "low": { "verdant_ferns_a": 4, "verdant_ferns_b": 3, "verdant_mossy_stone": 1, "verdant_stone_a": 1, "verdant_mushrooms_b": 1, "verdant_glowflowers": 1 },
+          "start_far": 6.5, "start_near": 9.0, "trees_start_near": 12.5, "depth": 60.0,
+          "trees_per_m2": [0.024, 0.085], "low_per_m2": 0.034, "scale": [1.0, 1.6]
+        }
+      }
+    }
+  }
+}

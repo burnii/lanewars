@@ -17,11 +17,10 @@ public static class Palette
     public static readonly Color Wood = new("6b4a32");
     public static readonly Color Grass = new("3d5f36");
 
-    // Team colours. The red has the same relative luminance (0.176 vs 0.174) and HSV value
-    // (0.83 vs 0.85) as the royal blue, so neither side reads brighter than the other.
-    public static readonly Color TeamBlue = RoyalBlue;
-    public static readonly Color TeamRed = new("d43d3a");
-    public static readonly Color TeamNeutral = new("b9b4a6");
+    // Team colours come from config/client.json (the art bible's shared palette).
+    public static Color TeamBlue => App.ClientConfig.TeamColor("blue");
+    public static Color TeamRed => App.ClientConfig.TeamColor("red");
+    public static Color TeamNeutral => App.ClientConfig.TeamColor("neutral");
 
     // Provisional Verdant Choir tones (until the art bible defines them).
     public static readonly Color VerdantMoss = new("2f5a45");

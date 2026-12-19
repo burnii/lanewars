@@ -12,13 +12,15 @@ uniform vec3 tint : source_color = vec3(1.0);
 // 1 = light the surface as if it pointed straight up (grass blades then shade like the ground
 // they stand on instead of going dark on the side away from the sun).
 uniform float normal_up = 0.0;
+// 1 = vertex colours are sRGB (code-made meshes), 0 = linear (models from the art pipeline).
+uniform float vertex_color_srgb = 1.0;
 
 vec3 srgb_to_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
 
 void vertex() {
-	COLOR.rgb = srgb_to_linear(COLOR.rgb);
+	COLOR.rgb = mix(COLOR.rgb, srgb_to_linear(COLOR.rgb), vertex_color_srgb);
 	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), normal_up));
 	if (sway_amount > 0.0) {
 		vec3 origin = MODEL_MATRIX[3].xyz;

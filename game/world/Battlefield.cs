@@ -22,7 +22,7 @@ public sealed partial class Battlefield : Node3D
     {
         Name = "Battlefield";
         Layout = layout;
-        var looks = new[] { SideLook.For(layout.Races[0]), SideLook.For(layout.Races[1]) };
+        var looks = new[] { RaceTheme.For(layout.Races[0]), RaceTheme.For(layout.Races[1]) };
 
         BuildGround(looks);
 
@@ -37,16 +37,18 @@ public sealed partial class Battlefield : Node3D
             var castle = ModelLibrary.Instantiate(ModelKind.Building, $"{race}_castle", team)
                          ?? Placeholders.Castle(race, team, layout.CastleFootprint);
             castle.Position = layout.CastleWorld(player);
+            var half = layout.CastleFootprint / 2f;
+            Dressing.SetGroundCleared(new Rect2(layout.Castles[player] - half, layout.CastleFootprint), true);
             AddChild(castle);
             Castles[player] = castle;
         }
     }
 
-    private void BuildGround(SideLook[] looks)
+    private void BuildGround(RaceTheme[] looks)
     {
         GroundMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ground.gdshader") };
         GroundMaterial.SetShaderParameter("noise_tex", BuildNoiseTexture());
-        GroundMaterial.SetShaderParameter("lane_rect", RectParam(Layout.Lane));
+        GroundMaterial.SetShaderParameter("lane_rect", RectParam(Layout.LanePath));
         GroundMaterial.SetShaderParameter("zone0_rect", RectParam(Layout.BuildZones[0]));
         GroundMaterial.SetShaderParameter("zone1_rect", RectParam(Layout.BuildZones[1]));
         GroundMaterial.SetShaderParameter("mid_x", Layout.MidX);

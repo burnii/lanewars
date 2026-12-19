@@ -33,6 +33,8 @@ public sealed partial class Main : Node
     public StrategyCamera Rig { get; private set; } = null!;
     public Fx.EffectSpawner Effects { get; private set; } = null!;
     public Fx.AudioPool Audio { get; private set; } = null!;
+    /// <summary>Ambience beds and music.</summary>
+    public Fx.AudioDirector AudioDirector { get; private set; } = null!;
     public Fx.EventTable EventTable { get; private set; } = null!;
     public Fx.EventPresenter Presenter { get; private set; } = null!;
     public Ui.UiRoot Ui { get; private set; } = null!;
@@ -60,7 +62,7 @@ public sealed partial class Main : Node
         InputSetup.Apply();
         SetupWindow();
 
-        Automated = Args.Has("shots") || Args.Has("viewer") || Args.Has("stress");
+        Automated = Args.Has("shots") || Args.Has("viewer") || Args.Has("stress") || Args.Has("audio-check");
 
         World = new Node3D { Name = "World" };
         AddChild(World);
@@ -69,7 +71,9 @@ public sealed partial class Main : Node
         World.AddChild(Look);
         if (Args.Has("tonemap")) Look.SetTonemapper(Args.GetString("tonemap"));
 
-        var layout = BattlefieldLayout.FromData();
+        // --races=a,b sets the race of player 0 and 1 (either side can be either race).
+        var races = Args.GetString("races", string.Join(",", ClientConfig.DefaultRaces)).Split(',');
+        var layout = BattlefieldLayout.FromData("res://data", races[0].Trim(), races.Length > 1 ? races[1].Trim() : races[0].Trim());
         Battlefield = new Battlefield();
         World.AddChild(Battlefield);
         Battlefield.Build(layout);
@@ -86,13 +90,17 @@ public sealed partial class Main : Node
         Audio = new Fx.AudioPool();
         services.AddChild(Audio);
 
+        AudioDirector = new Fx.AudioDirector();
+        services.AddChild(AudioDirector);
+        AudioDirector.Setup(Audio, Rig, layout, Args.GetBool("music", true));
+
         Presenter = new Fx.EventPresenter(EventTable, Effects, Audio);
 
         Ui = new Ui.UiRoot();
         AddChild(Ui);
 
         if (Automated || Args.Has("mute")) AudioServer.SetBusMute(0, true);
-        if (!Args.Has("viewer") && !Args.Has("stress") && !Args.Has("empty"))
+        if (!Args.Has("viewer") && !Args.Has("stress") && !Args.Has("empty") && !Args.Has("audio-check"))
         {
             Demo = new DemoContent();
             World.AddChild(Demo);
@@ -107,9 +115,10 @@ public sealed partial class Main : Node
         SetPlaceholderLabels(Args.GetBool("labels", true));
 
         Node mode;
-        if (Args.Has("viewer")) mode = new ViewerMode();
+        if (Args.Has("viewer")) mode = Args.GetString("viewer") == "all" ? new AcceptanceMode() : new ViewerMode();
         else if (Args.Has("stress")) mode = new StressMode();
         else if (Args.Has("shots")) mode = new ShotsMode();
+        else if (Args.Has("audio-check")) mode = new AudioCheckMode();
         else mode = new SandboxMode();
         mode.Name = "Mode";
         AddChild(mode);
@@ -193,6 +202,7 @@ public sealed partial class Main : Node
         TeamColors.Clear();
         ModelLibrary.Clear();
         Placeholders.Clear();
+        RaceTheme.Clear();
         LaneWars.Ui.UiTheme.Clear();
         GetTree().Quit(exitCode);
     }

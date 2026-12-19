@@ -1,0 +1,31 @@
+{
+  "_about": [
+    "Client-side presentation values that are not game rules (those live in game/data).",
+    "Read by app/ClientConfig.cs. Colours are sRGB hex.",
+    "teams: the two side colours (ART_BIBLE.md, shared palette) and the colour of unowned things.",
+    "glow_energy: emission energy given to materials named Glow, per model folder. The files carry 1.0.",
+    "glow_energy_by_id: exceptions for single models.",
+    "default_races: the race of player 0 and player 1 until the match setup says otherwise (switch --races=a,b)."
+  ],
+
+  "teams": {
+    "blue": "#3f6fd8",
+    "red": "#d8473f",
+    "neutral": "#b9b4a6"
+  },
+
+  "glow_energy": {
+    "units": 2.2,
+    "buildings": 2.2,
+    "env": 1.25,
+    "projectiles": 2.2
+  },
+
+  "glow_energy_by_id": {
+    "holy_bolt": 2.6,
+    "sap_well": 1.5,
+    "sap_well_sapling": 1.5
+  },
+
+  "default_races": ["highmark", "verdant"]
+}

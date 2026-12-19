@@ -33,6 +33,23 @@ public sealed class ModelMeta
     public float Height;
     /// <summary>Ground size the model was built for, metres (buildings); zero if not given.</summary>
     public Vector2 Footprint;
+    /// <summary>Bounding box in model space as measured by the art pipeline; null if not given.</summary>
+    public Aabb? Bounds;
+    /// <summary>"sapling" or "mature" for buildings that grow (Rootgrowth), otherwise empty.</summary>
+    public string Stage = "";
+    /// <summary>On a mature model: the id of its sapling model. On a sapling: the id of the mature one.</summary>
+    public string SaplingId = "";
+    public string MatureId = "";
+    /// <summary>Agreed budget exception (triangles, bones); zero if the standard budget applies.</summary>
+    public int BudgetTriangles;
+    public int BudgetBones;
+    /// <summary>Bones that are scaled to zero to hide stored goods that are not there (quarry), in order.</summary>
+    public string[] StoreBones = Array.Empty<string>();
+    /// <summary>"construction" or "ruin" for the building-state models, otherwise empty.</summary>
+    public string State = "";
+    public int Triangles;
+    public int BoneCount;
+    public readonly List<string> Materials = new();
     public readonly Dictionary<string, Vector3> Points = new();
     public readonly Dictionary<string, ModelAnimationMeta> Animations = new();
 
@@ -87,7 +104,40 @@ public sealed class ModelMeta
             Kind = Text(root, "kind"),
             Race = Text(root, "race"),
             Height = Number(root, "height", 0f),
+            Stage = Text(root, "stage"),
+            SaplingId = Text(root, "sapling_id"),
+            MatureId = Text(root, "mature_id"),
+            Triangles = (int)Number(root, "triangles", 0f),
+            BoneCount = (int)Number(root, "bones", 0f),
         };
+        if (root.TryGetProperty("materials", out var mats) && mats.ValueKind == JsonValueKind.Array)
+            foreach (var m in mats.EnumerateArray())
+                if (m.ValueKind == JsonValueKind.String) meta.Materials.Add(m.GetString() ?? "");
+        if (root.TryGetProperty("budget", out var budget) && budget.ValueKind == JsonValueKind.Array && budget.GetArrayLength() >= 2)
+        {
+            meta.BudgetTriangles = budget[0].GetInt32();
+            meta.BudgetBones = budget[1].GetInt32();
+        }
+        if (root.TryGetProperty("bounds", out var bounds) && bounds.ValueKind == JsonValueKind.Object
+            && bounds.TryGetProperty("min", out var bmin) && bounds.TryGetProperty("max", out var bmax)
+            && bmin.ValueKind == JsonValueKind.Array && bmax.ValueKind == JsonValueKind.Array
+            && bmin.GetArrayLength() >= 3 && bmax.GetArrayLength() >= 3)
+        {
+            var lo = new Vector3(bmin[0].GetSingle(), bmin[1].GetSingle(), bmin[2].GetSingle());
+            var hi = new Vector3(bmax[0].GetSingle(), bmax[1].GetSingle(), bmax[2].GetSingle());
+            meta.Bounds = new Aabb(lo, hi - lo);
+        }
+        if (root.TryGetProperty("notes", out var notes) && notes.ValueKind == JsonValueKind.Object)
+        {
+            meta.State = Text(notes, "state");
+            if (notes.TryGetProperty("stone_nodes", out var stones) && stones.ValueKind == JsonValueKind.Array)
+            {
+                var names = new List<string>();
+                foreach (var n in stones.EnumerateArray())
+                    if (n.ValueKind == JsonValueKind.String) names.Add(n.GetString() ?? "");
+                meta.StoreBones = names.ToArray();
+            }
+        }
         if (root.TryGetProperty("footprint", out var fp) && fp.ValueKind == JsonValueKind.Array && fp.GetArrayLength() >= 2)
             meta.Footprint = new Vector2(fp[0].GetSingle(), fp[1].GetSingle());
         if (root.TryGetProperty("points", out var points) && points.ValueKind == JsonValueKind.Object)

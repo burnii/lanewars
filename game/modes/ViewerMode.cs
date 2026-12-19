@@ -96,7 +96,7 @@ public sealed partial class ViewerMode : Node
             UnitArchetypes.Register(archetype.Id, archetype);
             bounds = archetype.PosedBounds;
         }
-        var report = BuildReport(subject, kind, sourcePath, bounds);
+        var report = AssetReport.Build(subject, kind, _name, sourcePath, bounds, _main.Battlefield.Layout, archetype).Text;
         GD.Print(report);
         WriteText($"{_outDir}/report.txt", report);
 
@@ -211,7 +211,7 @@ public sealed partial class ViewerMode : Node
         if (!_main.Args.Has("stay")) _main.Quit();
     }
 
-    private static void Pose(AnimationPlayer player, string animation, float time)
+    internal static void Pose(AnimationPlayer player, string animation, float time)
     {
         // Bones an animation does not key keep their last value; start every pose from rest.
         var skeletons = new List<Skeleton3D>();
@@ -223,7 +223,7 @@ public sealed partial class ViewerMode : Node
         player.Pause();
     }
 
-    private static List<string> OrderedAnimations(AnimationPlayer player)
+    internal static List<string> OrderedAnimations(AnimationPlayer player)
     {
         var all = new List<string>(player.GetAnimationList());
         var ordered = new List<string>();
@@ -269,7 +269,7 @@ public sealed partial class ViewerMode : Node
         Screenshot.SaveImage(sheet, $"{_outDir}/{name}.png");
     }
 
-    private static Aabb MeasureBounds(Node3D root)
+    internal static Aabb MeasureBounds(Node3D root)
     {
         var inverse = root.GlobalTransform.AffineInverse();
         Aabb? total = null;
@@ -282,119 +282,13 @@ public sealed partial class ViewerMode : Node
         return total ?? new Aabb(Vector3.Zero, Vector3.One);
     }
 
-    private string BuildReport(Node3D subject, ModelKind kind, string path, Aabb bounds)
-    {
-        var sb = new StringBuilder();
-        var meshes = TeamColors.FindMeshes(subject);
-        var triangles = 0;
-        var materials = new List<string>();
-        var hasTeam = false;
-        foreach (var mi in meshes)
-        {
-            if (mi.Mesh == null) continue;
-            for (var s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
-            {
-                var arrays = mi.Mesh.SurfaceGetArrays(s);
-                var index = arrays[(int)Mesh.ArrayType.Index];
-                triangles += index.VariantType == Variant.Type.Nil
-                    ? arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array().Length / 3
-                    : index.AsInt32Array().Length / 3;
-                var mat = mi.Mesh.SurfaceGetMaterial(s);
-                var matName = mat == null ? "(none)" : mat.ResourceName.Length > 0 ? mat.ResourceName : "(unnamed)";
-                if (!materials.Contains(matName)) materials.Add(matName);
-                if (matName == TeamColors.MaterialName) hasTeam = true;
-            }
-        }
-        var skeletons = new List<Skeleton3D>();
-        CollectSkeletons(subject, skeletons);
-        var bones = 0;
-        foreach (var s in skeletons) bones += s.GetBoneCount();
-        var player = ModelLibrary.FindAnimationPlayer(subject);
-
-        sb.AppendLine($"Asset report: {_name}");
-        sb.AppendLine($"  source      {path}");
-        sb.AppendLine($"  kind        {kind}");
-        sb.AppendLine($"  triangles   {triangles}");
-        sb.AppendLine($"  meshes      {meshes.Count}");
-        sb.AppendLine($"  materials   {materials.Count}: {string.Join(", ", materials)}");
-        sb.AppendLine($"  skeletons   {skeletons.Count} ({bones} bones)");
-        sb.AppendLine($"  bounds      min ({bounds.Position.X:0.00}, {bounds.Position.Y:0.00}, {bounds.Position.Z:0.00})  " +
-                      $"size ({bounds.Size.X:0.00}, {bounds.Size.Y:0.00}, {bounds.Size.Z:0.00}) m");
-        if (player != null)
-        {
-            sb.AppendLine("  animations");
-            foreach (var anim in OrderedAnimations(player))
-            {
-                var a = player.GetAnimation(anim);
-                sb.AppendLine($"    {ModelLibrary.BaseName(anim),-10} {a.Length:0.00} s  {(a.LoopMode != Animation.LoopModeEnum.None ? "loop" : "once")}  {a.GetTrackCount()} tracks");
-            }
-        }
-        else sb.AppendLine("  animations  none");
-
-        sb.AppendLine("  contract (ARCHITECTURE.md §6)");
-        void Check(bool ok, string text) => sb.AppendLine($"    [{(ok ? "ok" : "FAIL")}] {text}");
-        var maxMaterials = 4;
-        Check(materials.Count <= maxMaterials, $"at most {maxMaterials} materials ({materials.Count})");
-        // The code-built stand-in is not a file and has no sidecar.
-        var isFile = path.EndsWith(".glb", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase);
-        var meta = isFile ? ModelMeta.ForModel(path) : null;
-        if (isFile) Check(meta != null, $"sidecar {ModelMeta.PathFor(path).GetFile()}");
-        if (meta != null)
-        {
-            foreach (var (animName, animMeta) in meta.Animations)
-            {
-                var has = player != null && player.HasAnimation(animName);
-                var length = has ? (float)player!.GetAnimation(animName).Length : 0f;
-                Check(has && Mathf.Abs(length - animMeta.Seconds) < 0.05f,
-                    $"sidecar animation '{animName}' matches the file ({animMeta.Seconds:0.00} s{(animMeta.Loop ? ", loop" : "")}" +
-                    $"{(animMeta.HitSeconds >= 0f ? $", hit at {animMeta.HitSeconds:0.00} s" : "")}" +
-                    $"{(animMeta.StrideMetres > 0f ? $", stride {animMeta.StrideMetres:0.00} m" : "")})");
-            }
-            if (kind == ModelKind.Unit)
-                Check(meta.Points.ContainsKey(ModelMeta.PointOverhead), "sidecar point 'overhead'");
-        }
-        if (kind == ModelKind.Unit)
-        {
-            Check(triangles <= 1500, $"at most 1,500 triangles ({triangles})");
-            Check(skeletons.Count == 1, $"one armature ({skeletons.Count})");
-            Check(bones <= 24, $"at most 24 bones ({bones})");
-            Check(hasTeam, "has a material named TeamColor");
-            foreach (var needed in new[] { UnitAnim.Idle, UnitAnim.Walk, UnitAnim.Attack, UnitAnim.Death })
-                Check(player != null && player.HasAnimation(needed), $"animation '{needed}'");
-            Check(Mathf.Abs(bounds.Position.Y) < 0.06f, $"origin at the feet (lowest point y = {bounds.Position.Y:0.00})");
-            sb.AppendLine("    [look] faces +Z: in 01_turntable the 0° tile must show the front");
-        }
-        else if (kind == ModelKind.Building)
-        {
-            Check(triangles <= 4000, $"at most 4,000 triangles ({triangles})");
-            Check(hasTeam, "has a material named TeamColor");
-            var c = bounds.GetCenter();
-            Check(Mathf.Abs(bounds.Position.Y) < 0.1f, $"origin on the ground (lowest point y = {bounds.Position.Y:0.00})");
-            Check(Mathf.Abs(c.X) < bounds.Size.X * 0.15f + 0.1f && Mathf.Abs(c.Z) < bounds.Size.Z * 0.15f + 0.1f,
-                $"origin at the centre of the footprint (bounds centre x = {c.X:0.00}, z = {c.Z:0.00})");
-            var layout = Main.Instance.Battlefield.Layout;
-            var cells = layout.FootprintCells(_name);
-            var slot = new Vector2(cells.X, cells.Y) * layout.CellSize;
-            Check(bounds.Size.X <= slot.X + 0.05f && bounds.Size.Z <= slot.Y + 0.05f,
-                $"fits its footprint from buildings.json and map.json ({cells.X} x {cells.Y} cells = {slot.X:0.0} x {slot.Y:0.0} m; model {bounds.Size.X:0.0} x {bounds.Size.Z:0.0} m)");
-            if (bounds.Size.X < slot.X * 0.8f && bounds.Size.Z < slot.Y * 0.8f)
-                sb.AppendLine($"    [note] the model covers less than 80 % of its footprint{(meta != null && meta.Footprint != Vector2.Zero ? $" (built for {meta.Footprint.X:0.0} x {meta.Footprint.Y:0.0} m)" : "")}");
-            sb.AppendLine("    [look] front faces +Z: in 01_turntable the 0° tile must show the front");
-        }
-        else
-        {
-            Check(Mathf.Abs(bounds.Position.Y) < 0.1f || kind == ModelKind.Projectile, $"origin on the ground (lowest point y = {bounds.Position.Y:0.00})");
-        }
-        return sb.ToString();
-    }
-
-    private static void CollectSkeletons(Node node, List<Skeleton3D> into)
+    internal static void CollectSkeletons(Node node, List<Skeleton3D> into)
     {
         if (node is Skeleton3D s) into.Add(s);
         foreach (var child in node.GetChildren()) CollectSkeletons(child, into);
     }
 
-    private static void WriteText(string path, string text)
+    internal static void WriteText(string path, string text)
     {
         var abs = (path.StartsWith("user://") || path.StartsWith("res://") ? ProjectSettings.GlobalizePath(path) : path).Replace('\\', '/');
         DirAccess.MakeDirRecursiveAbsolute(abs.Substring(0, abs.LastIndexOf('/')));
