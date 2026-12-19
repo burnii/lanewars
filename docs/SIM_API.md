@@ -421,3 +421,79 @@ Short version of what the simulation does, so that views and effects match it:
 - **Bread:** Farm → Mill → Bakery must each stand within the link range (centre to centre) of the one before. Military buildings whose centre lies within the Bakery's `Aura.RadiusMm` of a working Bakery spawn 20 % faster. Several Bakeries do not add up. If a link is destroyed, the boost stops in that tick and returns when the link is rebuilt.
 - **Stone:** each completed Quarry produces 1 Stone per interval and adds 5 to the store limit.
 - **Numbers:** every value mentioned here comes from `game/data`; read it from `GameData` rather than copying it.
+
+## 13. Added in stage 2 (2026-12-19): Verdant Choir
+
+Nothing described above was renamed, removed or changed in meaning. Everything in this section is new. A client written against sections 1–12 keeps working; it needs the points below to show the second race.
+
+### Choosing the race
+
+`races.json` now has two races: `highmark` and `verdant`. Pass the id in `PlayerConfig.RaceId`; either side can be either race. `data.Races` lists them in file order (Highmark first), `race.BuildMenu` is the build menu, `race.Upgrades` the research list. The AI plays both (`AiDifficultyId` as before).
+
+Verdant ids (models, sounds, effects): units `thornling`, `seedcaster`, `mossback_treant`, `bloom_oracle`, `elder_walker`; buildings `bramble_nest`, `pollen_spire`, `root_hollow`, `moonpetal_shrine`, `ancient_seed`, `sap_well`, `verdant_castle`; projectiles `seed_pod` (Seedcaster), `sap_glob` (Bloom Oracle), `thorn` (castle); upgrades `living_walls`, `ironbark`, `barbed_thorns`, `heavy_pods`, `deep_roots`.
+
+### Rootgrowth: saplings and mature buildings
+
+Every Verdant building except the castle starts as a sapling when its construction is complete and matures `race.Growth.MatureAfterTicks` later (3 minutes). Saplings spawn slower, mature buildings faster; `Building.SpawnSpeedPct` already contains this (71 for a sapling, 115 once mature, times any other bonus).
+
+| New member | Meaning |
+|---|---|
+| `Building.MaturityPermille` | Growth 0–1000. 0 while under construction and at completion, 1000 once mature. **Always 1000 for buildings that do not grow** (all Highmark buildings, both castles), so "show the sapling model while `MaturityPermille < 1000`" is the whole rule. |
+| `Building.TicksToMature` | Ticks until it matures, 0 once mature or if it does not grow. For a tooltip. |
+| `Building.IsMature` (existed) | True once a growing building has matured. Stays false for buildings that do not grow. |
+| `Events.BuildingMatured` | `BuildingMaturedEvent(BuildingId, Player, Type, X, Y)`, raised once in the tick a sapling matures. Swap `<id>_sapling.glb` for `<id>.glb` here. A `BuildingStatusChanged` event with `IsMature = true` is raised in the same tick, as before. |
+| `RaceDef.Growth` (existed) | `MatureAfterTicks`, `YoungIntervalPct` (140), `MatureSpeedPct` (115). Null for Highmark. |
+
+A building keeps its age when it is damaged; a destroyed and rebuilt building starts as a sapling again.
+
+### Sap
+
+Sap is Verdant's special resource and works like Stone from the client's side: `Players[p].Special` is the stored amount, `Players[p].SpecialCap` the limit, `race.SpecialResourceId` / `SpecialResourceName` are `sap` / `Sap`, and `Events.ResourceProduced` reports every drop with the building it came from.
+
+What differs from Stone:
+
+- **There is no producer building.** Every mature Verdant building (military buildings and the Sap Well, not the castle) drips `Def.Produces.Amount` Sap every `Def.Produces.IntervalTicks`. `Def.Produces.RequiresMature` is true for these.
+- **The limit belongs to the race**, not to a building: `RaceDef.SpecialResourceCap` (new; 0 for Highmark, whose limit still comes from its Quarries). `Players[p].SpecialCap` is the number to show for either race.
+- `Building.ProductionProgressPermille` (existed) runs on every mature Verdant building, so each one can show its own drop forming. It is 0 for saplings and stands still while the store is full.
+
+### Units: state for animation
+
+The table in section 6 applies unchanged. Per unit:
+
+| Unit | What to read |
+|---|---|
+| Thornling | Melee. Returns 10 % of melee damage: a `DamageDealt` event with `Flags` containing `Reflected`, source = the Thornling, target = the attacker, in the tick it was hit. No `AbilityTriggered` event (it would fire on every hit). |
+| Seedcaster | Ranged, projectile `seed_pod`, homing. `ProjectileHit.SplashRadiusMm` > 0; the units around the target get `DamageDealt` with the `Splash` flag. |
+| Mossback Treant | Melee. While it regenerates it raises one `Healed` event per second with `SourceId == TargetId`. For the `regen` clip: it is regenerating when `Action == Idle or Moving`, `Hp < MaxHp` and it has received such an event within the last `RegenerationAbility.IntervalTicks`; simpler and equivalent for a looping clip: start it on the event and stop it when no event came for `IntervalTicks + 1` ticks. |
+| Bloom Oracle | Ranged, projectile `sap_glob`. Heals exactly as the Monk does, with other numbers: `AbilityTriggered` with `Ability.Type == "heal"` (`Ability.Id == "bloom"`), `CastStartTick`, one `Healed` event. One target per cast, every 6 s. |
+| Elder Walker | Melee, slow (`Def.Attack.IntervalTicks` 3 s, windup 1.2 s). Walks to enemy buildings before units. Every hit on a building raises `AbilityTriggered` with `Ability.Type == "uproot"`, `TargetId` = the building, and the `DamageDealt` event of that hit carries the `Empowered` flag. Its radius is 1.7 m: use `Unit.Radius` for selection circles and health-bar width. |
+
+`AbilityDef.Id` is the effect key and differs from `Type` where two units share a mechanic: `thorns` (reflect), `regrowth` (regeneration), `bloom` (heal), `uproot`. The Highmark ids did not change.
+
+### Uprooted buildings
+
+A production building hit by an Elder Walker stops spawning for `UprootAbility.SpawnPauseTicks` (5 s), and each hit starts the pause again. The client sees this through members that existed before: `Building.SpawnPauseTicks > 0`, `Building.SpawnSpeedPct == 0`, `SpawnProgressPermille` standing still, and a `BuildingStatusChanged` event with `IsPaused` true when the pause starts and false when it ends. Castles are not affected (they do not spawn) but take the bonus damage.
+
+### New ability class
+
+`UprootAbility : AbilityDef` with `BuildingDamagePct` and `SpawnPauseTicks`. Find it like the others: `unit.Def.Abilities`.
+
+### Example
+
+```csharp
+var match = new Match(data, new MatchConfig
+{
+    Seed = 7,
+    Player0 = new PlayerConfig("verdant"),             // the player
+    Player1 = new PlayerConfig("highmark"),            // nobody plays this side
+});
+match.Enqueue(new PlaceBuildingCommand(0, "bramble_nest", new Cell(8, 0)));
+for (int i = 0; i < 20 * 60 * 5; i++)
+{
+    match.Step();
+    foreach (var e in match.Events.BuildingMatured)
+        Console.WriteLine($"{e.Type.Id} #{e.BuildingId} matured at tick {match.RoundTick}");
+}
+var nest = match.Buildings.First(b => b.Def.Id == "bramble_nest");
+Console.WriteLine($"{nest.MaturityPermille} {nest.SpawnSpeedPct} Sap {match.Players[0].Special}/{match.Players[0].SpecialCap}");
+```

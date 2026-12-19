@@ -138,3 +138,59 @@ Coral-shelled sea folk. Pierce and Magic attacks, Heavy and Light armor.
 - Highmark upgrades bought with Stone.
 - Tideborn roster.
 - Team size (1v1 only, or 2v2 and up).
+
+## 9. Expansion: fortified bases, special buildings and specialisations
+
+Added 2026-12-19 at the project owner's request. Ids in this section are fixed (models, sounds and data join on them). Costs, stats and limits are proposals to be tuned in data. Everything here applies to both playable races; later races get their own versions.
+
+### 9.1 Bigger build zone, castle in the middle
+
+- The build zone grows from 18 × 12 to **28 × 12 cells** (56 m deep, 24 m wide). The castle stands in the **middle of the zone**, so there is room in front of it (toward the lane) and behind it.
+- Ground in front of the castle is exposed: enemies reach it first. Ground behind the castle is protected: attackers must pass the castle, which shoots, and whatever stands in front. Units produced behind the castle walk around it to the lane, so they arrive a little later. That is the trade: safety against tempo.
+- Enemy units entering a base attack what is in their way and otherwise push toward the castle. Destroying the castle still ends the round, whatever else stands.
+
+### 9.2 Fortifications
+
+Fortifications use the same "place building" command. They give **no income** and count toward no supply bonus, so every wall is gold not spent on army or economy. Siege attacks (Trebuchet, Elder Walker and their specialisations) are the intended answer; fortifications must never make a base unbreakable.
+
+| Kind | Highmark | Verdant Choir | Footprint | Rules |
+|---|---|---|---|---|
+| Wall | `palisade` → upgrade `stone_wall` (Stone) | `thorn_hedge` → upgrade `ironbark_hedge` (Sap) | 1 × 1 | Blocks enemy movement; own units pass through. Cheap, high HP, Fortified. Placed by dragging a line. Enemies with no open way attack the wall in their path. The Verdant hedge returns part of melee damage and slowly regrows |
+| Tower | `watchtower` → `ballista_tower` *or* `brazier_tower` | `spitter_bloom` → `needle_bloom` *or* `miasma_bloom` | 1 × 1 | Shoots enemy units in range. Fits into a wall line. Upgrade branches: long-range single target (strong against large units) *or* area damage over time (strong against crowds) |
+| Trap | `spike_trap` | `snare_roots` | 1 × 1 | Flat, walkable, hard to see. Triggers when enemies step on it: Highmark damages and slows; Verdant roots in place and damages. A few charges, then it is gone |
+| Artillery | `mangonel` | `spore_mortar` | 2 × 2 | Very long range that reaches into the lane, slow, area damage, minimum range, cannot hit what is next to it. Costs the Tier 3 resource. Hard limit per player (proposal: 2) |
+| Support | `war_camp` | `heartroot` | 2 × 2 | Aura. War Camp: own units nearby attack faster. Heartroot: own units and buildings nearby regenerate |
+
+Limits (in data): towers and traps per player are capped so that defence cannot replace an army; walls are capped by count.
+
+### 9.3 Specialisations of unit buildings
+
+Every military building can be upgraded **once into one of two specialisations**. The choice is permanent for that building; a player can build the same building twice and specialise each differently. A specialised building spawns the specialised unit instead of the base unit and looks visibly different. Cost is roughly the building's price again; Tier 3 specialisations also cost the Tier 3 resource.
+
+**Highmark Kingdom**
+
+| Building (unit) | Specialisation A | Specialisation B |
+|---|---|---|
+| Barracks (Militia) | `pike_hall` → `pikeman`: long reach, bonus damage to Heavy, stops charges | `sword_hall` → `man_at_arms`: Heavy armor, much more HP, slower |
+| Archery Range (Longbowman) | `crossbow_range` → `crossbowman`: slow, high damage, strong against Heavy | `fire_range` → `fire_archer`: burning arrows, damage over time, bonus against buildings |
+| Stable (Knight) | `lancer_stable` → `lancer`: lighter and faster, can charge again after leaving a fight | `guard_stable` → `royal_guard`: very durable, charge stuns briefly |
+| Monastery (Monk) | `abbey` → `abbot`: heals everyone around the target | `chapter_house` → `templar`: armored melee fighter with Magic damage, no healing |
+| Siege Workshop (Trebuchet) | `ram_workshop` → `battering_ram`: melee siege, very durable, attacks only buildings | `ballista_workshop` → `ballista`: long-range bolt that pierces through a line of units |
+
+**Verdant Choir**
+
+| Building (unit) | Specialisation A | Specialisation B |
+|---|---|---|
+| Bramble Nest (Thornling) | `swarm_nest` → `briarling`: two small, fast ones per spawn | `ironthorn_nest` → `ironthorn`: tougher, returns 25% of melee damage |
+| Pollen Spire (Seedcaster) | `spore_spire` → `sporecaster`: poison cloud that lingers | `needle_spire` → `needlecaster`: very long range, single target |
+| Root Hollow (Mossback Treant) | `stoneroot_hollow` → `stonebark`: even tougher, enemies nearby prefer to attack it | `wildroot_hollow` → `ravager`: faster, hits harder, less HP |
+| Moonpetal Shrine (Bloom Oracle) | `dawnpetal_shrine` → `dawn_oracle`: heal also shields the target | `duskpetal_shrine` → `dusk_oracle`: curses enemies so they take more damage, no healing |
+| Ancient Seed (Elder Walker) | `worldroot_seed` → `colossus`: bigger, crushes walls and buildings faster | `grove_seed` → `grove_mother`: throws boulders from range and sprouts Thornlings while it lives |
+
+Design rules for specialisations: each one must have a situation where it is the right choice and one where it is wrong; neither branch may be a plain upgrade over the other; the base unit stays worth building for its price.
+
+### 9.4 What this adds to the open questions
+
+- Exact numbers for everything above; caps on fortifications.
+- Whether traps are visible to the enemy (matters once there is multiplayer; against the AI they are simply not targeted).
+- AI: when to fortify, when to specialise, and how to break a fortified base.

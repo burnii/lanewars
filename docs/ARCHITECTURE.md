@@ -25,6 +25,10 @@ This document fixes the contracts between the simulation, the Godot client, the 
 | Mode | 1v1, player vs AI with three difficulty levels; either side can be either race |
 | Simulation rate | 20 ticks per second, fixed |
 | Number format | Integers only. Distances in millimetres (1 m = 1000), time in ticks |
+| Field | 140 m × 24 m, 2 m build cells, build zone 18 × 12 cells per side, lane 68 m (all in `map.json`). Build cells are player-local and mirrored by the map |
+| Data units | Times in ms (multiples of 50), speeds in mm/s; the loader converts to ticks. Unknown JSON fields are rejected |
+| Join keys | Unit, building, projectile and ability ids are the keys for models, effects and sounds |
+| AI | Runs inside `Match.Step` through `IAiController`, so it is part of the deterministic simulation |
 | Lockstep readiness | Commands carry the tick they apply on; state has a checksum |
 | Axes | Sim X runs along the lane (player 0 at low X, player 1 at high X), sim Y runs across it. In Godot: sim X → world X, sim Y → world Z, up is world Y. 1 m = 1 Godot unit |
 

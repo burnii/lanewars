@@ -1,92 +1,140 @@
 # Client
 
-The Godot project in `game/`: rendering, camera, UI, effects and sound. Everything here works without the simulation: it shows the dressed battlefield, draws and animates units and buildings in all their states, plays effects and sound from an event table, and can check every art asset in the engine. It contains no game rules and has **no reference to the simulation project yet**.
+The Godot project in `game/`: it runs the match from `src/LaneWars.Sim`, shows it, takes the player's orders and plays effects and sound. It contains no game rules: everything a unit or building does is decided by the simulation and read by the client from its state and events.
 
-Read `docs/ARCHITECTURE.md` first; this file only adds what is specific to the client.
+Read `docs/ARCHITECTURE.md` and `docs/SIM_API.md` first; this file only adds what is specific to the client.
 
 ## 1. Running it
 
+### To play
+
+Double-click **`play.bat`** in the repository root, or run `tools/play.sh` from Git Bash. Both build the C# project, then start the game in a normal, focused window with sound. Arguments are passed on: `play.bat --fullscreen`, `play.bat --autoplay` (watch AI against AI), `play.bat --help`.
+
+Without the scripts: `dotnet build game/LaneWars.csproj`, then `D:/Godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64.exe --path game`. Opening the project in the Godot editor and pressing F5 works as well.
+
+A normal start has no console window. What the game prints goes to `%APPDATA%\Godot\app_userdata\Lane Wars\logs\godot.log` (the last few runs are kept there); F12 screenshots go to the same `Lane Wars` folder. `tools/play.sh` uses the console build of Godot and prints into the terminal.
+
+### How to play
+
+On the start screen choose your people, the enemy's and the enemy's skill, then start. You are the blue side on the left. A match is best of three rounds; a round is won by destroying the enemy castle (or, when the round timer runs out, by having the healthier castle).
+
+You only build. Every military building trains its unit again and again; the units walk down the lane and fight on their own. Economy buildings raise the gold you receive at every income tick. Some buildings need another one nearby (Farm → Mill → Bakery; the game draws the range and the links while you place them), and a working Bakery makes military buildings inside its ring train faster.
+
+| Do this | With |
+|---|---|
+| Take a building in hand | Click it in the build menu, or press its number key (`1`–`9`, `0`; shown on the button) |
+| Place it | Left click on a free place in your yard (green outline). Amber = you cannot pay for it yet, red = it cannot stand there |
+| Place several of the same | Hold Shift while clicking |
+| Put it back | Right click or Esc (or click its button again) |
+| See what a building does and costs | Rest the mouse on its button |
+| Select a building, buy its upgrades | Left click the building; the panel at the bottom left lists upgrades. Right click or Esc deselects |
+| Move the camera | W A S D or the arrow keys, or push the mouse against a screen edge; middle mouse button drags the ground |
+| Zoom | Mouse wheel (towards the cursor), Page Up / Page Down |
+| Jump to your base / the enemy base / the middle | Home / End / Space |
+| Pause | P, or the `II` button |
+| Game speed | `,` slower and `.` faster, or the `1x` `2x` `4x` buttons |
+| Pause menu (resume, restart, back to start, quit, damage numbers, music) | Esc with nothing in hand, or the Menu button |
+| Damage numbers on / off | N |
+| Fullscreen | F11 or Alt+Enter |
+| Screenshot (to the user data folder) | F12 |
+| Quality high / low, edge scrolling, HUD, placeholder labels | F6, F8, F9, F3 |
+
+The input map is built in `app/InputSetup.cs`; the build hotkeys are `build_hotkeys` in `config/client.json`.
+
+### For checks and development
+
 Build with `dotnet build game/LaneWars.csproj` (not the whole solution). After adding asset files run `"$GODOT" --headless --path game --import` once (`tools/env.sh` exports `GODOT`).
 
-Every windowed run from an agent goes through `tools/capture.sh <switches>`: it puts the window off-screen and unfocusable. A person can also just open the project in Godot and press F5.
+Every windowed run from an agent goes through `tools/capture.sh <switches>`: it puts the window off-screen and unfocusable and adds `--mute`. Runs that need no picture use `"$GODOT" --headless --path game -- <switches>`; without a sound device nothing is played.
 
-All switches come after `--` (the capture script adds it). `--help` prints this list.
+All switches come after `--` (both scripts add it). `--help` prints this list.
 
 | Switch | What it does |
 |---|---|
-| (none) | Sandbox: the battlefield with a small scripted demo battle, demo bases in every building state, sound, and the example HUD. No simulation |
+| (none) | The game: start screen, then a match against the AI |
+| `--start` | Skip the start screen: you play the first race of `--races` against the second AI level of `--ai` |
 | `--races=<race>,<race>` | Race of player 0 and player 1 (default from `config/client.json`). Each half of the field, its castle, ambience and the music follow it |
-| `--shots=<dir>` | Saves the fixed screenshot tour (19 PNGs, §8) and quits |
+| `--ai=<level>,<level>` | AI level per side from `data/ai.json` (default `medium,medium`) |
+| `--autoplay` | AI against AI in the real client. Quits after the match unless `--stay` |
+| `--seed=N` | Match seed. Default 1 in automated runs, taken from the clock otherwise |
+| `--speed=N` | Game speed at the start (1 = normal). Above 4.5 effects, sounds and numbers are skipped |
+| `--rounds=N` | Quit an automated run after N rounds instead of after the match |
+| `--verify=0\|1` | At every round end, replay the match without a view and compare the state hash (§8). On by default in automated runs |
+| `--shots=<dir>` | The match tour (§9): plays an AI-against-AI match and saves 28 pictures at set moments, then quits. `--duration=<s>` caps the real time (default 600) |
+| `--playtest-bot` | The scripted player (§8): clicks through the start screen and plays through the mouse and key path. `--out=<dir>` saves four pictures, `--speed` applies after its checks, `--duration=<s>` caps the real time (default 900) |
+| `--bench[=<game seconds>]` | Autoplay fast to that round time (default 480), then measure frame times at normal speed from three camera positions and quit. `--duration=<s>` per position (default 8) |
+| `--data=<dir>` | Read the game data from another folder (tests with changed data) |
+| `--sandbox` | The stage-1 demo scene without a match: static armies and bases in every building state, free camera. With `--shots=<dir>` it saves the static scene tour (§9); `--run-seconds=N` quits after N seconds; `--empty` leaves out the demo content |
 | `--viewer=<id or path>` | Asset viewer: contact sheets and the contract report for one model, then quits. An id is looked up in `assets/models/{units,buildings,env,projectiles}`; `standin` is the code-built test unit |
 | `--viewer=all` | Acceptance run: every model in one launch, one image per asset, summary of all failures and warnings (§3) |
 | `--viewer-out=<dir>` | Output folder of `--viewer=all` (default `out/acceptance`) |
 | `--audio-check[=<file>]` | Runs the playback checks muted (loops, voice limits, ducking, ambience, rate limits), writes the report (default `out/audio_check.txt`), exit code 1 if one fails |
 | `--stress=N[,N…]` | Rendering scale test: N animated units, prints frame times, writes `stress.json` and a screenshot per run, quits. `0` measures the dressed empty battlefield |
-| `--renderer=instanced\|nodes\|both` | Unit rendering implementation (default `instanced`; `both` only for `--stress`) |
+| `--renderer=instanced\|nodes\|both` | Unit rendering implementation for the sandbox and `--stress` (default `instanced`; `both` only for `--stress`). A match always uses the instanced renderer |
 | `--unit=<unit id>` | Unit model for `--stress` |
-| `--duration=<s>` | Measuring time per stress run (default 8) |
-| `--out=<dir>` | Output folder of `--viewer=<id>` and `--stress` (default `out/viewer/<id>` and `out/stress` in the repository) |
+| `--out=<dir>` | Output folder of `--viewer=<id>`, `--stress`, `--playtest-bot` and `--bench` pictures |
 | `--size=WxH` | Borderless window of exactly this size, e.g. `2560x1440` for measuring |
 | `--quality=high\|low` | Quality preset (default high) |
 | `--fullscreen` | Start in fullscreen |
-| `--empty` | No demo battle or demo buildings |
-| `--grid` | Show the build grid (the placement-mode look) |
+| `--grid` | Show the build grid from the start (look development) |
 | `--labels=0\|1` | Placeholder labels |
 | `--outline=0\|1\|<px>`, `--rim=<0..1>`, `--tonemap=…` | Look development options, all off by default (see §4) |
-| `--mute` | No sound. `--shots`, `--viewer`, `--stress` and `--audio-check` are always muted |
+| `--mute` | No sound. `--shots`, `--viewer`, `--stress`, `--audio-check`, `--playtest-bot` and `--bench` are always muted |
 | `--music=0\|1` | Music bed on or off (default on; its level is the Music bus in `config/audio.json`) |
-| `--run-seconds=N` | Quit the sandbox after N seconds and print one status line (smoke test) |
 | `--stay` | Do not quit after an automated mode |
-| `--vsync=0\|1` | Override vertical sync (`--stress` turns it off itself) |
-| `--autoplay`, `--seed=N`, `--speed=N` | Reserved for the simulation integration; parsed, not used yet |
+| `--vsync=0\|1` | Override vertical sync (`--stress` and `--bench` turn it off themselves) |
 
 Examples:
 
 ```sh
-tools/capture.sh --shots=D:/git/LaneWars/out/shots/tour
+tools/play.sh                                                     # play
+tools/capture.sh --shots=D:/git/LaneWars/out/shots/match --seed=3  # match tour
+tools/capture.sh --playtest-bot --rounds=1 --speed=8 --size=2560x1440 --out=D:/git/LaneWars/out/shots/bot
+tools/capture.sh --bench=480 --size=2560x1440
+"$GODOT" --headless --path game -- --autoplay --speed=40 --seed=7 --races=verdant,highmark
+tools/capture.sh --sandbox --shots=D:/git/LaneWars/out/shots/tour
 tools/capture.sh --viewer=all --viewer-out=D:/git/LaneWars/out/acceptance
-tools/capture.sh --viewer=militia --out=D:/git/LaneWars/out/viewer/militia
 tools/capture.sh --audio-check
-tools/capture.sh --stress=0,600 --renderer=instanced --size=2560x1440 --unit=militia
-tools/capture.sh --races=verdant,highmark --run-seconds=8 --mute
 ```
-
-Keys in the sandbox: WASD or arrows pan, mouse wheel or PgUp/PgDn zoom (towards the cursor), middle mouse drags the ground, 1 / 2 / 3 (or Home / End / Space) jump to own base / enemy base / centre, G grid, F3 placeholder labels, F6 quality high/low, F8 edge scroll on/off, F9 HUD, F11 or Alt+Enter fullscreen, F12 screenshot. The input map is built in `app/InputSetup.cs`, not in the project settings.
 
 ## 2. Structure
 
-Everything is built in C#. The only scene file besides the example effect is `Main.tscn`, which is one node with `app/Main.cs` attached. To change something, edit the class that builds it.
+Everything is built in C#. The only scene file besides the example effect is `Main.tscn`, which is one node with `app/Main.cs` attached. To change something, edit the class that builds it. The namespace `LaneWars.Game` (folder `match/`) is the only code that uses simulation types besides `GameMode`, the HUD panels that read them, and the three scripted checks.
 
 ```
 Main (app/Main.cs)
 ├─ World
 │  ├─ Look            environment, sun, post-processing          world/Look.cs
-│  ├─ Battlefield     ground, dressing, castles, build grid      world/Battlefield.cs
+│  ├─ Battlefield     ground, dressing, scenery castles, grid    world/Battlefield.cs
 │  ├─ StrategyCamera  camera rig and audio listener              camera/StrategyCamera.cs
 │  ├─ Effects         pooled world-space effects                 fx/EffectSpawner.cs
-│  └─ DemoContent     stand-in for a match (sandbox, shots)      modes/DemoContent.cs
+│  └─ MatchView       units, buildings, projectiles, bars, carts match/MatchView*.cs   (one per match)
 ├─ Services
 │  ├─ Audio           sound playback: voices, buses, ducking     fx/AudioPool.cs
 │  └─ AudioDirector   wind, race ambience, music                 fx/AudioDirector.cs
-├─ Ui (CanvasLayer)   theme, HUD root, example top bar           ui/UiRoot.cs
-└─ Mode               Sandbox / Shots / Viewer / Acceptance / Stress / AudioCheck
+├─ Ui (CanvasLayer)   theme, HUD root, top bar                   ui/UiRoot.cs
+│  └─ Hud             floating numbers, top bar, MatchHud (build menu, info panel, hover card,
+│                     message line, banner, speed buttons), start screen, pause menu, end screen
+└─ Mode               GameMode (default) | Sandbox | Shots | Viewer | Acceptance | Stress | AudioCheck
+   └─ (GameMode)      MatchRunner, PlacementController, and one of MatchTour / PlaytestBot / MatchBench
 ```
 
 | Folder | Contents |
 |---|---|
 | `app/` | Boot (`Main`), command line, input map, quality presets, screenshot helper, `ClientConfig` |
-| `config/` | The client's own data: `client.json` (team colours, glow, default races), `themes.json` (one theme per race), `audio.json` (playback rules) |
+| `config/` | The client's own data: `client.json` (team colours, glow, default races, game speeds, build hotkeys, damage numbers), `themes.json` (one theme per race), `audio.json` (playback rules), `text.json` (every text of the UI) |
+| `match/` | Everything that touches the simulation: `MatchRunner` (stepping, orders, replay check), `MatchView` (shows the state and events), `PlacementController` (the player's orders), `WorldBars`, `FloatingNumbers`, `GroundMarks` |
 | `world/` | Battlefield layout from data, ground, dressing, race themes, placeholders, lighting, palette |
 | `camera/` | The strategy camera rig |
 | `render/` | Model loading, sidecar reader, team colours, the unit renderer interface and its two implementations, the bake step, the building view, the stand-in unit |
 | `fx/` | Event table and presenter, effect pool, audio pool, audio settings, audio director, construction sounds, `event_table.json` |
-| `ui/` | Theme, vector icons, HUD root, the example top bar |
-| `modes/` | What the program does after boot: sandbox, shots, viewer, acceptance, stress, audio check; `AssetReport` (the contract checks) |
-| `shaders/` | Ground, props, team colour, instanced units, two effect shaders, the optional outline pass |
+| `ui/` | Theme, vector icons, HUD root, top bar, `Loc` (texts), `Describe` (card texts from data), build menu and hover card, info panel, the small panels and the three screens (`Panels.cs`), `MatchHud` |
+| `modes/` | What the program does after boot: `GameMode` (the game and its flow), the three scripted checks on top of it (`MatchTour`, `PlaytestBot`, `MatchBench`), sandbox, static shots, viewer, acceptance, stress, audio check; `AssetReport` (the contract checks) |
+| `shaders/` | Ground, props, team colour, instanced units, world bars, two effect shaders, the optional outline pass |
 | `vfx/` | Effect scenes, one file per effect id |
 | `assets/fonts/` | Cinzel (headings) and Alegreya Sans (text), both under the SIL Open Font License, licence text next to each |
 
-`Main.Instance` gives access to the long-lived parts: `Look`, `Battlefield`, `Rig`, `Effects`, `Audio`, `AudioDirector`, `Presenter`, `Ui`, `Quality`, `Args`. `Main.Quit()` is the one way out: it clears the caches so Godot exits without leak messages.
+`Main.Instance` gives access to the long-lived parts: `Look`, `Battlefield`, `Rig`, `Effects`, `Audio`, `AudioDirector`, `Presenter`, `Ui`, `Quality`, `Args`. `Main.SetRaces(race0, race1)` rebuilds the battlefield, camera limits and ambience for another pair of races (the start screen uses it). `Main.Quit()` is the one way out: it clears the caches so Godot exits without leak messages.
 
 ### Data the client owns
 
@@ -94,7 +142,8 @@ Game rules stay in `game/data/`. What only concerns how the game looks and sound
 
 | File | Holds |
 |---|---|
-| `config/client.json` | **The team colours** (blue `#3f6fd8`, red `#d8473f` as in the art bible, neutral) – the one place they are defined; `Palette` and `TeamColors` read them. Glow energy per asset folder (units and buildings 2.2, environment 1.25, projectiles 2.2) and per id (`holy_bolt` 2.6, `sap_well` and its sapling 1.5). The default race pair |
+| `config/client.json` | **The team colours** (blue `#3f6fd8`, red `#d8473f` as in the art bible, neutral) – the one place they are defined; `Palette` and `TeamColors` read them. Glow energy per asset folder and per id. The default race pair. `match`: the game speeds on offer and the speed above which effects are skipped. `build_hotkeys`. `numbers`: the floating damage numbers (on/off, cap, life time, merge window, what is hidden when zoomed far out) |
+| `config/text.json` | Every text of the UI (§7, UI). Names of units, buildings, upgrades, races and AI levels are not here: they come from `game/data` |
 | `config/themes.json` | One theme per race: ground colours, construction and ruin model names, debris pieces, whether buildings have a sapling stage, ambience and music ids, and the dressing recipe. Plus the neutral midline landmark |
 | `config/audio.json` | Bus tree and volumes, limiter, voice counts, priorities, start spread, ducking, rate limits, ambience cross-fade, music, construction sound mode |
 
@@ -124,7 +173,7 @@ Either player can be either race. `Main` takes the race pair from `--races` or `
 
 The lane and the build zones stay clean: every prop is pushed outside the playable rectangle by its own radius. Layer types (`row`, `clumps`, `group`, `wall`) and their keys are explained at the top of `themes.json`. The low quality preset draws 45 % of the scatter (`Dressing.SetDensity`); fixed arrangements are never thinned.
 
-`grain_cart` is in the env folder but is not dressing: its sidecar describes it as the cart of the bread chain that walks a path, so it waits for the match view.
+`grain_cart` is in the env folder but is not dressing: it is the cart of the bread chain. A theme names it as `supply_cart` under `building_states`, and the match view walks one between every pair of linked buildings (§6).
 
 ## 3. Models
 
@@ -235,6 +284,18 @@ Renderer comparison from stage 1 (code-generated dressing, hero unit `militia`, 
 | 600 | 4.12 ms (243 fps) | 122 fps | 13.46 ms (74 fps) | 52 fps |
 | 1000 | 4.66 ms (215 fps) | 127 fps | 22.44 ms (45 fps) | 34 fps |
 
+### A real match, measured
+
+`tools/capture.sh --bench=880 --seed=11 --races=verdant,highmark --ai=hard,hard --size=2560x1440`: the client plays AI against AI fast to minute 14:40 of the first round, returns to normal speed and measures eight seconds from each of three camera positions. 2560×1440 borderless, high preset, vsync off, HUD, bars, numbers and effects on; i7-12700K, RTX 3080, other work running on the machine.
+
+| Camera | Units | Average | 1 % low | Slowest frame | Simulation per frame | Draw calls |
+|---|---|---|---|---|---|---|
+| Overview (whole field) | 287 | 3.50 ms (286 fps) | 89 fps | 31.9 ms | 0.10 ms | 449 |
+| Default zoom on the fight | 306 | 3.20 ms (313 fps) | 186 fps | 6.4 ms | 0.04 ms | 338 |
+| Closest zoom on the fight | 322 | 3.06 ms (327 fps) | 193 fps | 24.5 ms | 0.04 ms | 275 |
+
+The frame is bound by the GPU (2.5–2.9 ms of it); the match view itself (units, bars, numbers, projectiles) and the simulation together stay under 1 ms on the CPU. The single slow frames are the first use of a unit type or a sound (bake, load) and the busy machine. The 60 fps target (16.7 ms) leaves a factor of four in the average.
+
 **Decision: the instanced renderer is the default.** Its cost barely grows with count, while the node renderer misses the 60 fps target at 600 units in its 1 % lows and by average at 1000. The node renderer stays for the viewer comparison and as a fallback (`--renderer=nodes`).
 
 Limits of the instanced renderer, by design: animations are sampled, so nothing can be attached to a bone at runtime (effects use the sidecar points instead); a unit is one merged mesh, so per-part hiding is only what the animation itself does; a new unit type adds a bake of 10–100 ms at its first spawn (pre-bake all types of both races at match load). `Flash` is implemented only in the instanced renderer.
@@ -270,43 +331,102 @@ The pool counts `Played`, `Dropped`, `Stolen`, `Merged` and `OutOfRange`; the sa
 | Reference | Resolves to |
 |---|---|
 | `@unit:spawn`, `@unit:attack`, `@unit:death` | That unit's sound for the role |
-| `@ability` | The unit's sound for the ability named in the qualifier |
+| `@ability` | The unit's sound for the ability in the qualifiers: first by the ability's id (second qualifier), then by its type (first) |
+| `@ability:<name>` | The unit's sound with exactly that name (`@ability:charge_hit`) |
 | `@impact` | The impact sound for this attacker against this target's material (`impact_by_material` in the manifest; a unit's own `impact` wins) |
 | `@building:place`, `:complete`, `:mature`, `:destroyed`, `:hit`, `:alarm` | That building's sound for the role |
 
-`sfx_fallback` plays when the manifest has no entry. The full call is `Presenter.Raise(eventName, position, qualifier1, qualifier2, yaw, attacker, target, source)`: `attacker` and `target` are unit or building ids (for `@impact`), `source` names the individual emitter for per-source rate limits, e.g. `"castle0"`. The event names and qualifiers the table expects are listed at its top.
+`sfx_fallback` plays when the manifest has no entry. The full call is `Presenter.Raise(eventName, position, qualifier1, qualifier2, yaw, attacker, target, source, hitDelaySeconds)`: `attacker` and `target` are unit or building ids (for `@impact`), `source` names the individual emitter for per-source rate limits, e.g. `"castle0"`, and `hitDelaySeconds` is the time from the event to the blow for sounds that are timed to it. The event names and qualifiers the table expects are listed at its top.
 
-Rate limits that are game logic are data in `config/audio.json` (`rate_limits`): a castle's alarm at most once per 12 s per castle, castle hit sounds at most every 500 ms per castle, the treant's regeneration sound every 4 s per unit, the gold tick every 800 ms. `timing` holds the two special cases from the audio notes: the elder walker's attack sound starts at the hit (delayed by the clip's `hit_seconds`), and the knight's charge impact has a lead time (see §9).
+Rate limits that are game logic are data in `config/audio.json` (`rate_limits`): a castle's alarm at most once per 12 s per castle, castle hit sounds at most every 500 ms per castle, the treant's regeneration sound every 4 s per unit, the gold tick every 800 ms. `timing` holds the two special cases from the audio notes: the elder walker's attack sound starts at the hit (delayed by the clip's `hit_seconds`), and the knight's charge impact has a lead time (see §10).
 
 ### Adding a sound
 
 A new or retuned sound is a manifest change (audio designer). Which event plays it is an edit of `fx/event_table.json`. A new playback rule is an edit of `config/audio.json`. `--audio-check` then verifies loops, limits, ducking, beds and the impact table without making a sound.
 
-## 6. How the simulation plugs in
+## 6. How a match is shown
 
-Not done yet. The intended shape is one new node, a match view under `World`, that replaces `DemoContent` (which is the model for it: it drives the same renderer, building view and presenter calls from a fake battle).
+`game/LaneWars.csproj` references `src/LaneWars.Sim`. Four classes do the work; the rest of the client does not know the simulation exists.
 
-1. Add the project reference to `LaneWars.Sim` in `game/LaneWars.csproj`. Create the `Match` from `game/data` and step it from a fixed-step accumulator in `_Process`. Pass the races of the two players to `Main` the way `--races` does.
-2. Units: on `UnitSpawned` call `IUnitRenderer.Spawn(unitId, TeamColors.OfPlayer(player), position, yaw)` and keep the handle by simulation unit id. Every frame call `SetTransform` with the position interpolated between the last two ticks. On state changes call `Play`: `walk` with speed `move_speed / (stride_m / walk_seconds)`, `attack` with speed `attack_seconds / attack_period`, `death` once; then fade with `SetOpacity` and `Remove`. Stride, clip lengths and hit time come from `ModelMeta`.
-3. Buildings and castles: `BuildingView.Create(id, race, team, cells, layout.CellSize)` at `layout.FootprintCentreWorld(player, cell.X, cell.Y, w, h)`, then `Apply` a `BuildingViewState` whenever stage, construction progress, working state or stored amount changes. Call `Battlefield.Dressing.SetGroundCleared` for the footprint so no grass stands inside the building. The health bar goes at `Overhead`. Projectiles: `ModelLibrary.Instantiate(ModelKind.Projectile, id, team)`, flying from the attacker's `projectile_origin` to the target's `hit` point.
-4. Events: for every event of a tick call `Presenter.Raise(...)` with position, qualifiers, and for hits the attacker and target ids; for castle damage the `source`.
-5. HUD: push numbers into `Ui.TopBar` (`SetGold`, `SetTickProgress`, `SetSpecial`, `SetCastle`, `SetScore`, `SetMatchTime`).
-6. Placement: `Battlefield.SetGridVisible(player, true)`, `SetPlacementPreview(layout.FootprintRect(...), colour)`; turn a mouse position into a cell with the simulation's `MapDef.WorldToFootprintCell`.
-7. `--autoplay`, `--seed`, `--speed` are already parsed (`Main.Instance.Args`).
+| Class | Job |
+|---|---|
+| `match/MatchRunner.cs` | Loads `game/data` once (`MatchRunner.Data`), creates the `Match` from a `MatchSetup` (seed, race per side, AI level per side or none for a person), and steps it in fixed 50 ms ticks from the frame time, with `Speed` and `Paused`. Raises `Stepped` after **every** tick, so no event is lost when several ticks run in one frame, and gives `Alpha` (0–1) for drawing between the last two ticks. A long frame cannot start a spiral: at most `max(5, 4 × speed)` ticks run per frame and the rest of the time is dropped |
+| `match/MatchView*.cs` | Shows the state and the events. Reads only |
+| `match/PlacementController.cs` | The player's orders: building in hand, ghost, placing, selecting, upgrades |
+| `modes/GameMode.cs` | The flow: start screen → match → banners between rounds → end screen → rematch or back; pause, speed, options. Creates a new `MatchView` and `PlacementController` for every match |
 
-What the client needs from the simulation for this:
+**Orders.** Everything that changes the match goes through `MatchRunner.Submit(command)`. It asks `CanPlace` / `CanUpgrade` first, stamps the command with the next tick, queues it and keeps it in a list. Seed plus that list is a complete replay, which is what the determinism check uses (§8).
 
-- per unit and tick: id, unit type id, player, position, and enough state to choose an animation (moving, attacking with the attack's period, dead). A facing or the current target position, otherwise the client derives yaw from movement;
-- the position of the previous tick, or a stable id so the client can keep it, for interpolation;
-- per building: id, player, cell, footprint, stage (under construction with progress, sapling, complete, destroyed), whether it is working, and the stored amount where it has one;
-- event positions in world millimetres on every event that should show or sound in the world, and on damage events the ids of attacker and target;
-- unit ids, building ids and race ids that equal the model file names and the manifest keys.
+**Units** (`MatchView.Units.cs`) are drawn by the instanced renderer. Position is interpolated between `PrevX/PrevY` and `X/Y`; facing turns towards the simulation's facing at a limited rate. The clip follows the simulation's action:
+
+- *Moving*: `walk` (or `charge` while `IsCharging`, if the model has that clip), played at `actual speed / (stride_m / clip seconds)`, so feet match the ground also when a unit is slowed or pushed. A unit that is held up below 15 % of its speed stands idle instead of walking on the spot.
+- *Attack started*: `attack` from the beginning, at the speed that puts the sidecar's `hit_seconds` exactly on the tick the simulation deals the damage or releases the projectile (`windup`). The attack sound gets the same delay if it carries its own impact. The speed is limited to 0.35–3.5×; the view counts how often the limit was needed and how many hits fell on another tick than the clip's (`MatchView.TimingReport()`, printed at every round end in automated runs).
+- *Heal cast*: the `cast` clip fitted to the cast time.
+- *Death*: `death` once, the body lies 1.6 s, then sinks and fades over 1.1 s.
+
+Damaged units get a health bar (with a pale part that drains), a short flash on every hit, and damage numbers.
+
+**Buildings** (`MatchView.Buildings.cs`) are `BuildingView`s: construction progress, sapling until mature for races that grow, complete, ruin with debris when destroyed (the ruin stays until something is built on its ground or the round ends). `work` loops while a spawner is producing or a producer still has room in the store; the quarry's stones show the player's stored Stone, spread over the producers oldest first. A building whose type changes (Market → Guild Hall) swaps its model. Castles are ordinary buildings of the simulation; `Battlefield.Castles` (scenery for the start screen) is hidden during a match. A gold bar above a building is construction or upgrade progress; a team-coloured bar is health and appears only when damaged.
+
+**Projectiles** (`MatchView.Projectiles.cs`) are pooled models from `assets/models/projectiles/<id>.glb`. They start at the shooter's `projectile_origin` (turned with the shooter), end at the target's body height, follow the simulation's position with its arc (`ArcHeightMm × 4f(1−f)`), and point along their path.
+
+**The grain cart** (`MatchView.Carts.cs`): for every working supply link (`Building.SupplierId`) a cart of the race's theme (`supply_cart` in `config/themes.json`) walks between the two buildings. It is decoration; the simulation knows nothing of it.
+
+**Bars** (`match/WorldBars.cs`, `shaders/world_bar.gdshader`): every bar on the field is one instance of one MultiMesh, written each frame. **Numbers** (`match/FloatingNumbers.cs`): hits on one target within 0.45 s become one number that pops again; an area hit and reflected damage show one number for everything struck; at most 70 are on screen, and zoomed far out small numbers are left away. Colours: pale = normal, orange = strong against that armour, grey = weak, green = healing or a produced resource, gold with `+` = bounty. N or the pause menu turns damage numbers off. All values are in `config/client.json` → `numbers`.
+
+**Ground marks** (`match/GroundMarks.cs`) draw the placement and selection hints: footprint outline (green / amber / red), the Bakery's ring and the buildings it reaches, the range ring of a building that needs a supplier with a line to the nearest one (green solid in range, red dashed out of range), lines to the buildings a new one would supply, and the working chains.
+
+**Fast-forward.** Above speed 4.5 (`match.quiet_above_speed`) effects, sounds and numbers are skipped; the state is still shown every frame.
+
+### Things the data may contain that the client has never seen
+
+A second race needs entries in `game/data`, a theme in `config/themes.json`, and models and sounds named after the ids; no code. Whatever is missing degrades instead of failing, with one log line per id:
+
+| Missing | Shown as |
+|---|---|
+| Unit model | The code-built stand-in figure in the team colour |
+| Building model | A grey box of the footprint with a team-coloured roof and a label |
+| Projectile model | A small team-coloured ball |
+| Clip (`charge`, `cast`) | `walk` / `attack` / `idle` instead |
+| Sound or effect for an event, an ability, an impact | Nothing, or the row's `sfx_fallback`; an unknown effect id is a dust puff |
+| Event without a row in `fx/event_table.json` | Nothing |
+| Text key in `config/text.json` | The key itself; ids used as names (`attack.<id>`, `armor.<id>`) show the id with a capital letter |
+| Race without a theme | The neutral ground colours and no dressing |
+
+New kinds of simulation events need a line in `MatchView.HandleEvents` to be presented; until then they are ignored. `tools/capture.sh --data=<dir> …` runs the client on a changed copy of the data to try this.
 
 ## 7. Adding content
 
 ### Effects (VFX)
 
-An effect is an id. `EffectSpawner` resolves it as a factory registered in code (`Register`, see `fx/BuiltinEffects.cs`), then as the scene `game/vfx/<id>.tscn`, then as a fallback puff with one warning. To add one: make `vfx/<id>.tscn` (`vfx/dust_puff.tscn` is the worked example) and name it in `fx/event_table.json`. Rules: the root is a `Node3D` at the effect origin, particle nodes are one-shot and not emitting, nothing frees itself, and the root's metadata `lifetime` gives the play time in seconds (otherwise the longest particle lifetime is used). Effects are pooled and capped at 48 playing per id and 320 in total; requests over the cap are dropped, not queued. `shaders/vfx_add.gdshader` and `vfx_soft.gdshader` are starting points for additive and soft particles. The two existing effects, `hit_spark` and `dust_puff`, are examples for the pipeline, not final art.
+The interface for the VFX pass is three things, and they stay as they are:
+
+1. **An effect is an id.** `EffectSpawner.Spawn(id, position, yaw = 0, scale = 1, color = null)` plays it at a world position. The spawner resolves the id as a factory registered in code (`EffectSpawner.Register`, see `fx/BuiltinEffects.cs`), then as the scene `game/vfx/<id>.tscn`, then as a fallback puff with one warning.
+2. **A scene per effect.** `vfx/dust_puff.tscn` is the worked example. Rules: the root is a `Node3D` at the effect origin; particle nodes are one-shot and not emitting (the spawner restarts them); nothing frees itself; the root's metadata `lifetime` gives the play time in seconds (otherwise the longest particle lifetime is used). Effects are pooled and capped at 48 playing per id and 320 in total; requests over the cap are dropped, not queued. `shaders/vfx_add.gdshader` and `vfx_soft.gdshader` are starting points for additive and soft particles.
+3. **The table decides what plays when.** `fx/event_table.json` maps an event (optionally narrowed by one or two qualifiers) to `vfx`, `vfx_scale`, `height` and the sounds. To give an event its own effect, add `vfx/<id>.tscn` and write the id into the row; to treat a case differently, add a narrower row (`projectile_hit:siege`, `ability_triggered:charge`). No code changes.
+
+The events the match raises, with their qualifiers and the position they are raised at:
+
+| Event | Qualifiers | Position |
+|---|---|---|
+| `unit_spawned`, `unit_died` | unit id | The unit, on the ground |
+| `attack_started` | unit id | The attacker |
+| `building_attack` | building id | Upper part of the castle or tower |
+| `projectile_fired` | shooter's id | The shooter's `projectile_origin` |
+| `projectile_hit` | attack type, armor type | Impact point at the target's body height |
+| `damage_dealt` | attack type, armor type | The target's body (melee hits only; a projectile's impact is `projectile_hit`) |
+| `ability_started` | ability type (`charge`) | The unit, when it begins its charge run |
+| `ability_triggered` | ability type, ability id | The unit (`charge`: at the hit; `heal`: at the cast; `reflect`, `death_burst`, `uproot` when they act) |
+| `regenerated` | unit id | A unit that healed itself |
+| `building_placed`, `building_completed`, `building_matured`, `building_destroyed` | building id | Centre of the footprint, on the ground |
+| `chain_connected` | building id | The building whose supply link started to work |
+| `castle_damaged` | castle id | The hit point on the castle |
+| `upgrade_started`, `upgrade_completed` | upgrade id | The building (viewing player only) |
+| `resource_produced` | resource id | The producer (viewing player only) |
+| `gold_tick`, `bounty` | – | Camera focus / where the victim fell (viewing player only) |
+| `round_started`, `round_ended`, `match_ended` | – / `won`·`lost` | Camera focus |
+
+The two existing effects, `hit_spark` and `dust_puff`, are examples for the pipeline, not final art; every row marked with them is waiting for the VFX pass. Effects that should follow a unit, a trail on a projectile, or a persistent effect on a building (bread aura, sapling growth) have no hook yet: say what is needed and it becomes a call next to the existing ones in `MatchView`.
 
 ### Models
 
@@ -314,11 +434,70 @@ Put `<id>.glb` and `<id>.meta.json` in the right folder under `assets/models/`, 
 
 ### UI
 
-`ui/UiTheme.cs` builds the one `Theme` (fonts, sizes, colours, panel and bar styles) and `ui/Icon.cs` draws the vector icons; `ui/TopBar.cs` is the example of a HUD panel built on them. The UI is laid out for 1920×1080 and scales with the window (`canvas_items` stretch, `expand` aspect), so panels anchor to edges and never use absolute screen positions. To add a panel: a `Control` class that builds its children in `_Ready`, takes its styles from `UiTheme`, exposes setters like `TopBar` does, and is added to `Ui.Hud` in `UiRoot`. `Ui.HudVisible` hides the whole HUD (F9).
+`ui/UiTheme.cs` builds the one `Theme` (fonts, sizes, colours, panel, button and bar styles) and `ui/Icon.cs` draws the vector icons. The UI is laid out for 1920×1080 and scales with the window (`canvas_items` stretch, `expand` aspect), so panels anchor to edges and never use absolute screen positions. To add a panel: a `Control` class that builds its children in `_Ready`, takes its styles from `UiTheme`, exposes setters, and is added to `Ui.Hud`. `Ui.HudVisible` hides the whole HUD (F9). A panel that should not let clicks through to the world keeps the default mouse filter; purely decorative ones set `Ignore`.
 
-## 8. The screenshot tour
+| Piece | File | Notes |
+|---|---|---|
+| Top bar | `ui/TopBar.cs` | Gold, income and countdown to the next income tick, special resource with cap, both castles, unit counts, round score, round time (the last minute before the time limit counts down in red). Fed by `MatchHud` |
+| Build menu, hover card | `ui/BuildMenu.cs` | One button per entry of the race's `BuildMenu`: hotkey, tier, name, cost, a stripe in the category colour. What cannot be paid is dimmed with the missing amount in red; clicking it says why. The card's text is built by `ui/Describe.cs` from the definitions and `combat.json` (strong ≥ 150 %, weak ≤ 75 %), so new content describes itself |
+| Info panel | `ui/InfoPanel.cs` | The selected building: health, what it is doing, its upgrades with level, cost and state |
+| Message line, banner, speed buttons, pause menu, start screen, end screen | `ui/Panels.cs` | The three screens share the `Modal` base |
+| Glue | `ui/MatchHud.cs` | Reads the match every frame and fills the panels; turns button clicks into `PlacementController` calls |
 
-`--shots=<dir>` saves these 19 pictures at 1920×1080 with the demo content. Look at them after any change to the look.
+**Texts.** Every string the player reads comes from `config/text.json` through `Loc.T("key", args…)`; names of things come from the game data. A translation is another copy of that file. A missing key shows as the key and is logged once.
+
+## 8. Checks without a person
+
+Nobody has to sit in front of the game to know whether it still works. All of these run in the real client; the windowed ones go through `tools/capture.sh`, so they are off-screen, unfocusable and silent.
+
+**Autoplay** (`--autoplay`): AI against AI through the whole flow, start to end screen, then quit. Headless it is the quickest smoke test (a best of three in well under a minute at `--speed=40`): `"$GODOT" --headless --path game -- --autoplay --speed=40 --seed=7 --races=verdant,highmark`. The log has one `[game]` line per round with the result and one per match.
+
+**The view does not disturb the simulation** (`--verify`, on in every automated run). At each round end `MatchRunner.VerifyAgainstHeadless` builds a second match from the same seed, feeds it the recorded commands at their ticks, steps it to the same tick without any view, and compares `Match.Checksum()`. The log says `[verify] round 1, tick 16946: client …, headless replay … -> same`. A difference is a failed run (exit code 1). This holds with a person's orders as well, because orders only enter through `MatchRunner.Submit`.
+
+**Attacks line up with impacts** (`[timing]` line at each round end). For every melee hit and every shot the view compares the tick of the damage or launch with the tick its attack clip was fitted to. One round: 30,923 hits and launches, none on another tick, no clip outside the speed range it can be fitted in.
+
+**The playtest bot** (`--playtest-bot`) is a player made of mouse and key events. It pushes real `InputEventMouseMotion`, `InputEventMouseButton` and `InputEventKey` objects into the window at pixel positions it works out from the controls and from the camera, so it uses the same code as a hand on the mouse: the start screen buttons, the build menu, the hover card, the placement preview, clicks on the ground and on buildings, the info panel, the pause menu and the hotkeys. First it runs a list of checks, then it plays the match on through the same path (saving for the next building of a fixed order, buying upgrades by clicking them). The exit code is 1 if a check failed.
+
+What it checks: every choice on the start screen and Start; the round banner; the build menu shows the race's buildings; resting on a button opens the card; a click takes the building in hand and the ghost follows the cursor to the right cell; a left click places it and the gold is paid; a number key takes a building; Shift keeps it in hand for a second one; an occupied place is refused with a message and nothing is paid; right click and Esc put the building back; a building that cannot be paid is refused with the reason; a click on a roof selects that building and the panel names it; an upgrade button buys the upgrade; Esc opens the pause menu and the match stands still, Resume continues; P pauses; `.` and `,` and the speed buttons change the speed; the wheel zooms; the end screen appears and Back returns to the start screen.
+
+Last run at 2560×1440: 36 checks, none failed, 24 buildings and 2 upgrades placed through the input path, state hash equal to the replay with those orders.
+
+What the bot cannot tell: whether it *feels* right. Edge scrolling against a real screen edge, tooltips' delay, key layouts, focus when the window is clicked, and the sound are for a person (§10).
+
+**Frame times** (`--bench`): §4.
+
+**Data the client has never seen** (`--data=<dir>`): a copy of `game/data` with a unit, two buildings, a projectile and two abilities renamed plays a full round with stand-ins and one log line per id, same state hash as its replay (§6).
+
+**Sound** (`--audio-check`): playback rules, loops and beds, muted (§5). **Models** (`--viewer=all`): §3.
+
+## 9. The screenshot tours
+
+Look at these after any change to the look or the HUD.
+
+### Match tour
+
+`tools/capture.sh --shots=<dir> [--seed=N --races=a,b --ai=x,y --speed=16]` plays an AI-against-AI match fast and returns to normal speed around each of these moments. Player 0 is the side whose HUD is shown. 1920×1080 unless `--size` says otherwise. A match takes four to six minutes of real time.
+
+| Pictures | Moment |
+|---|---|
+| `m01_start_screen`, `m02_round_banner` | Before and at the start |
+| `m03_early_overview`, `m04_early_base_p0`, `m05_early_base_p1` | 50 s in: first buildings, construction sites |
+| `m06_first_clash`, `m07_first_clash_closeup` | The first fight in the lane |
+| `m08_placement_preview`, `m09_placement_blocked` | A building in hand on a free place with its range and links, and on a place where it cannot stand |
+| `m10_build_card` | The card of a build button |
+| `m11_selected_building`, `m12_upgrade_card` | A selected building with its panel; the card of an upgrade |
+| `m13_pause_menu` | Pause menu |
+| `m14_mid_overview`, `m15_mid_default_view`, `m16_mid_fight`, `m17_mid_fight_closeup`, `m18_mid_base_p0`, `m19_mid_base_p1` | Four minutes in |
+| `m20_late_overview`, `m21_late_fight`, `m22_late_fight_closeup`, `m23_late_cinematic` | Eight minutes in, or 90 units |
+| `m24_castle_under_attack`, `m25_castle_destroyed` | A castle below 14 % and its fall |
+| `m26_round_end_banner`, `m27_round_end_overview` | End of the round |
+| `m30_end_screen` | Victory or defeat with the last round's numbers |
+
+A moment that does not occur in a match (no castle falls when a round ends on time) is left out and named in the log.
+
+### Static scene tour
+
+`tools/capture.sh --sandbox --shots=<dir>` saves 19 pictures of the stage-1 demo scene (no match): the field and its dressing from fixed places.
 
 | Shot | Shows |
 |---|---|
@@ -336,13 +515,17 @@ Put `<id>.glb` and `<id>.meta.json` in the right folder under `assets/models/`, 
 | `17_midline_landmark` | The watchtower where the halves meet |
 | `18_behind_castle_p0`, `19_behind_castle_p1` | Behind each castle |
 
-## 9. Known gaps
+## 10. Known gaps
 
-- Mouse and keyboard paths (edge scroll, middle-mouse drag, zoom to cursor, fullscreen toggle, the F-keys) are implemented but have not been exercised by a person; automated runs cannot take focus. The scripted camera paths are covered by `--shots`. For the same reason no sound has been listened to from the client: checks run muted and verify playback state, not how it sounds.
-- `game/data/buildings.json` and `races.json` hold only Highmark at the time of writing. The Verdant half comes from the client's default race pair; Verdant building footprints are taken from the model sidecars until the data has them.
+- **No person has played it yet.** Every input path was driven by the bot with real input events, but a hand on the mouse is different. First things to try, and what could plausibly be wrong: edge scrolling at the real screen edges (too fast, too slow, or annoying while reaching for the HUD; F8 turns it off); middle-mouse drag direction; zoom towards the cursor; whether the hover card and the tooltips appear where expected and never under the cursor; the `,` and `.` speed keys and the number row on a non-US keyboard (all keys are bound by their position on the keyboard, not by the printed letter, so on a French layout the hint on a build button may differ from the key cap); Alt+Enter and F11; whether the window takes key input right after start without a click.
+- **No sound has been listened to from the client.** Checks run muted and verify what plays when, not how the mix sounds in a 300-unit fight. Levels are in `config/audio.json`; the music beds are placeholders at −10 dB (the pause menu turns them off).
+- `play.bat` and `tools/play.sh` were written and read but never started by an agent, because they open a focused window.
+- Effects are the two stage-1 placeholders (`hit_spark`, `dust_puff`) on every event; heals, charges, splash and deaths have no effect of their own yet (§7). Effects that are already playing finish while the match is paused.
+- The castle's ranged attack has no sound of its own in the manifest; it uses `bow_release` for both races.
+- The knight's charge impact sound should start 100 ms before the hit; it starts at the hit, because the simulation announces the charge hit when it happens.
+- Ruins are scenery: units walk through them, as the simulation has no obstacle there.
+- A body that dies in a crowd sinks where it fell; there is no corpse limit other than the fade time.
+- The start screen offers race and AI level only. No settings screen: quality (F6), music and damage numbers (pause menu), fullscreen (F11) are keys; nothing is saved between launches.
+- No replay file and no save: seed plus command list would be enough to write one.
 - The random start spread of sounds is quantised to rendered frames (about 7 ms at 144 fps, 17 ms at 60 fps), because voices are started from `_Process`.
-- The knight's charge impact should start 100 ms before the hit. The value and the delay mechanism exist, but a sound cannot start before the event that asks for it; this needs the simulation to announce the charge hit early, or the match view to predict it.
 - When a construction loop loses its voice to a nearer site it is asked for again every 1.5 s; with the default mode (`oneshots`) this does not occur.
-- The music beds are placeholders and play at −10 dB.
-- `grain_cart` (the bread chain's cart) is not shown anywhere yet; it needs the match view.
-- No settings screen; quality, music and fullscreen are keys and switches only.
