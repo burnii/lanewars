@@ -383,11 +383,16 @@ def game_shot(asset, bucket):
             hitp = snapshot(asset, attack, attack.hit or 0, team)
             windup = snapshot(asset, attack, max(0, (attack.hit or 0) - 5), team)
             idl = snapshot(asset, idle, 0, team)
+            # spacing follows the unit's own footprint: a 1.5 m unit keeps the old block of
+            # 4 x 3, a wide one (knight, treant, elder walker) gets room and fewer columns
+            ext = asset.stats['bounds_max'] - asset.stats['bounds_min']
+            sp = max(1.0, max(ext.x, ext.y) / 1.5)
+            cols = 4 if sp < 1.15 else max(1, min(4, int(round(4 / sp))))
             k = 0
-            for col in range(4):
+            for col in range(cols):
                 for row in range(3):
-                    x = sgn * (3.6 + col * 2.3 + (row % 2) * 0.7)
-                    y = (row - 1) * 2.2 + (col % 2) * 0.4
+                    x = sgn * (3.6 * min(sp, 1.4) + col * 2.3 * sp + (row % 2) * 0.7)
+                    y = (row - 1) * 2.2 * min(sp, 2.2) + (col % 2) * 0.4
                     place(poses[k % 4], (x, y, 0), rz, bucket)
                     k += 1
             place(hitp, (sgn * 0.9, -1.2, 0), rz, bucket)
@@ -403,11 +408,15 @@ def game_shot(asset, bucket):
         _scale_refs(bucket, [(1.0, -0.8), (1.6, 1.2)], -90)
     else:
         me = snapshot(asset, None, 0)
+        # env or projectile that wears team colour: blue on the left half, red on the right
+        teamed = 'TeamColor' in (asset.stats.get('materials') or [])
+        me_red = snapshot(asset, None, 0, 'red') if teamed else me
         import random
         rng = random.Random(3)
         for i in range(9):
             x = -13.5 + i * 3.4 + rng.uniform(-0.5, 0.5)
             y = rng.uniform(-2.5, 2.5)
-            ob = place(me, (x, y, 0.0 if kind == 'env' else 1.2), rng.uniform(0, 360), bucket)
+            ob = place(me if i < 5 else me_red, (x, y, 0.0 if kind == 'env' else 1.2),
+                       rng.uniform(0, 360), bucket)
         _scale_refs(bucket, [(0.0, -3.5)], 90)
     render(_out(asset, 'game'))

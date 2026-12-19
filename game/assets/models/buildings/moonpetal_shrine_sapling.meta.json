@@ -2,14 +2,14 @@
   "id": "moonpetal_shrine_sapling",
   "kind": "building",
   "race": "verdant",
-  "triangles": 510,
+  "triangles": 900,
   "bones": 0,
   "materials": [
     "Palette",
     "TeamColor",
     "Glow"
   ],
-  "height": 2.765,
+  "height": 2.684,
   "bounds": {
     "min": [
       -1.72,
@@ -18,7 +18,7 @@
     ],
     "max": [
       1.825,
-      2.765,
+      2.684,
       1.636
     ]
   },

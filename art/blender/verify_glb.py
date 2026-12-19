@@ -94,7 +94,8 @@ def main():
             continue
         rows.append(check(path))
     os.makedirs(OUT, exist_ok=True)
-    with open(os.path.join(OUT, 'verify_report.json'), 'w') as f:
+    # a run on a subset must not replace the report of the last full run
+    with open(os.path.join(OUT, 'verify_report_subset.json' if only else 'verify_report.json'), 'w') as f:
         json.dump(rows, f, indent=1)
     fails = [r for r in rows if not r['ok']]
     print('VERIFY_SUMMARY %d assets, %d failed' % (len(rows), len(fails)))

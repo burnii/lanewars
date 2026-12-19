@@ -2,30 +2,30 @@
   "id": "bloom_oracle",
   "kind": "unit",
   "race": "verdant",
-  "triangles": 928,
+  "triangles": 1024,
   "bones": 13,
   "materials": [
     "Palette",
     "TeamColor",
     "Glow"
   ],
-  "height": 2.496,
+  "height": 2.55,
   "bounds": {
     "min": [
-      -0.439,
-      0.61,
-      -0.449
+      -0.664,
+      0.513,
+      -0.71
     ],
     "max": [
-      0.543,
-      2.496,
-      0.577
+      0.82,
+      2.55,
+      0.843
     ]
   },
   "points": {
     "overhead": [
       0.0,
-      2.45,
+      2.8,
       -0.0
     ],
     "projectile_origin": [
@@ -35,7 +35,7 @@
     ],
     "cast": [
       0.0,
-      2.35,
+      2.6,
       0.1
     ]
   },

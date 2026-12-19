@@ -2,24 +2,24 @@
   "id": "moonpetal_shrine",
   "kind": "building",
   "race": "verdant",
-  "triangles": 964,
+  "triangles": 1432,
   "bones": 0,
   "materials": [
     "Palette",
     "TeamColor",
     "Glow"
   ],
-  "height": 3.766,
+  "height": 3.773,
   "bounds": {
     "min": [
       -1.801,
       0.0,
-      -1.652
+      -1.636
     ],
     "max": [
       1.746,
-      3.766,
-      1.778
+      3.773,
+      1.748
     ]
   },
   "footprint": [

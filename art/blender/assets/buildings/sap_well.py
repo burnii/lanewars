@@ -48,7 +48,16 @@ def build(a, sapling=False):
     ring.paint(lambda c, n, old: VD.bark_dark if c.z < 0.25 else (VD.bark_light if n.z > 0.5 else None))
     a.add(ring.vary(0.09, 2))
     a.add(prism(10, 1.2 * R, 0.05, col=shade(VD.sap_deep, 0.5)).no_ao().move(0, 0, pool_z - 0.12))
-    a.add(prism(10, 1.08 * R, 0.05).glow().move(0, 0, pool_z - 0.04), 'pool')
+    # liquid, not a lamp: in engine one flat Glow disc read as a yellow plate.  The pool is now
+    # rings of lit amber (Palette) darkening to the rim, and only the middle is Glow.
+    a.add(prism(10, 1.10 * R, 0.03, col=shade(VD.sap_deep, 0.55)).no_ao().move(0, 0, pool_z - 0.10), 'pool')
+    a.add(prism(10, 0.94 * R, 0.03, col=shade(VD.sap_deep, 0.85)).no_ao().rot(0, 0, 18)
+          .move(0.02 * R, 0.0, pool_z - 0.07), 'pool')
+    a.add(prism(9, 0.76 * R, 0.03, col=mix(VD.sap_deep, VD.sap, 0.55)).no_ao().rot(0, 0, 7)
+          .move(0.04 * R, 0.03 * R, pool_z - 0.04), 'pool')
+    a.add(prism(8, 0.52 * R, 0.03).glow().rot(0, 0, 12).move(0.07 * R, 0.05 * R, pool_z - 0.01), 'pool')
+    for (x, y, r) in ((-0.62, -0.38, 0.10), (0.58, -0.50, 0.07), (-0.30, 0.66, 0.08)):   # glints
+        a.add(prism(5, r * R, 0.02).glow().move(x * R, y * R, pool_z - 0.015), 'pool')
     a.add(grounded(ground_roots(grown(sapling, 6, 5), 1.55 * R, 1.8 * (0.5 + 0.5 * R), th=0.18, seed=5,
                                 h=0.3, start=20.0)))
     for i, ang in enumerate((35, 150, 265) if not sapling else (60, 240)):   # pale thorns on the rim
@@ -75,13 +84,15 @@ def build(a, sapling=False):
         for (x, y, r) in ((-1.5, -1.05, 0.2), (1.25, -1.3, 0.16)):          # sap gourds
             a.add(sap_pod(r).move(x, y, r * 2.3))
     else:
-        a.add(vine([(-0.5, 1.05, 0.3), (-0.55, 0.95, 1.4), (-0.35, 0.7, 1.85), hang], 0.15, 0.07, n=5,
-                   col=VD.bark_light, samples=6))
+        ctrl = [(-0.5, 1.05, 0.3), (-0.55, 0.95, 1.4), (-0.35, 0.7, 1.85), hang]
+        a.add(vine(ctrl, 0.15, 0.07, n=5, col=VD.bark_light, samples=6))
+        sp = bezier(ctrl, 10)
+        crest = max(sp, key=lambda q: q.z)             # the bud grows from the crest of the hook
         a.add(sap_pod(0.2, n=6).move(hang.x, hang.y, hang.z - 0.22), 'pod')
         a.add(sphere(0.09, 6, 4).glow().move(hang.x, hang.y, hang.z - 0.46), 'drop')
-        a.add(bud(0.38, seed=1).rot(-10, 0, 0).move(-0.52, 0.92, 1.72))
-        a.add(bud(0.26, seed=2).move(0.95, -0.75, 0.5))
-        a.add(leaf(0.55, 0.26, col=VD.leaf_bright, col2=VD.moss).rot(20, 0, 200).move(-0.5, 0.95, 1.2))
+        a.add(bud(0.38, seed=1).rot(-10, 0, 0).move(crest.x, crest.y + 0.03, crest.z - 0.02))
+        a.add(bud(0.26, seed=2).move(0.72, -0.56, 0.55))
+        a.add(leaf(0.55, 0.26, col=VD.leaf_bright, col2=VD.moss).rot(20, 0, 200).move(*sp[4]))
 
     # ---- `work` ------------------------------------------------------------------------------
     fall = -(drop_p.z - pool_z)

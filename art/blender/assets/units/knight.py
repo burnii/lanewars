@@ -93,10 +93,16 @@ def build(a):
     top = hc + V(0, 0.02, 0.21)
     rig.bone('crest', top, top + V(0, 0.2, 0.1), 'r_head')
     # tall team plume, leaning back: the read from the top of the knight
-    plume = lathe([(0.0, 0.0), (0.075, 0.05), (0.13, 0.17), (0.125, 0.29), (0.07, 0.38), (0.0, 0.42)],
-                  7, None, smooth=True, sharp=70).team(0.92)
-    plume.scale(0.55, 1.3, 1.0).rot(-34, 0, 0)
-    a.add(plume.move(*top), 'crest')
+    # (was one lathed blob.)  Three feathers sweeping up and back out of a gold socket, each a
+    # flattened blade with its own curve and value, so it reads as a plume from side and top.
+    for (side, rise, back, ln, val) in ((0.0, 0.40, 0.50, 1.0, 0.95), (0.07, 0.30, 0.44, 0.85, 0.80),
+                                        (-0.07, 0.24, 0.36, 0.72, 0.86)):
+        pts = [V(side * 0.2, 0.0, 0.03), V(side * 0.6, back * 0.22, rise * 0.75),
+               V(side, back * 0.62, rise), V(side * 1.3, back, rise * 0.70)]
+        f = tube(pts, [0.03, 0.085 * ln, 0.075 * ln, 0.012], n=4 if side == 0 else 3, col=None, smooth=False,
+                 start=math.pi / 4)
+        f.deform(lambda v, sx=side: V(sx * (0.6 if v.z > 0.1 else 0.2) + (v.x - sx * 0.6) * 0.42, v.y, v.z))
+        a.add(f.team(val).move(*top), 'crest')
 
     # ---- shield on the left forearm ----------------------------------------------------
     sh = heater_shield(0.50, 0.64)

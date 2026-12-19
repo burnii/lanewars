@@ -76,7 +76,7 @@ def build(a):
                 (1.05, 0.20)]
         for z, ry in prof:
             pts.append(V(0, sign * (ry + 0.012), z))
-        t = tube(pts, 0.13, n=4, smooth=False, flat_y=0.12, start=math.pi / 4, caps=True)
+        t = tube(pts, 0.175, n=4, smooth=False, flat_y=0.09, start=math.pi / 4, caps=True)   # wider scapular
         return t.team(0.9)
     for sign in (-1, 1):
         st = strip(sign)
@@ -89,11 +89,12 @@ def build(a):
             return {'chest': 1.0}
         st.weight_fn(wfn)
         a.add(st)
-    hood = torso([(0.90, 0.365, 0.275), (0.99, 0.36, 0.27), (1.11, 0.295, 0.228), (1.21, 0.17, 0.145)],
+    # a real shoulder cape, not a collar: the team colour has to carry at game size
+    hood = torso([(0.85, 0.405, 0.295), (0.99, 0.39, 0.285), (1.11, 0.30, 0.232), (1.21, 0.17, 0.145)],
                  n=8, power=2.3).team()
     a.add(hood, 'chest')
-    cowl = sphere(0.20, 8, 5, None, smooth=True, sharp=60, squash=(1.0, 0.55, 0.9)).team(0.8)
-    a.add(cowl.move(0, 0.23, 1.08), 'chest')
+    cowl = sphere(0.25, 8, 5, None, smooth=True, sharp=60, squash=(1.0, 0.6, 0.95)).team(0.8)
+    a.add(cowl.move(0, 0.24, 1.08), 'chest')
 
     # ---- arms: wide cream sleeves, bare hands ---------------------------------------------------
     for s, sg in (('L', 1), ('R', -1)):

@@ -80,7 +80,7 @@ def build(a, sapling=False):
     if sapling:
         a.add(bud(0.40, seed=2).move(0, 0, top.z - 0.05))
         for sg in (-1, 1):
-            a.add(bud(0.26, seed=sg + 2).rot(0, 0, 0).move(sg * 1.45, -1.2, 0.32))
+            a.add(bud(0.26, seed=sg + 2).move(sg * 1.2, -1.05, 0.02))   # seated on the ground
     else:
         tip = top + V(0.25, -0.2, 1.25)
         a.add(vine([top - V(0, 0, 0.4), top + V(0.3, 0.1, 0.6), tip], 0.22, 0.12, n=5, col=VD.leaf,

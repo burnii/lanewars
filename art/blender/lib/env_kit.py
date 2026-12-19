@@ -360,15 +360,27 @@ def hm_flowers(a, seed=0, cols=None):
     blue or violet flowers anywhere (team hues)."""
     rng = random.Random(seed)
     cols = cols or [HM.cloth, HM.gold, HM.cloth]
-    a.add(foliage(0.42, seed=seed, squash=(1.5, 1.1, 0.42), sub=0, jitter=0.15,
-                  col=HM.foliage, col_top=HM.foliage_light))
-    a.add(foliage(0.3, seed=seed + 3, squash=(1.3, 1.2, 0.45), sub=0, jitter=0.15,
-                  col=HM.foliage, col_top=HM.foliage_light).move(0.5, 0.25, 0))
+    clumps = [foliage(0.42, seed=seed, squash=(1.5, 1.1, 0.42), sub=0, jitter=0.15,
+                      col=HM.foliage, col_top=HM.foliage_light),
+              foliage(0.3, seed=seed + 3, squash=(1.3, 1.2, 0.45), sub=0, jitter=0.15,
+                      col=HM.foliage, col_top=HM.foliage_light).move(0.5, 0.25, 0)]
+    domes = []
+    for c in clumps:
+        lo, hi = c.bounds()
+        domes.append(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, hi[2]))
+        a.add(c)
+    # every bloom grows out of a clump on its own stem (they used to be scattered over a
+    # rectangle: some hovered above the leaves, some over bare ground next to them)
     for i in range(9):
-        x, y = rng.uniform(-0.6, 0.8), rng.uniform(-0.35, 0.45)
-        z = 0.12 + 0.12 * math.exp(-(x * x + y * y) * 3)
+        cx, cy, rx, ry, top = domes[0] if i % 3 else domes[1]
+        ang, d = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(0.02, 0.62))
+        x, y = cx + math.cos(ang) * d * rx, cy + math.sin(ang) * d * ry
+        surf = top * math.sqrt(max(0.0, 1.0 - d * d))          # the clump's dome under the bloom
+        z = surf + rng.uniform(0.03, 0.09)
+        stem = prism(3, 0.014, z - surf * 0.45, col=HM.foliage, caps=False)
+        a.add(stem.move(x, y, surf * 0.45))
         f = sphere(0.075, 4, 2, rng.choice(cols), smooth=False, squash=(1, 1, 0.6))
-        a.add(f.rot(0, 0, rng.uniform(0, 90)).move(x, y, z + 0.06).no_ao())
+        a.add(f.rot(0, 0, rng.uniform(0, 90)).move(x, y, z).no_ao())
 
 
 # ================================================================ Verdant ===
@@ -552,11 +564,22 @@ def vd_stone(a, seed=0, size=1.0, petals=6):
     a.add(big.top(VD.moss_dark, 0.82).vary(0.05, seed))
     a.add(rock(0.3 * size, seed=seed + 3, squash=(1, 1, 0.7), col=VD.rock_dark, points=9)
           .move(0.62 * size, -0.28 * size, 0))
-    # petals only on open ground, never inside the rocks
-    a.add(petal_bits(petals * 4, 1.3 * size, seed, want=petals,
-                     skip=lambda x, y: ((x / 1.2) ** 2 + (y / 0.95) ** 2 < (0.82 * size) ** 2 or
-                                        (x - 0.62 * size) ** 2 + (y + 0.28 * size) ** 2
-                                        < (0.45 * size) ** 2)))
+    # fallen petals tucked against the foot of the big stone (they used to be scattered up to
+    # 1.5 m around it and read as stray scraps): each one touches the rock's outline
+    lo, hi = big.bounds()
+    cx, cy, rx, ry = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2
+    out, kept, tries = Part(), 0, 0
+    while kept < petals and tries < petals * 8:
+        tries += 1
+        ang = rng.uniform(0, 2 * math.pi)
+        k = rng.uniform(0.96, 1.12)
+        x, y = cx + math.cos(ang) * rx * k, cy + math.sin(ang) * ry * k
+        if (x - 0.62 * size) ** 2 + (y + 0.28 * size) ** 2 < (0.36 * size) ** 2:
+            continue                                   # not under the small stone
+        kept += 1
+        p = leaf(0.16, 0.1, fold=0.1, droop=0.0, widest=0.55, col=VD.petal, blunt=0.6, double=False)
+        out.extend(p.rot(rng.uniform(-8, 8), 0, rng.uniform(0, 360)).move(x, y, 0.024).no_ao())
+    a.add(out)
 
 
 def vd_glowflowers(a, seed=0, count=3):

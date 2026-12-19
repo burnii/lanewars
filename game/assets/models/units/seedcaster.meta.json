@@ -2,36 +2,36 @@
   "id": "seedcaster",
   "kind": "unit",
   "race": "verdant",
-  "triangles": 738,
+  "triangles": 834,
   "bones": 16,
   "materials": [
     "Palette",
     "TeamColor",
     "Glow"
   ],
-  "height": 2.065,
+  "height": 2.209,
   "bounds": {
     "min": [
-      -0.466,
+      -0.502,
       0.0,
-      -0.141
+      -0.317
     ],
     "max": [
-      0.466,
-      2.065,
-      0.895
+      0.502,
+      2.209,
+      1.081
     ]
   },
   "points": {
     "overhead": [
       0.0,
-      2.3,
+      2.45,
       -0.0
     ],
     "projectile_origin": [
       0.0,
-      1.72,
-      0.62
+      1.78,
+      0.72
     ]
   },
   "fps": 30,

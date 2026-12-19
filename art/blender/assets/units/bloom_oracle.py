@@ -33,57 +33,61 @@ def build(a):
         rig.bone('arm_lower_' + s, EL[s], WR[s], 'arm_upper_' + s)
 
     # ---- slender bark torso with a glowing sap heart ---------------------------------
-    tor = torso([(0.88, 0.10, 0.09), (1.02, 0.14, 0.12), (1.16, 0.095, 0.085), (1.38, 0.165, 0.125),
-                 (1.52, 0.15, 0.115), (1.60, 0.07, 0.07)], n=7, col=VD.bark_light, split_z=1.22,
+    tor = torso([(0.88, 0.13, 0.12), (1.02, 0.18, 0.16), (1.16, 0.125, 0.115), (1.38, 0.215, 0.165),
+                 (1.52, 0.195, 0.15), (1.60, 0.09, 0.09)], n=7, col=VD.bark_light, split_z=1.22,
                 bone_lo='body', bone_hi='chest', power=2.2)
     a.add(tor)
-    a.add(sphere(0.062, 6, 4).glow().move(0, -0.105, 1.40), 'chest')
+    a.add(sphere(0.075, 6, 4).glow().move(0, -0.145, 1.40), 'chest')
     for sg in (-1, 1):
         lf = leaf(0.26, 0.15, fold=0.3, droop=0.3, col=VD.leaf_bright, col2=VD.moss)
         a.add(lf.rot(25, 0, sg * -115).move(sg * 0.13, 0.0, 1.50), 'chest')
 
     # ---- team-colour petal skirt: the top-down read --------------------------------------
-    sk = flower(0.80, petals=7, cup=-52.0, core_r=0.02, seed=3, droop=0.16, glow_core=False)
+    sk = flower(0.98, petals=7, cup=-44.0, core_r=0.02, seed=3, droop=0.16, glow_core=False)
     a.add(sk.move(0, 0, 1.06), 'skirt')
-    inner = flower(0.50, petals=5, cup=-66.0, core_r=0.02, seed=6, team=False, col=VD.petal,
+    inner = flower(0.60, petals=5, cup=-62.0, core_r=0.02, seed=6, team=False, col=VD.petal,
                    glow_core=False)
     a.add(inner.rot(0, 0, 36).move(0, 0, 0.98), 'skirt')
-    a.add(torso([(1.0, 0.135, 0.12), (1.08, 0.15, 0.13)], n=7, col=VD.leaf, power=2.2), 'body')
+    a.add(torso([(1.0, 0.175, 0.155), (1.08, 0.19, 0.17)], n=7, col=VD.leaf, power=2.2), 'body')
+    # team-colour mantle over the shoulders (second rosette, seen from above round the head)
+    mantle = flower(0.46, petals=6, cup=-18.0, core_r=0.0, seed=11, droop=0.22, glow_core=False)
+    a.add(mantle.rot(0, 0, 30).move(0, 0.0, 1.55), 'chest')
 
     # ---- trailing roots ------------------------------------------------------------------
     def tail_w(v):
         if v.z > 0.80:
             return {'body': 1.0}
         return {'tail1': 1.0} if v.z > 0.52 else {'tail2': 1.0}
-    for i, (dx, dy, ln, r) in enumerate(((0, 0.03, 0.66, 0.085), (0.09, -0.02, 0.5, 0.05), (-0.08, 0.0, 0.56, 0.055))):
+    for i, (dx, dy, ln, r) in enumerate(((0, 0.03, 0.66, 0.11), (0.11, -0.02, 0.5, 0.07), (-0.10, 0.0, 0.56, 0.075))):
         t = vine([(dx, dy, 0.92), (dx * 1.3, dy + 0.02, 0.92 - ln * 0.5), (dx * 0.6, dy + 0.14, 0.92 - ln)],
                  r, 0.012, n=4, col=VD.bark if i else VD.bark_light, samples=5)
         a.add(t.weight_fn(tail_w))
 
     # ---- head, moonpetal halo --------------------------------------------------------------
     hc = V(0, 0, 1.72)
-    a.add(sphere(0.165, 8, 6, VD.bark_light, squash=(0.95, 0.95, 1.08)).move(*hc), 'head')
-    a.add(sap_eyes(0.062, 0.03, 0.03).move(0, -0.148, hc.z + 0.0), 'head')
-    cr = flower(0.32, petals=5, cup=58.0, core_r=0.05, seed=2, team=False, col=VD.petal, droop=-0.1).no_ao()
-    a.add(cr.move(0, 0.0, hc.z + 0.10), 'head')
+    a.add(sphere(0.195, 8, 6, VD.bark_light, squash=(0.95, 0.95, 1.08)).move(*hc), 'head')
+    a.add(sap_eyes(0.072, 0.036, 0.036).move(0, -0.176, hc.z + 0.0), 'head')
+    cr = flower(0.36, petals=5, cup=58.0, core_r=0.05, seed=2, team=False, col=VD.petal, droop=-0.1).no_ao()
+    a.add(cr.move(0, 0.0, hc.z + 0.13), 'head')
     for k in range(5):
         ang = 2 * math.pi * k / 5
-        p = leaf(0.30, 0.16, fold=0.2, droop=0.0, col=VD.petal, col2=VD.thorn).color(VD.petal).no_ao()
-        p.rot(70, 0, 0).rot(0, 0, math.degrees(ang) - 90)
-        a.add(p.move(math.cos(ang) * 0.44, 0.02 + math.sin(ang) * 0.44, 1.84 + 0.06 * (k % 2)), 'halo')
+        # big, nearly flat moon petals: the halo has to read as a pale ring from the game camera
+        p = leaf(0.46, 0.24, fold=0.2, droop=0.0, col=VD.petal, col2=VD.thorn).color(VD.petal).no_ao()
+        p.rot(24, 0, 0).rot(0, 0, math.degrees(ang) - 90)
+        a.add(p.move(math.cos(ang) * 0.40, 0.02 + math.sin(ang) * 0.40, 1.98 + 0.05 * (k % 2)), 'halo')
 
     # ---- thin arms with leaf hands; the sap orb ----------------------------------------------
     for s, sg in (('L', 1), ('R', -1)):
-        a.add(limb(SH[s], EL[s], WR[s], 0.045, 0.036, 0.03, 'arm_upper_' + s, 'arm_lower_' + s, n=5,
+        a.add(limb(SH[s], EL[s], WR[s], 0.06, 0.05, 0.042, 'arm_upper_' + s, 'arm_lower_' + s, n=5,
                    col=VD.bark_light, bulge=1.15))
-        hand = leaf(0.2, 0.13, fold=0.3, droop=0.1, col=VD.leaf_bright, col2=VD.moss)
+        hand = leaf(0.26, 0.17, fold=0.3, droop=0.1, col=VD.leaf_bright, col2=VD.moss)
         orient(hand.rot(90, 0, 0), WR[s] - EL[s])
         a.add(hand.move(*WR[s]), 'arm_lower_' + s)
     a.add(sphere(0.15, 8, 5).glow().move(0, -0.34, 1.34), 'orb')
 
-    a.point('overhead', (0, 0, 2.45))
+    a.point('overhead', (0, 0, 2.8))
     a.point('projectile_origin', (0, -0.6, 1.4))
-    a.point('cast', (0, -0.1, 2.35))
+    a.point('cast', (0, -0.1, 2.6))
 
     # =========================================================== animation ====
     HIDE = (0.001,)

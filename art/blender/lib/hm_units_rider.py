@@ -254,15 +254,18 @@ def horse(a, rig, coat=None, legs_col=None, mane=None, cloth_hem=0.50, team=True
     side = head_dir.cross(up).normalized()
     hup = side.cross(head_dir).normalized()
 
-    def hring(t, w, h):
-        c = nk + head_dir * (hl * t)
+    def hring(t, w, h, drop=0.0):
+        c = nk + head_dir * (hl * t) - hup * drop
         out = []
         for j in range(8):
             ang = math.pi / 8 + 2 * math.pi * j / 8
             out.append(c + side * (math.cos(ang) * w) + hup * (math.sin(ang) * h))
         return out
-    head = loft([hring(-0.16, 0.12, 0.15), hring(0.22, 0.13, 0.15), hring(0.72, 0.10, 0.12),
-                 hring(1.0, 0.09, 0.10)], True, True, coat, smooth=True, sharp=50)
+    # (was a four-ring tapered box.)  A horse's head has a deep jowl under the eye, a narrow
+    # bridge and a nose that flares and rounds off: six rings, the jowl ring dropped.
+    head = loft([hring(-0.18, 0.085, 0.11), hring(0.02, 0.125, 0.165, 0.02), hring(0.26, 0.128, 0.170, 0.035),
+                 hring(0.66, 0.088, 0.104, 0.010), hring(1.02, 0.094, 0.104),
+                 hring(1.10, 0.058, 0.066, 0.008)], True, True, coat, smooth=True, sharp=50)
     head.paint(lambda c, nr, old: HM.wood_dark if (c - nk).dot(head_dir) > hl * 0.92 else None)
     a.add(head, 'head')
     # steel chanfron on the face, ears, eyes

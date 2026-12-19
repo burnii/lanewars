@@ -61,9 +61,10 @@ def build(a, foot=FOOT):
     a.add(box(0.55, 0.08, 1.1, col=HM.night).no_ao().move(sx_, sy_ - 0.56, 0.3))
     a.add(planks(0.5, 1.05, 3, 0.05, seed=72).rot(0, 0, 60).move(sx_ - 0.38, sy_ - 0.76, 0.3))
 
-    tarp = box(0.75, 0.6, 0.45, bevel=0.07, col=None, taper=(0.8, 0.78)).team()
-    tarp.extend(box(0.8, 0.65, 0.1, col=None).team(0.82))
-    a.add(tarp.rot(0, 0, 8).move(fx / 2 - 0.5, 0.25, 0))
+    # bigger canvas: the quarry was grey stone with almost no team colour seen from above
+    tarp = box(1.1, 0.85, 0.5, bevel=0.07, col=None, taper=(0.8, 0.78)).team()
+    tarp.extend(box(1.16, 0.9, 0.1, col=None).team(0.82))
+    a.add(tarp.rot(0, 0, 8).move(fx / 2 - 0.72, 0.25, 0))
     a.add(box(0.05, 0.65, 0.47, col=HM.thatch).rot(0, 0, 8).move(fx / 2 - 0.42, 0.25, 0))
     # ---- pallet with the stockpile: stone_1..stone_5 --------------------------------------
     px, py = -0.8, -fy / 2 + 0.75
@@ -95,7 +96,9 @@ def build(a, foot=FOOT):
     der.extend(hang)
     der.extend(box(0.46, 0.05, 0.05, col=HM.thatch).move(tip.x, tip.y, tip.z - 0.92))
     der.extend(box(0.035, 0.035, 0.9, col=HM.wood_light).move(0, 0, 3.4))
-    der.extend(pennant(0.7, 0.36).rot(0, 0, 180).move(0, 0, 4.1))
+    der.extend(pennant(1.05, 0.52).rot(0, 0, 180).move(0, 0, 4.0))
+    # a team-colour canvas sling round the hanging block
+    der.extend(box(0.46, 0.38, 0.14, col=None).team(0.9).move(tip.x, tip.y, tip.z - 1.12))
     # windlass on the mast
     der.extend(wheel(0.28, 0.05, spokes=2, n=6, col=HM.wood).rot(0, 0, 90).move(0.18, 0, 1.0))
     a.add(der.move(dx0, dy0, 0), 'derrick')

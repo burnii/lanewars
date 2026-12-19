@@ -110,7 +110,7 @@ def build(a):
     a.add(fl.move(*crown_c), 'head')
     # a second, wider ring of team petals lying over the shoulders like a mane: from the game
     # camera the whole top of the creature is team colour, with the pale thorns sticking through
-    mane = flower(r=0.52, petals=7, cup=-4.0, core_r=0.0, seed=9, droop=0.22, glow_core=False)
+    mane = flower(r=0.45, petals=7, cup=2.0, core_r=0.0, seed=9, droop=0.14, glow_core=False)
     a.add(mane.rot(-6, 3, 26).move(crown_c.x, crown_c.y, crown_c.z - 0.05), 'head')
     for ang, ln, tilt in ((35, 0.30, 34), (150, 0.26, 28), (250, 0.24, 40)):
         lf = leaf(ln, 0.15, fold=0.3, droop=0.25, col=VD.leaf_bright, col2=VD.moss)

@@ -2,21 +2,21 @@
   "id": "highmark_flowers_b",
   "kind": "env",
   "race": "highmark",
-  "triangles": 112,
+  "triangles": 166,
   "bones": 0,
   "materials": [
     "Palette"
   ],
-  "height": 0.336,
+  "height": 0.259,
   "bounds": {
     "min": [
-      -0.548,
+      -0.491,
       0.0,
       -0.585
     ],
     "max": [
       0.823,
-      0.336,
+      0.259,
       0.411
     ]
   }

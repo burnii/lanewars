@@ -2,7 +2,7 @@
   "id": "knight",
   "kind": "unit",
   "race": "highmark",
-  "triangles": 2146,
+  "triangles": 2190,
   "bones": 25,
   "materials": [
     "Palette",
@@ -18,7 +18,7 @@
     "max": [
       0.454,
       2.996,
-      1.375
+      1.388
     ]
   },
   "points": {

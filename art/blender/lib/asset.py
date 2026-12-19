@@ -40,6 +40,14 @@ KIND_DIR = {'unit': 'units', 'building': 'buildings', 'env': 'env', 'projectile'
 BUDGET = {'unit': (1500, 24), 'building': (4000, 24), 'env': (700, 8), 'projectile': (120, 0)}
 MAX_MATERIALS = 4
 # What we actually aim for (several hundred units on screen).
+# Named budget classes for assets that are not an ordinary member of their kind (the kind
+# still decides the output folder): run(..., budget='landmark').  A (triangles, bones) tuple
+# is the per-asset override agreed with the art lead (knight, trebuchet, elder_walker).
+BUDGET_CLASS = {
+    'landmark': (1500, 8),     # env: one-off scenery the eye is meant to stop on (ruined tower)
+    'prop': (700, 16),         # env: small animated prop with its own skeleton (grain cart)
+    'debris': (160, 0),        # a single piece of rubble thrown by the client
+}
 TARGET = {'unit': 1000, 'building': 3000, 'env': 500, 'projectile': 80}
 
 AO_DIST = {'unit': 0.24, 'building': 1.1, 'env': 0.6, 'projectile': 0.1}
@@ -66,6 +74,9 @@ class Asset:
         self.rig = None
         self.points = {}                    # named attach points (Blender coords)
         self.notes = {}
+        self.budget_class = budget if isinstance(budget, str) else None
+        if isinstance(budget, str):
+            budget = BUDGET_CLASS[budget]
         self.budget = budget                # (triangles, bones) override agreed with the art lead
         self.extra = dict(extra or {})      # extra top-level meta.json fields (stage, mature_id ...)
         self.obj = None
@@ -198,7 +209,9 @@ class Asset:
             self.rig.unshow()
         # how deep does any pose dip under the ground?  (death may rest on it)
         self.sink = {}
+        self.reach = None                   # largest |x|, |y| over every animated frame
         if self.rig is not None:
+            rx = ry = 0.0
             for c in self.rig.clips:
                 worst = (0.0, 0)
                 for f in range(0, c.length + 1, 2):
@@ -206,11 +219,15 @@ class Asset:
                     dg = bpy.context.evaluated_depsgraph_get()
                     tmp = bpy.data.meshes.new_from_object(obj.evaluated_get(dg), depsgraph=dg)
                     z = min(v.co.z for v in tmp.vertices)
+                    if self.kind == 'building':
+                        rx = max(rx, max(abs(v.co.x) for v in tmp.vertices))
+                        ry = max(ry, max(abs(v.co.y) for v in tmp.vertices))
                     bpy.data.meshes.remove(tmp)
                     if z < worst[0]:
                         worst = (z, f)
                 self.sink[c.name] = worst
             self.rig.unshow()
+            self.reach = (rx, ry)
         lo = Vector((min(v.x for v in pv), min(v.y for v in pv), min(v.z for v in pv)))
         hi = Vector((max(v.x for v in pv), max(v.y for v in pv), max(v.z for v in pv)))
         mesh.calc_loop_triangles()
@@ -243,6 +260,12 @@ class Asset:
             if max(abs(lo.x), abs(hi.x)) > fx / 2 + 0.01 or max(abs(lo.y), abs(hi.y)) > fz / 2 + 0.01:
                 problems.append('does not fit footprint %.1fx%.1f (x %.2f..%.2f, y %.2f..%.2f)'
                                 % (fx, fz, lo.x, hi.x, lo.y, hi.y))
+        reach = getattr(self, 'reach', None)
+        if self.footprint and self.kind == 'building' and reach:
+            fx, fz = self.footprint
+            if reach[0] > fx / 2 + 0.01 or reach[1] > fz / 2 + 0.01:
+                self._anim_reach = ('an animated part leaves the footprint %.1fx%.1f (reaches x %.2f, y %.2f)'
+                                    % (fx, fz, reach[0], reach[1]))
         if self.rig is not None:
             names = [c.name for c in self.rig.clips]
             if self.kind == 'unit':
@@ -261,6 +284,8 @@ class Asset:
             lim = -0.10 if name == 'death' else -0.035
             if z < lim:
                 warn.append('clip %s: geometry %.2f m under the ground at frame %d' % (name, -z, f))
+        if getattr(self, '_anim_reach', None):
+            warn.append(self._anim_reach)
         if not self.budget and s['triangles'] > TARGET[self.kind]:
             warn.append('triangles %d above the %d target' % (s['triangles'], TARGET[self.kind]))
         return problems, warn
@@ -331,6 +356,8 @@ class Asset:
             m['notes'] = self.notes
         if self.budget:
             m['budget'] = list(self.budget)
+        if self.budget_class:
+            m['budget_class'] = self.budget_class
         m.update(self.extra)
         return m
 

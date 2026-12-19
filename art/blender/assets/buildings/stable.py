@@ -18,16 +18,27 @@ from lib.geom import arc  # noqa: E402
 FOOT = data_footprint('stable')             # 5 x 5 m
 
 
+def shaped_head(col, base, direction, length=0.56):
+    """A horse's head that is not a box: lathed along `direction` from `base` with a deep jowl,
+    a narrow bridge and a flared, rounded nose; the muzzle is painted dark."""
+    k = length / 0.58
+    h = lathe([(0.0, -0.02), (0.095, 0.0), (0.135, 0.10), (0.125, 0.22), (0.088, 0.36), (0.082, 0.46),
+               (0.094, 0.53), (0.05, 0.58)], 6, col, smooth=True, sharp=50).scale(k, k, k)
+    d = V(*direction).normalized()
+    orient(h, d)
+    h.move(*base)
+    b = V(*base)
+    h.paint(lambda c, n, old: HM.wood_dark if (c - b).dot(d) > length * 0.80 else None)
+    return h
+
+
 def horse_head(col, mane=None, blaze=True):
     """Horse head + neck looking out of a stall towards -Y.  Origin at the
     base of the neck (on the half door)."""
     out = Part()
-    neck = box(0.26, 0.34, 0.5, col=col, taper=(0.9, 0.7)).rot(-28, 0, 0)
-    out.extend(neck)
-    head = box(0.22, 0.52, 0.24, bevel=0.03, col=col, taper=(0.8, 0.85), center=True)
-    head.rot(32, 0, 0).move(0, -0.32, 0.5)
-    out.extend(head)
-    out.extend(box(0.18, 0.12, 0.13, col=HM.wood_dark, center=True).rot(32, 0, 0).move(0, -0.53, 0.36))
+    out.extend(tube([(0, 0.10, 0.0), (0, -0.04, 0.34), (0, -0.12, 0.60)], [0.17, 0.14, 0.115], n=6,
+                    col=col, smooth=True, sharp=60))
+    out.extend(shaped_head(col, (0, -0.10, 0.62), (0, -0.85, -0.53), 0.54))
     for sx in (-1, 1):
         out.extend(box(0.06, 0.05, 0.14, col=col, taper=(0.4, 0.4)).move(sx * 0.07, -0.16, 0.66))
         out.extend(box(0.03, 0.05, 0.05, col=HM.night, center=True).no_ao().move(sx * 0.115, -0.3, 0.58))
@@ -43,18 +54,16 @@ def standing_horse(col=None, mane=None):
     col = col or HM.leather
     mane = mane or HM.wood_dark
     out = Part()
-    out.extend(box(1.25, 0.5, 0.55, bevel=0.08, col=col, center=True).move(0, 0, 1.05))
+    out.extend(sphere(0.33, 8, 5, col, smooth=True, sharp=60, squash=(1.95, 0.82, 0.88)).move(0, 0, 1.05))
     for sx in (-1, 1):
         for sy in (-1, 1):
             leg = box(0.13, 0.13, 0.82, col=col, taper=(0.8, 0.8)).move(sx * 0.45, sy * 0.15, 0)
             out.extend(leg)
             out.extend(box(0.16, 0.16, 0.12, col=HM.wood_dark).move(sx * 0.45, sy * 0.15, 0))
-    neck = box(0.3, 0.3, 0.7, col=col, taper=(0.8, 0.85)).rot(0, -38, 0).move(-0.5, 0, 1.12)
-    out.extend(neck)
+    out.extend(tube([(-0.38, 0, 1.10), (-0.58, 0, 1.45), (-0.74, 0, 1.74)], [0.20, 0.15, 0.115], n=6,
+                    col=col, smooth=True, sharp=60))
     out.extend(box(0.1, 0.12, 0.62, col=mane).rot(0, -38, 0).move(-0.42, 0, 1.28))
-    head = box(0.58, 0.24, 0.26, bevel=0.03, col=col, taper=(0.8, 0.85), center=True)
-    out.extend(head.rot(0, -28, 0).move(-1.0, 0, 1.6))
-    out.extend(box(0.14, 0.2, 0.16, col=HM.wood_dark, center=True).rot(0, -28, 0).move(-1.24, 0, 1.47))
+    out.extend(shaped_head(col, (-0.745, 0, 1.736), (-0.88, 0, -0.47), 0.58))
     for sy in (-1, 1):
         out.extend(box(0.06, 0.06, 0.15, col=col, taper=(0.4, 0.4)).move(-0.82, sy * 0.07, 1.74))
         out.extend(box(0.06, 0.03, 0.05, col=HM.night, center=True).no_ao().move(-0.98, sy * 0.125, 1.68))

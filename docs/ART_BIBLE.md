@@ -33,7 +33,7 @@ Check 1–3 on `<id>_game.png`, not on the beauty shot.
 | Materials | At most three, with exactly these names: `Palette` (albedo = vertex colour), `TeamColor` (albedo = team colour × vertex colour), `Glow` (emissive, one colour per model). No image textures, no UVs |
 | Vertex colour | Colour attribute `Col` → glTF `COLOR_0`, linear. Holds palette colour × baked AO × height gradient × sky bias. On `TeamColor` faces it is a **grey shading value** |
 | Shading | Hard-surface parts (stone, timber, roofs, weapons, thorns) are flat-shaded with chamfers. Organic parts (heads, limbs, torsos, helmets, vines) are smooth with a sharp-edge angle of 40–70° |
-| Budgets (hard limits, the build fails above them) | unit ≤ 1,500 tris and ≤ 24 bones; building ≤ 4,000 tris; env ≤ 700 tris; projectile ≤ 120 tris; ≤ 4 materials. **One agreed exception: `elder_walker`, the Verdant tier 3 showpiece, may use up to 3,000 tris and 32 bones** (it uses 2,140 / 23). An exception is declared in the script (`run(..., budget=(tris, bones))`), is written to the meta.json as `budget`, and `verify_glb.py` checks against it |
+| Budgets (hard limits, the build fails above them) | unit ≤ 1,500 tris and ≤ 24 bones; building ≤ 4,000 tris; env ≤ 700 tris; projectile ≤ 120 tris; ≤ 4 materials. **One agreed exception: `elder_walker`, the Verdant tier 3 showpiece, may use up to 3,000 tris and 32 bones** (it uses 2,500 / 23). The other agreed exceptions are `knight` (2,200 / 28: rider plus horse) and `trebuchet` (2,000 / 24). An exception is declared in the script (`run(..., budget=(tris, bones))`), is written to the meta.json as `budget`, and `verify_glb.py` checks against it |
 | Targets (what we aim for) | unit ≤ 1,000–1,200 tris; normal building ≤ 2,500; castle ≤ 3,500; env ≤ 300 |
 | Skinning | One armature, ≤ 4 influences. Props (shield, weapon, hat) are rigid on one bone; limbs and torsos are skinned tubes |
 | Thin parts | Leaves, petals and flags get real back faces (`Part.double_sided()`); Godot culls back faces |
@@ -128,7 +128,7 @@ Creatures use the same rig with other numbers (Thornling: hip 0.30, shoulders 0.
 | Seedcaster | The tall thin one (2.06 m): a stalk on root legs whose head is a pod cannon ringed by a trumpet flower; it leans back, swells and spits | The trumpet petals round the muzzle |
 | Mossback Treant | The only wide, low, four-legged Verdant shape (`Quadruped`): a walking log with a leaf-green shell, tusks, a sapling on its rump and a sap heart on its back | Two blossoms riding on the shell |
 | Bloom Oracle | The only light, floating one: no legs, trailing roots, a ring of pale moon petals turning round its head, a sap orb for `cast` | The petal skirt – one big rosette from above |
-| Elder Walker | A walking tree four militia tall (8 m): hunched trunk, knuckle-dragging root fists, a crown of foliage, lanterns, a sap heart in a chest hollow | One huge rosette on the crown, one on each shoulder bough |
+| Elder Walker | A walking tree about three militia tall (**5.5 m**, 3.8 m wide – at 8 m several of them walled off a 12 m lane): hunched trunk, bark-plated legs with thorned knees, knuckle-dragging root fists, a crown of foliage, lanterns, a sap heart in a chest hollow | One huge rosette on the crown, one on each shoulder bough |
 
 Team colour must be on the **head or shoulders** of every unit (top view) and on at least one side-facing surface. Steel and cream are kept at mid values so the team colour stays the strongest block.
 
@@ -153,9 +153,9 @@ Team colour must be on the **head or shoulders** of every unit (top view) and on
 | `regen` (Mossback Treant) | 60 | 2.0 | Loops. Overlay for "regenerating out of combat": only the sap heart on its back swells and pulses (bone `heart` scale 1 → 1.7) with a slow breath. Play it instead of `idle` |
 | `work` (buildings, optional) | free | free | Loops. Example: `sap_well` (60 frames) – the pod swells, a drop falls, the pool pulses. A building that has it carries a small armature (`sap_well`: 4 bones); everything that does not move is on `root` |
 
-**Exception for giants.** The Elder Walker is deliberately slower than the table: `walk` 40 frames with a 2.4 m stride, `attack` 42 frames with the **hit on frame 18 (0.6 s)**, `death` 54 frames. Never hard-code the table in the client: `frames`, `seconds`, `hit_seconds` and `stride_m` of every clip are in the asset's meta.json.
+**Exception for giants.** The Elder Walker is deliberately slower than the table: `walk` 40 frames with a 1.63 m stride, `attack` 42 frames with the **hit on frame 18 (0.6 s)**, `death` 54 frames. Never hard-code the table in the client: `frames`, `seconds`, `hit_seconds` and `stride_m` of every clip are in the asset's meta.json.
 
-Strides (metres per walk cycle): humans 1.0, Thornling 0.62, Seedcaster 0.9, Mossback Treant 1.15, Bloom Oracle 1.0 (it glides, nothing can slide), Elder Walker 2.4.
+Strides (metres per walk cycle): humans 1.0, Thornling 0.62, Seedcaster 0.9, Mossback Treant 1.15, Bloom Oracle 1.0 (it glides, nothing can slide), Elder Walker 1.63.
 
 - Frame 0 of every clip is the same **ready pose**, so the client can cut between clips.
 - Ranged units hide their nocked projectile on the hit frame (bone scale 0.001); the game spawns the real one at the `projectile_origin` point.
@@ -233,19 +233,19 @@ The meta.json says which is which: `"stage": "sapling", "mature_id": "<id>"` on 
 
 | Asset | Kind | Triangles | Bones | Clips | Height m | glb kB |
 |---|---|---|---|---|---|---|
-| `seedcaster` | unit | 738 | 16 | idle, walk, attack, death | 2.06 | 162 |
+| `seedcaster` | unit | 834 | 16 | idle, walk, attack, death | 2.21 | 176 |
 | `mossback_treant` | unit | 1,281 | 20 | idle, walk, attack, death, regen | 2.48 (sapling on its back) | 266 |
-| `bloom_oracle` | unit | 928 | 13 | idle, walk, attack, death, cast | 2.50 | 160 |
-| `elder_walker` | unit (budget 3,000 / 32) | 2,140 | 23 | idle, walk, attack, death | 8.06 | 375 |
+| `bloom_oracle` | unit | 1,024 | 13 | idle, walk, attack, death, cast | 2.55 | 173 |
+| `elder_walker` | unit (budget 3,000 / 32) | 2,500 | 23 | idle, walk, attack, death | 5.48 | 425 |
 | `bramble_nest_sapling` | building 4×4 | 1,330 | 0 | – | 2.26 | 85 |
 | `pollen_spire` / `_sapling` | building 4×4 | 1,328 / 466 | 0 | – | 7.21 / 3.33 | 92 / 32 |
 | `root_hollow` / `_sapling` | building 4×4 | 1,271 / 820 | 0 | – | 4.18 / 2.07 | 93 / 59 |
-| `moonpetal_shrine` / `_sapling` | building 4×4 | 964 / 510 | 0 | – | 3.77 / 2.76 | 68 / 40 |
+| `moonpetal_shrine` / `_sapling` | building 4×4 | 1,432 / 900 | 0 | – | 3.77 / 2.68 | 88 / 56 |
 | `ancient_seed` / `_sapling` | building 4×4 | 1,425 / 715 | 0 | – | 6.46 / 3.53 | 105 / 55 |
-| `sap_well` / `_sapling` | building 4×4 | 1,145 / 646 | 4 / 4 | work | 3.84 / 2.66 | 125 / 74 |
+| `sap_well` / `_sapling` | building 4×4 | 1,289 / 790 | 4 / 4 | work | 3.84 / 2.56 | 140 / 89 |
 | `verdant_castle` | building 8×8 | 3,348 | 0 | – | 12.70 | 221 |
 
-The Highmark assets made by the other artists are measured by `verify_glb.py` (table in its output, and `out/art/verify_report.json`).
+Highmark assets changed in the fix pass: `knight` 2,190 tris / 25 bones (feather plume, shaped horse head), `monk` 1,246 / 17 (team shoulder cape, wider scapular), `stable` 2,312 (round-bodied horses with shaped heads), `quarry` 1,384 (larger team canvas and pennant). Every other asset is measured by `verify_glb.py` (table in its output, and `out/art/verify_report.json`; a run on a subset writes `verify_report_subset.json` and leaves the full report alone).
 
 ## 8. The library (`art/blender/lib/`)
 
@@ -358,3 +358,13 @@ Give the asset a plain `Rig()` and add the moving parts to their own bones; see 
 - `sap_pod(r, shell=False)`: a bare glowing bulb. The bark shell hides the glow from the game camera on anything that stands below eye level (that was the glowbulb's problem).
 - `render_lineup.py` now places every `.glb` that exists (missing ones are skipped) and also writes `lineup_verdant.png` and `lineup_highmark.png`.
 - Death clips: do not leave the feet IK-planted while the hips travel – either drag the heels along (`foot_*_pos`, see `militia.py`) or switch the legs to FK by keying `thigh_*`/`shin_*` (see `thornling.py`). Planted feet are what over-stretched the legs in the first pass.
+
+### Fix pass additions (after the first in-engine review)
+
+- **Glow in the engine**: the client renders `Glow` as the material's one emission colour (the `glow=` argument of `run`) times an energy of 1.25–2.6, through a filmic tonemapper; the vertex colour under it is only the dark albedo. So (1) a glow colour whose three channels are all high turns white – pick one whose blue stays below about 0.25 linear (`holy_bolt` uses `#d0ad7a`); (2) a large flat Glow area is a flat disc at any energy – build liquid from lit Palette rings that darken to the rim and keep Glow for the middle and a few glints (`sap_well`).
+- **Scaling a finished unit**: `elder_walker.py` shows the pattern (`S`): Biped dimensions and extra bones times `S`, parts authored at full size and scaled in a local `add()`, joints divided back by `S` for authoring, every `_pos` key, the walk's stride/lift/bob/sway and the attach points times `S`.
+- **Budget classes**: `run(..., budget='landmark' | 'prop' | 'debris')` – (1,500 tris, 8 bones) for one-off scenery, (700, 16) for small animated props such as the grain cart, (160, 0) for a piece of rubble. The kind still decides the folder; the class is written to the meta as `budget_class`. A `(tris, bones)` tuple remains the per-asset exception.
+- **Animated footprint**: for buildings with clips the build now measures every animated frame and warns (`an animated part leaves the footprint ...`) when a sail, crane or drop swings outside; the rest pose is still the hard check.
+- **Game-size previews**: unit spacing follows the unit's own width (wide units get fewer columns), and env or projectile assets that carry `TeamColor` are shown blue on the left half and red on the right.
+- **Standing blooms and loose bits** (env): seat every bloom on the clump it belongs to and give it a stem (`hm_flowers`); keep fallen petals touching the thing they fell from (`vd_stone`) – a scrap lying a metre away reads as litter.
+- **Curved shells**: `moon_petal()` in `moonpetal_shrine.py` builds a petal as a small cupped grid with `smooth=True` faces; use that, not `leaf()`, for anything larger than a metre that must not look like a folded kite.

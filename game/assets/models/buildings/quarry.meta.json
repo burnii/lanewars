@@ -2,7 +2,7 @@
   "id": "quarry",
   "kind": "building",
   "race": "highmark",
-  "triangles": 1372,
+  "triangles": 1384,
   "bones": 7,
   "materials": [
     "Palette",

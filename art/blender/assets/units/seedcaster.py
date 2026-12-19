@@ -22,33 +22,36 @@ def build(a):
     # ---- thin root legs ---------------------------------------------------------
     for s, sg in (('L', 1), ('R', -1)):
         a.add(limb(J['hip_' + s] + V(0, 0, 0.04), J['knee_' + s], J['ankle_' + s],
-                   0.075, 0.058, 0.062, 'thigh_' + s, 'shin_' + s, n=5, col=VD.bark_light))
-        foot = box(0.13, 0.22, 0.07, bevel=0.025, col=VD.bark_dark, taper=(0.7, 0.6))
+                   0.105, 0.082, 0.088, 'thigh_' + s, 'shin_' + s, n=5, col=VD.bark_light))
+        foot = box(0.17, 0.26, 0.08, bevel=0.025, col=VD.bark_dark, taper=(0.7, 0.6))
         a.add(foot.move(J['ankle_' + s].x, -0.05, 0), 'foot_' + s)
         for k in (-1, 1):
             a.add(thorn(0.09, 0.026, 3, bend=0).rot(-100, 0, 0)
                   .move(J['ankle_' + s].x + k * 0.04, -0.15, 0.03), 'foot_' + s)
 
     # ---- stalk body with a leaf kilt and a seed pouch --------------------------------
-    stalk = torso([(0.58, 0.15, 0.13), (0.82, 0.105, 0.10), (1.05, 0.165, 0.15), (1.22, 0.15, 0.13),
-                   (1.34, 0.085, 0.085)], n=7, col=VD.bark, split_z=0.82, power=2.2)
+    stalk = torso([(0.58, 0.20, 0.17), (0.82, 0.145, 0.135), (1.05, 0.225, 0.20), (1.22, 0.21, 0.18),
+                   (1.34, 0.115, 0.115)], n=7, col=VD.bark, split_z=0.82, power=2.2)
     a.add(stalk.flat().vary(0.07, 2))
     for i, ang in enumerate((0, 72, 144, 216, 288)):
-        lf = leaf(0.36, 0.2, fold=0.25, droop=0.2, col=VD.leaf_bright if i % 2 else VD.leaf, col2=VD.moss)
+        lf = leaf(0.44, 0.26, fold=0.25, droop=0.2, col=VD.leaf_bright if i % 2 else VD.leaf, col2=VD.moss)
         a.add(lf.rot(-58, 0, 0).rot(0, 0, ang + 36).move(0, 0, 0.72), 'hips')
-    pouch = blob(0.15, 1, 0.08, seed=3, squash=(1.0, 0.8, 1.1), col=VD.thorn)
-    a.add(pouch.move(0, -0.13, 1.02), 'chest')
+    pouch = blob(0.17, 1, 0.08, seed=3, squash=(1.0, 0.8, 1.1), col=VD.thorn)
+    a.add(pouch.move(0, -0.18, 1.02), 'chest')
+    # team-colour ruff over the shoulders: with the trumpet it doubles the colour seen from above
+    ruff = flower(0.40, petals=6, cup=-14.0, core_r=0.0, seed=8, droop=0.25, glow_core=False)
+    a.add(ruff.rot(0, 0, 30).move(0, 0.02, 1.27), 'chest')
     for sg in (-1, 1):                                # shoulder thorns
         t = thorn(0.2, 0.045, 4, bend=0.2)
         orient(t, V(sg * 0.8, 0.3, 0.6))
-        a.add(t.move(sg * 0.17, 0.02, 1.24), 'chest')
+        a.add(t.move(sg * 0.22, 0.02, 1.26), 'chest')
 
     # ---- vine arms ending in broad leaf hands ---------------------------------------------
     for s, sg in (('L', 1), ('R', -1)):
-        a.add(limb(J['shoulder_' + s], J['elbow_' + s], J['wrist_' + s], 0.05, 0.042, 0.04,
+        a.add(limb(J['shoulder_' + s], J['elbow_' + s], J['wrist_' + s], 0.068, 0.056, 0.052,
                    'upper_arm_' + s, 'forearm_' + s, n=5, col=VD.bark_light, bulge=1.2))
         d = (J['palm_' + s] - J['wrist_' + s]).normalized()
-        hand = leaf(0.30, 0.2, fold=0.3, droop=0.1, col=VD.leaf_bright, col2=VD.moss)
+        hand = leaf(0.36, 0.26, fold=0.3, droop=0.1, col=VD.leaf_bright, col2=VD.moss)
         orient(hand.rot(90, 0, 0), d)                 # leaf built along +Y -> along the arm
         a.add(hand.move(*J['wrist_' + s]), 'hand_' + s)
 
@@ -59,6 +62,7 @@ def build(a):
     head = join(pod,
                 prism(7, 0.185, 0.02, col=shade(VD.bark_dark, 0.6)).no_ao().move(0, 0, 0.555),
                 flower(0.50, petals=6, cup=40.0, core_r=0.13, seed=4, droop=0.05).move(0, 0, 0.545))
+    head.scale(1.2, 1.2, 1.2)                         # bigger head: the unit is spotted by its trumpet
     for sg, r in ((1, 0.045), (-1, 0.06)):
         head.extend(sphere(r, 5, 3).glow().move(sg * 0.2, -0.17, 0.30))
     for k in range(4):
@@ -68,8 +72,8 @@ def build(a):
     head.rot(62, 0, 0).move(0, 0.06, J['neck'].z + 0.02)
     a.add(head, 'head')
 
-    a.point('overhead', (0, 0, 2.3))
-    a.point('projectile_origin', (0, -0.62, 1.72))
+    a.point('overhead', (0, 0, 2.45))
+    a.point('projectile_origin', (0, -0.72, 1.78))
 
     # =========================================================== animation ====
     def ready(c, f, ease='smooth', **over):

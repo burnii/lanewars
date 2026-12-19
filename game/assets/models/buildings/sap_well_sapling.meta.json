@@ -2,14 +2,14 @@
   "id": "sap_well_sapling",
   "kind": "building",
   "race": "verdant",
-  "triangles": 646,
+  "triangles": 790,
   "bones": 4,
   "materials": [
     "Palette",
     "TeamColor",
     "Glow"
   ],
-  "height": 2.656,
+  "height": 2.556,
   "bounds": {
     "min": [
       -1.324,
@@ -18,7 +18,7 @@
     ],
     "max": [
       1.269,
-      2.656,
+      2.556,
       1.32
     ]
   },
